@@ -1,0 +1,52 @@
+// Edits, reactions and deleting through the engine (messages(), redact, mayRedact) between three browsers in one group. Usage: node messages.cjs
+const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep, connect, group } = require('./lib/check.cjs');
+(async () => { const S0 = await H.start(), C = counter(), { ok } = C, all = [];
+  const views = (ps, body) => Promise.all(ps.map(p => p.E(b => { const r = S.rooms.find(x => !x.dm), e = r && r.ev.find(x => x.body === b || x.was === b); return e ? { body: e.body, edited: !!e.edited, gone: !!e.gone, rx: Object.fromEntries(Object.entries(e.rx).map(([k, v]) => [k, v.length])) } : null; }, body)));
+  const mark = (ps, body) => Promise.all(ps.map(p => p.E(b => { const e = S.rooms.find(x => !x.dm).ev.find(x => x.body === b); if (e) e.was = b; }, body)));   // the same row, found again once its text is gone
+  try {
+    const A = await S0.open({ name: 'Ada' }), B = await S0.open({ name: 'Ben', w: 412, h: 860, touch: true }), Cm = await S0.open({ name: 'Cam' }), P3 = [A, B, Cm]; all.push(A, B, Cm);
+    const bid = await connect(A, B, 'Ada', 'Ben'), cid = await connect(A, Cm, 'Ada', 'Cam'), gid = await group(A, [bid, cid], [B, Cm], 'Trio');
+    ok('Ada, Ben and Cam are in Trio', await A.E(id => R(id).members.length === 3, gid));
+    const say = (P, t) => P.E(t => { openRoom(S.rooms.find(r => !r.dm).id); document.querySelector('#ta').value = t; send(); }, t);
+    await say(A, 'Hello from Ada.'); await say(B, 'Hello group.'); await say(Cm, 'Cam here.'); await say(A, 'Ada again.');
+    const has = (P, t) => W(P, t => S.rooms.find(r => !r.dm).ev.some(e => e.body === t), t);
+    ok('every browser shows the four messages', (await Promise.all(P3.map(async p => (await Promise.all(['Hello from Ada.', 'Hello group.', 'Cam here.', 'Ada again.'].map(t => has(p, t)))).every(Boolean)))).every(Boolean));
+    await B.E(() => { const e = R(S.cur).ev.find(x => x.body === 'Hello group.'); startEdit(e.id); document.querySelector('#ta').value = 'Hello group, edited.'; saveEdit(); });
+    ok('Ben edits his message: every browser shows the new text, marked edited', (await Promise.all(P3.map(p => W(p, () => S.rooms.find(r => !r.dm).ev.some(e => e.body === 'Hello group, edited.' && e.edited))))).every(Boolean), await views(P3, 'Hello group, edited.'));
+    ok('the edit is the text everywhere a preview shows it: no browser keeps the old text', await Cm.E(() => { const r = S.rooms.find(x => !x.dm); return !r.ev.some(e => e.t === 'm' && e.body === 'Hello group.'); }));
+    const rx = (P, k) => P.E(k => { const e = S.rooms.find(r => !r.dm).ev.find(x => x.body === 'Hello group, edited.'); react(e, k); }, k);
+    const count = (P, n) => W(P, n => { const e = S.rooms.find(r => !r.dm).ev.find(x => x.body === 'Hello group, edited.'); return (e.rx['👍'] || []).length === n; }, n);
+    await rx(Cm, '👍'); ok('Cam reacts: every browser shows one 👍', (await Promise.all(P3.map(p => count(p, 1)))).every(Boolean));
+    await rx(A, '👍'); ok('Ada reacts too: 👍 counts two', (await Promise.all(P3.map(p => count(p, 2)))).every(Boolean));
+    ok('Cam\'s view marks his own reaction as his', await Cm.E(() => S.rooms.find(r => !r.dm).ev.find(x => x.body === 'Hello group, edited.').rx['👍'].includes('me')));
+    await rx(Cm, '👍'); ok('Cam takes his back (a redaction of his reaction): 👍 counts one, Ada\'s', (await Promise.all(P3.map(p => count(p, 1)))).every(Boolean) && await A.E(() => S.rooms.find(r => !r.dm).ev.find(x => x.body === 'Hello group, edited.').rx['👍'].includes('me')));
+    ok('no row for the edit, the reactions or the redaction', await A.E(() => S.rooms.find(r => !r.dm).ev.filter(e => e.t === 'm').length === 4));
+    await W(B, () => { const e = R(S.cur).ev.find(x => x.body === 'Hello group, edited.'); return e && EN.may.get(e.addr) === true; }); await W(Cm, () => R(S.cur).ev.some(x => x.body === 'Ada again.'));
+    ok('Delete from mayRedact: Ben is offered it on his own message, Cam (power 0) not on Ada\'s', await B.E(() => !!msgActs([R(S.cur).ev.find(x => x.body === 'Hello group, edited.')]).remove) && await Cm.E(() => !msgActs([R(S.cur).ev.find(x => x.body === 'Ada again.')]).remove));
+    await mark(P3, 'Hello group, edited.'); await mark(P3, 'Ada again.');
+    const hold = (P, t) => P.E(async t => { const r = S.rooms.find(x => !x.dm), e = r.ev.find(x => x.was === t); const tl = EN.me.engine.timeline(r.room, { limit: 50 }).events.find(x => EN.lib.ev.hex(x.address) === e.addr); return tl ? EN.me.store.has(tl.content) : null; }, t);
+    ok('before the delete every browser holds its text', (await Promise.all(P3.map(p => hold(p, 'Hello group, edited.')))).every(x => x === true));
+    await B.E(() => deleteDlg(R(S.cur), [R(S.cur).ev.find(x => x.body === 'Hello group, edited.')])); await sleep(200);
+    ok('the delete dialog: removed for everyone, each browser deletes its copy, nothing encrypted', /removed for everyone/.test(await dlg(B)) && /deletes its copy/.test(await dlg(B)) && /Nothing is encrypted yet/.test(await dlg(B)), await dlg(B));
+    await B.page.click('#ok');
+    const gone = (P, t) => W(P, t => { const e = S.rooms.find(r => !r.dm).ev.find(x => x.was === t); return e && e.gone && !e.body; }, t);
+    ok('Ben deletes his own: every browser shows "Message deleted", never the text', (await Promise.all(P3.map(p => gone(p, 'Hello group, edited.')))).every(Boolean));
+    await sleep(1000); ok('after the deletion reaches them, no browser\'s store holds the text', (await Promise.all(P3.map(p => hold(p, 'Hello group, edited.')))).every(x => x === false));
+    ok('the line reads Message deleted on Cam\'s page', await Cm.E(() => { openRoom(S.rooms.find(r => !r.dm).id); return /Message deleted/.test(document.querySelector('#tl').innerText); }));
+    await A.E(b => engAct('a role', () => EN.me.engine.setPower(R(S.cur).room, engId(b), 50)), bid); await sleep(800);
+    ok('as moderator Ben is offered Delete on Ada\'s message', await W(B, () => { const e = R(S.cur).ev.find(x => x.was === 'Ada again.'); return e && EN.may.get(e.addr) === true; }));
+    await Cm.E(() => EN.me.transport.stop()); await W(A, h => !EN.me.transport.peers().includes(h), await Cm.E(() => EN.me.hex), 30000);   // Cam's browser leaves the network
+    await B.E(() => engAct('deleting the message', () => EN.me.engine.redact(R(S.cur).room, EN.lib.ev.unhex(R(S.cur).ev.find(x => x.was === 'Ada again.').addr))));
+    ok('the moderator deletes a message of Ada: Ada and Ben show it deleted', await gone(A, 'Ada again.') && await gone(B, 'Ada again.'));
+    const aa = await Cm.E(() => S.rooms.find(r => !r.dm).ev.find(x => x.was === 'Ada again.').addr);   // a reload forgets the page's marks; the address stays
+    ok('Cam, away during that delete, still shows the message', await Cm.E(() => { const e = S.rooms.find(r => !r.dm).ev.find(x => x.was === 'Ada again.'); return !!e && !e.gone; }));
+    await Cm.page.reload(); await W(Cm, () => EN.ready === 1, null, 60000);   // Cam comes back: a reload starts the transport again, on the store kept
+    ok('Cam, back, sees it deleted on return', await W(Cm, a => { const e = S.rooms.find(r => !r.dm).ev.find(x => x.addr === a); return !!e && e.gone && !e.body; }, aa));
+    for (const P of [A, B, Cm]) { await P.page.reload(); await W(P, () => EN.ready === 1, null, 60000); await P.E(() => openRoom(S.rooms.find(r => !r.dm).id)); } await sleep(1500);
+    ok('after every browser reloads: Ben\'s own delete and the moderator\'s stay deleted, and the text is not back', (await Promise.all([A, B, Cm].map(p => p.E(() => { const r = S.rooms.find(x => !x.dm); return r.ev.filter(e => e.gone).length === 2 && !r.ev.some(e => /Hello group, edited\.|Ada again\./.test(e.body)); })))).every(Boolean));
+    ok('after every browser reloads: Cam\'s message and Ada\'s first stay', (await Promise.all([A, B, Cm].map(p => p.E(() => ['Cam here.', 'Hello from Ada.'].every(t => S.rooms.find(x => !x.dm).ev.some(e => e.body === t)))))).every(Boolean));
+    await A.E(() => { setTab('you'); settings('about'); });
+    ok('About: edits, reactions and deleting go through the engine, the store copy said', await A.E(() => { const t = document.querySelector('#you').innerText; return /Edits, reactions and deleting go through the engine/.test(t) && /deletes its copy from its store/.test(t); }));
+    for (const [n, p] of [['A', A], ['B', B]]) { const x = await p.nox(); ok(`${n}: no sideways scroll`, !x.length, x); ok(`${n}: no console errors`, !p.errors.length, p.errors); }
+  } catch (e) { C.threw(e); }
+  for (const p of all) await p.ctx.close().catch(() => {}); await S0.stop(); C.done(); })();

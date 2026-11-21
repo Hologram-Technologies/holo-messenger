@@ -1,16 +1,18 @@
 # Phase 1 interface coverage
 
+2026-11-21, last: pinned engine 48641293 (uor-comms cbf6184, #41 read receipts and #42 reachability); the receipt, tick, unread and Mark read rows were judged again against the page and receipts.cjs. Later the same day, by Ilya's ruling that read implies delivered, the tick shows two ticks once someone has read a message and the read colour once everyone has; the rows held back by the tick were judged again (two moved to built).
+
 2026-11-21, later still: pinned engine def97d51 (uor-comms 909cba3, #40, the member relay); no verdict changed, since no row waited on the relay alone.
 
 2026-11-21, later: pinned engine 6c61e9f2 (uor-comms 4bcebfe, #38), which serves a settings change's name, description and picture to every member; eight rows that waited on it were judged again against the page and the three-browser room-settings run (Ben and Cam see the name, description and picture at creation and after a change), six moved from partly to built.
 
 2026-11-21: sample mode was removed; the page runs only on the uor-comms engine with real people, and this coverage now counts real people only.
 
-The page, `client/index.html`, has no sample people, rooms or messages. Every chat is a room on the uor-comms engine (pinned version def97d51…, commit 909cba3), between real browsers that reach each other through invite links. Nothing is encrypted yet, and the page never shows a message as delivered, read, encrypted or verified, or a person as online.
+The page, `client/index.html`, has no sample people, rooms or messages. Every chat is a room on the uor-comms engine (pinned version 48641293…, commit cbf6184), between real browsers that reach each other through invite links. Nothing is encrypted yet, and the page never shows a message as delivered, read, encrypted or verified, or a person as online.
 
 Scope: the 228 Phase 1 items (226 judged on 2026-11-19, and two added on 2026-11-20 by the wa-ui pass, `docs/wa-ui-gap.md`) a person can see or use (features, journeys and surfaces; capabilities are left out), judged against `client/index.html` as it stood on 2026-11-21.
 
-How it was judged: on 2026-11-21 every row was read again against the page's code, against the acceptance check its inventory row names, and given the lower verdict when torn. This pass read code only; it drove nothing in a browser. Items marked adapt in the inventory were judged on their adapted intent. Where an item needs something the engine does not have yet, the row names it. The engine's limits that recur below: a person not invited cannot obtain a room (uor-comms item 8), so groups are invite only; people on different networks meet only through a member's device that passes messages on, one step; there is no encryption, no read receipts, no profiles and no Prism ID.
+How it was judged: on 2026-11-21 every row was read again against the page's code, against the acceptance check its inventory row names, and given the lower verdict when torn. This pass read code only; it drove nothing in a browser. Items marked adapt in the inventory were judged on their adapted intent. Where an item needs something the engine does not have yet, the row names it. The engine's limits that recur below: a person not invited cannot obtain a room (uor-comms item 8), so groups are invite only; people on different networks meet only through a member's device that passes messages on, one step; there is no encryption, no delivery report (receipts say who has read), no profiles and no Prism ID.
 
 Not exercised by anyone: two browsers on different networks, a real network drop, reading a picture code with a camera, real touch gestures, and any browser other than one Chromium.
 
@@ -22,17 +24,17 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 |---|---|---|---|---|
 | identity and devices | 10 | 5 | 5 | 0 |
 | onboarding and recovery | 15 | 8 | 2 | 5 |
-| rooms and membership | 28 | 22 | 6 | 0 |
+| rooms and membership | 28 | 21 | 7 | 0 |
 | encryption and verification | 15 | 1 | 0 | 14 |
 | moderation | 2 | 1 | 1 | 0 |
-| timeline and events | 35 | 26 | 5 | 4 |
-| composer | 25 | 16 | 7 | 2 |
+| timeline and events | 35 | 28 | 5 | 2 |
+| composer | 25 | 17 | 6 | 2 |
 | media and attachments | 16 | 1 | 1 | 14 |
 | search | 12 | 9 | 0 | 3 |
 | notifications | 11 | 10 | 1 | 0 |
 | settings | 18 | 14 | 3 | 1 |
 | navigation and layout | 41 | 39 | 1 | 1 |
-| Total | 228 | 152 | 32 | 44 |
+| Total | 228 | 154 | 32 | 42 |
 
 | HM ID | domain | name | verdict | where in the page | absent |
 |---|---|---|---|---|---|
@@ -63,7 +65,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-SUR-029 | onboarding and recovery | Storage evicted dialog | built | engLost("evicted") when browserStore reports evicted: "The chats were cleared", Start fresh | - |
 | HM-FEA-021 | rooms and membership | Direct chats | partly | engOpenDm(): findDirect() reuses the one room per pair, else createDirect(); startDm() confirms first | not encrypted: waits on uor-comms encryption |
 | HM-FEA-037 | rooms and membership | Chat list | built | drawList() rows from engSyncNow(): picture, name, preview(), listTime(), rowMark() count, dot or @, unsent "!", pin and mute marks | - |
-| HM-FEA-038 | rooms and membership | Mark read / unread | built | chatMenu() "Mark as read/unread" by right-click, the row arrow (data-chev) or selAct; homeMenu Read all (readAll); the read point is kept in hm-local by saveUi() | - |
+| HM-FEA-038 | rooms and membership | Mark read / unread | partly | chatMenu() "Mark as read" by right-click, the row arrow (data-chev) or selAct; homeMenu Read all (readAll); both call engine.markRead through engMarkRead() | Mark as unread: a read marker only moves forward (uor-comms #41) |
 | HM-FEA-039 | rooms and membership | Invites in the list | built | drawList() Invitations section: "X invited you", Accept (data-accept), Decline (data-decline) | - |
 | HM-FEA-041 | rooms and membership | Start a chat | built | adapted, invite links in place of codes: newChat(): New group, Invite someone (engInviteDlg), Open an invite (openInviteDlg), People you can reach; a pasted uc1 link opens engLinkOpen() | - |
 | HM-FEA-042 | rooms and membership | Create room | built | createRoom() then engMakeRoom(): createRoom on the engine, name, description and picture by changeSetting, then invitePeople() | - |
@@ -108,19 +110,19 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-SUR-271 | moderation | Delete message dialogs | partly | deleteDlg() "Delete this message?": removed for everyone, cannot be undone; unsent ones removed from this page only | no reason field: engine.redact carries none |
 | HM-FEA-055 | timeline and events | Reactions | built | engReact() one per person (reactionAfterPick): six quick emoji in msgMenu() and .qrow, "More emoji" picker() | - |
 | HM-FEA-056 | timeline and events | Replies | built | engSend() with relates; .quote data-jump runs jump(); chainDlg() "Show the reply chain" | - |
-| HM-FEA-057 | timeline and events | Read receipts and markers | partly | .day.new unread pill from seenLine; Shift+PageUp jumps to the first unread | no readers: waits on uor-comms receipts (read and received are not tracked yet) |
-| HM-FEA-072 | timeline and events | Setting: show read receipts | not built | - | waits on uor-comms receipts; the switch was removed with sample mode |
-| HM-FEA-073 | timeline and events | Setting: send read receipts | not built | - | waits on uor-comms receipts; the switch was removed with sample mode |
+| HM-FEA-057 | timeline and events | Read receipts and markers | partly | engMarkRead() marks a chat read when its newest messages are on screen and the page is visible; tick(): two ticks once someone has read a message, the read colour once every other member has (read implies delivered); Message info lists the readers from engine.readers(); .day.new unread pill; Shift+PageUp to the first unread | no read times: the engine gives none |
+| HM-FEA-072 | timeline and events | Setting: show read receipts | not built | - | the engine does not tie seeing receipts to sending them (uor-comms #41), so no setting hides others' |
+| HM-FEA-073 | timeline and events | Setting: send read receipts | built | Privacy "Send read receipts" (rcSend) through engine.sendReceipts() and open({ receipts }); off keeps markers on this device | - |
 | HM-FEA-074 | timeline and events | Setting: timestamps | built | every bubble shows clock() in .meta; the "12-hour clock" switch (data-sw2 h12) changes every time at once, kept in hm-set | - |
 | HM-FEA-084 | timeline and events | Who reacted | built | whoReacted() from msgMenu "Reactions" (doAct "rx") or the .rxc chip, from messages().reactions (engRx) | - |
-| HM-FEA-085 | timeline and events | Delivery status | built | tick(): clock while sending, one tick at sent; "!" (.tkb.bad) when the engine refused it opens whyDlg() with Try again (retry) and Remove (rmFail); two ticks never show (KNOWS) | - |
+| HM-FEA-085 | timeline and events | Delivery status | built | tick(): clock while sending, one tick at sent, two once someone has read it, the read colour once everyone has, through Timeline.tickShown (delivery known only for a message someone has read); "!" (.tkb.bad) when the engine refused it opens whyDlg() with Try again (retry) and Remove (rmFail) | - |
 | HM-FEA-086 | timeline and events | Unread marker and jump | built | openRoom() then toUnread() at the .day.new pill; roomMenu "Jump to first unread"; #toEnd badge counts new messages | - |
 | HM-FEA-091 | timeline and events | Copy text, caption, link | built | doAct "copy" ("Copy text") from msgMenu() or the selection bar | - |
 | HM-FEA-093 | timeline and events | Collapsed room changes | built | flush() folds three or more joins, leaves and changes into one line; "hide these N" | - |
 | HM-FEA-094 | timeline and events | Link safety prompt | built | a[data-ask] click opens "Open this link?" | - |
 | HM-SUR-060 | timeline and events | Room view | partly | drawTimeline(): invited tile() with Join and Decline; joined timeline; the read-only notice when removed (engOustedWhy) | no loading or error state for one chat: chats are drawn from this browser's store, and only the whole engine can fail (engFailed) |
 | HM-SUR-061 | timeline and events | Timeline | partly | drawTimeline() keeps a window of 80 to 240 rows (WIN, MAXW); onScroll() pages back 50 events at a time (engOlder) | 100,000 messages cannot be reached to test: the stress run was removed with sample mode, and no chat between real people has that many |
-| HM-SUR-062 | timeline and events | Event tile | partly | drawTimeline() row: sender name and picture in groups, clock(), rich() body, "edited", .rxc reactions, tick() | no receipts: waits on uor-comms receipts |
+| HM-SUR-062 | timeline and events | Event tile | built | drawTimeline() row: sender name and picture in groups, clock(), rich() body, "edited", .rxc reactions, tick() with the read state from engine.readers() | - |
 | HM-SUR-063 | timeline and events | Message action bar | built | drawRbar() after a long press: Reply, Copy, Forward, Delete, More (BARACT, barActs, doAct); on wide the bubble arrow .chv opens msgMenu() | - |
 | HM-SUR-064 | timeline and events | Message context menu | built | msgMenu() from msgActs(): only what messageAction() and engine.mayRedact allow | - |
 | HM-SUR-065 | timeline and events | Text message body | built | rich(): links, mention and room pills, code, strike, hidden text (.spoil), quotes, lists; "/me" italic; .ed "edited" | - |
@@ -131,7 +133,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-SUR-071 | timeline and events | Date separator | built | .day pill per day from dayText() and dayLabel() | - |
 | HM-SUR-072 | timeline and events | Reply chain and reply preview | built | .quote data-jump; chainDlg(); drawCtx() "Replying to" over the field | - |
 | HM-SUR-073 | timeline and events | Reactions row and picker | built | .rxc chip under the bubble (4 px over a received bubble, 8 px over a sent one), emoji stacked, count from two (reactionCountShown), yours outlined (.mine) | - |
-| HM-SUR-074 | timeline and events | Read receipts group | not built | - | waits on uor-comms receipts; Message info (whyDlg "info") lists no readers |
+| HM-SUR-074 | timeline and events | Read receipts group | partly | whyDlg "info": "Read by" with each reader by the name you gave, from engine.readers() | no read times: the engine gives none |
 | HM-SUR-076 | timeline and events | Jump to bottom and unread bars | built | #toEnd with a count badge (syncEnd); .day.new "N unread messages"; roomMenu "Jump to first unread" | no "Mark as read" inside the open chat: opening it marks it read |
 | HM-SUR-078 | timeline and events | Room status bar | built | drawBanner(): no connection, not connected, nobody else connected (engRoomNet); "Try all again" and "Remove all" (data-unsent) | - |
 | HM-SUR-088 | timeline and events | Shortcut: timeline scrolling | built | keydown: PageUp, PageDown, Ctrl+Home, Ctrl+End on #tl | - |
@@ -149,7 +151,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-FEA-105 | composer | Setting: modifier+Enter to send | built | "Send with Ctrl Enter" switch (modSend); enterWith() in keydown | - |
 | HM-FEA-110 | composer | Setting: typing notifications | built | Privacy: "Send typing notices" (tySend) stops myTyping(); "Show typing notices" (tyShow) hides the line | - |
 | HM-FEA-119 | composer | Draft restore | built | saveDraft() keeps text, the reply target (S.rep) and an open edit per chat; the text is kept in hm-local and back after a reload | - |
-| HM-JRN-038 | composer | Send a message | partly | send() then engSend(): clock while signing and storing, one tick once announced, "waiting for a browser" while in the outbox; a refusal shows "!" with Try again | no read state: waits on uor-comms receipts |
+| HM-JRN-038 | composer | Send a message | built | send() then engSend(): clock while signing and storing, one tick once announced, two once someone has read it, the read colour once everyone has; "waiting for a browser" while in the outbox; a refusal shows "!" with Try again | - |
 | HM-JRN-039 | composer | Edit or delete own message | partly | startEdit() puts the text in #ta under "Editing"; #send saves (saveEdit), data-cancel cancels; deleteDlg() confirms | delete asks no reason: engine.redact carries none |
 | HM-SUR-097 | composer | Typing indicator row | built | typingText() from subLine() and headerLine(): one name, two first names, or "N people are typing…"; "typing…" in a direct chat; never yourself | - |
 | HM-SUR-098 | composer | Message composer | partly | #comp: emoji (data-emoji), #ta, #send; .ro notice when sending is not allowed; enterWith() leaves Enter to an input method and adds a line on touch; grow() one to five lines (composerRows) | no attach button: attachments were removed with sample mode and wait on uor-comms encryption (message content version 1 holds text only) |
@@ -239,7 +241,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-SUR-282 | navigation and layout | User menu | built | You tab (drawYou): profile row, the settings screens, Account with Sign out; the theme is under Chats | no menu and no one-press theme entry: the user menu became the You screen |
 | HM-SUR-283 | navigation and layout | Room list header | built | drawBar(): title, New chat (data-home, #fab on a phone) and #moreBtn, which opens homeMenu(): New group, Read all, Settings | - |
 | HM-SUR-284 | navigation and layout | Room list | built | drawList(): keyed rows, a window above 200 chats, #flt chips, "Loading chats…", empty states with Invite someone and Open an invite | drag overlay for list rows (minor); 60 fps not measured as frames |
-| HM-SUR-285 | navigation and layout | Room list item | built | drawList() row: picture, name, preview, time, badge stopping at 999 with a plus (badgeNumber, badgePlus), a tick only on your own last message with nothing unread (previewTicks); chatMenu() by right-click or the row arrow | - |
+| HM-SUR-285 | navigation and layout | Room list item | built | drawList() row: picture, name, preview, time, the badge from engine.unread() over the whole room through badgeNumber and badgePlus (a plus while text is missing), a tick only on your own last message with nothing unread (previewTicks); chatMenu() by right-click or the row arrow | - |
 | HM-SUR-289 | navigation and layout | Home page | partly | drawRoom() with no chat: "Pick a chat to read it here" with New chat (data-home) | no create-group shortcut there: New group is in the header menu |
 | HM-SUR-290 | navigation and layout | Room header | built | drawRbar(): picture, name, the people count or typing line (drawSub), Search and More; no online line, since the engine reports no presence | - |
 | HM-SUR-291 | navigation and layout | Right panel container | built | card() pushes to r.ph per chat; drawPanel() shows the top card; data-pback pops; under 1200 px Escape or a click outside closes it (hidePanel) | - |

@@ -1,0 +1,67 @@
+// The test harness: a local server for the page (client/index.html at /messenger/, with the rules holo and its
+// loader from the published site, cached once), a local ntfy subset (POST /ntfy/<topic>, GET /ntfy/<topics>/sse)
+// that can carry nothing between two labelled browsers (no direct path), and browser contexts with separate
+// storage whose engine files come from a checked local copy, or from uor-foundation.github.io when asked.
+const fs = require('fs'), path = require('path'), http = require('http'), os = require('os'), { execSync } = require('child_process');
+const REPO = path.join(__dirname, '..', '..', '..'); let PAGE = path.join(REPO, 'client', 'index.html');   // setPage serves another copy of the page at the same origin (a store made by an older page)
+const SITE = 'https://hologram-technologies.github.io/holo-messenger/', CACHE = path.join(os.tmpdir(), 'holo-messenger-site');
+const MIME = { '.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript', '.js': 'text/javascript', '.json': 'application/json', '.holo': 'application/octet-stream', '.wasm': 'application/wasm' };
+const sleep = ms => new Promise(f => setTimeout(f, ms));
+const playwright = () => { try { return require('playwright'); } catch (e) { return require(path.join(execSync('npm root -g').toString().trim(), 'playwright')); } };   // the repository's devDependency if installed, else the machine's global one
+
+/** app.holo and the worker runtime it needs, from the published site, once: what the page asks for at ../app.holo and ../worker-runtime/ */
+async function site() {
+  if (fs.existsSync(path.join(CACHE, 'app.holo')) && fs.existsSync(path.join(CACHE, 'worker-runtime', 'browser.mjs'))) return CACHE;
+  const get = async p => { const r = await fetch(SITE + p, { cache: 'no-store' }); return r.ok ? Buffer.from(await r.arrayBuffer()) : null; };
+  const seen = new Set(), q = ['worker-runtime/browser.mjs', 'worker-runtime/index.mjs'];
+  fs.mkdirSync(CACHE, { recursive: true }); fs.writeFileSync(path.join(CACHE, 'app.holo'), await get('app.holo'));
+  while (q.length) { const p = q.shift(); if (seen.has(p)) continue; seen.add(p); const b = await get(p); if (!b) continue;   // a module only Node loads (node.mjs) is not published
+    fs.mkdirSync(path.dirname(path.join(CACHE, p)), { recursive: true }); fs.writeFileSync(path.join(CACHE, p), b);
+    for (const m of b.toString().matchAll(/(?:from|import)\s*\(?\s*["'](\.{1,2}\/[^"']+)["']/g)) q.push(path.posix.normalize(path.posix.join(path.posix.dirname(p), m[1]))); }
+  return CACHE;
+}
+
+/** engine: 'pinned' (the page's pin, downloaded and checked), a folder, or null for the published files. realNtfy: the real ntfy.sh, not the local subset */
+exports.start = async ({ engine = 'pinned', realNtfy = false } = {}) => {
+  const cache = await site(), FE = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'fetch-engine.mjs')).href);
+  const engineDir = engine === 'pinned' ? await FE.fetchEngine((await FE.pinned()).version) : engine;
+  const streams = new Map(), blocked = new Set(); let posts = 0;
+  const srv = http.createServer(async (q, s) => {
+    const [p0, qs] = q.url.split('?'), p = decodeURIComponent(p0), who = new URLSearchParams(qs || '').get('who') || '', nt = p.match(/^\/ntfy\/([A-Za-z0-9_,-]{1,4000})(\/sse)?$/);
+    if (nt && q.method === 'POST') { let body = ''; for await (const c of q) body += c; posts++;
+      const ev = JSON.stringify({ id: String(Date.now()), time: 0, event: 'message', topic: nt[1], message: body });
+      for (const r of streams.get(nt[1]) || []) if (!blocked.has(who + '|' + r.who)) r.write(`data: ${ev}\n\n`);
+      return s.writeHead(200, { 'content-type': 'application/json' }).end('{}'); }
+    if (nt && nt[2]) { s.who = who; s.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' }); s.write(`data: ${JSON.stringify({ event: 'open', topic: nt[1] })}\n\n`);
+      for (const t of nt[1].split(',')) { const set = streams.get(t) || new Set(); set.add(s); streams.set(t, set); q.on('close', () => set.delete(s)); } return; }
+    const f = p === '/messenger/' || p === '/messenger/index.html' ? PAGE : path.join(cache, p);
+    if (f !== PAGE && !path.resolve(f).startsWith(path.resolve(cache))) { s.writeHead(403); return s.end(); }
+    fs.readFile(f, (e, b) => { if (e) { s.writeHead(404); return s.end('nf'); } s.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); s.end(b); }); });
+  await new Promise(f => srv.listen(0, '127.0.0.1', f));
+  const ORIGIN = `http://127.0.0.1:${srv.address().port}`, URL = ORIGIN + '/messenger/', browser = await playwright().chromium.launch(); let seq = 0;
+  const open = async (o = {}) => {
+    const P = {}; P.engineDir = o.engine || engineDir;   // useEngine(dir) points this browser at another engine copy, as an upgrade does
+    const ctx = await browser.newContext({ viewport: { width: o.w || 1280, height: o.h || 860 }, colorScheme: o.scheme || 'light', hasTouch: !!o.touch, isMobile: !!o.touch });
+    if (P.engineDir) await ctx.route('https://uor-foundation.github.io/uor-comms/engine/**', route => { const n = route.request().url().split('/').pop(); let b; try { b = fs.readFileSync(path.join(P.engineDir, n)); } catch (e) { return route.fulfill({ status: 404, body: 'nf' }); }
+      if (o.tamper === n) { b = Buffer.from(b); b[n === 'manifest.json' ? b.indexOf('"commit"') + 2 : 200] ^= 1; }   // one byte flipped: the loader must refuse it
+      route.fulfill({ status: 200, body: b, headers: { 'access-control-allow-origin': '*', 'content-type': n.endsWith('.json') ? 'application/json' : 'application/octet-stream' } }); });
+    if (!realNtfy) await ctx.addInitScript(([base, who]) => { const F = window.fetch, to = u => String(u).startsWith('https://ntfy.sh/') ? base + String(u).slice(16) + (String(u).includes('?') ? '&' : '?') + 'who=' + who : u;
+      window.fetch = (u, x) => F(to(u), x); const ES = window.EventSource; window.EventSource = class extends ES { constructor(u, x) { super(to(u), x); } }; }, [ORIGIN + '/ntfy/', o.label || '']);
+    await ctx.addInitScript(offer => { try { const s = JSON.parse(localStorage.getItem('hm-set') || '{}'); if (!('promptOff' in s)) { s.promptOff = true; s.passAsked = !offer; localStorage.setItem('hm-set', JSON.stringify(s)); } } catch (e) {} }, !!o.offer);   // no notification or pass-on offer unless a test asks for it
+    const page = await ctx.newPage(), errors = [];
+    page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(m.text().slice(0, 300)); });
+    page.on('pageerror', e => errors.push('pageerror ' + String(e.message).slice(0, 300)));
+    const E = (f, a) => page.evaluate(f, a);
+    const nox = () => E(() => { const bad = [], de = document.documentElement; if (de.scrollWidth > de.clientWidth + 1) bad.push('html ' + de.scrollWidth + '>' + de.clientWidth);   // nothing wider than the screen
+      for (const el of document.querySelectorAll('body *')) { if (!el.offsetParent && getComputedStyle(el).position !== 'fixed') continue; if (el.closest('svg,[hidden],#flt,.tabs')) continue; const r = el.getBoundingClientRect(); if (!r.width || !r.height) continue;
+        if (r.right > innerWidth + 1 || r.left < -1) bad.push('off ' + el.tagName + '#' + el.id + '.' + String(el.className).slice(0, 30)); } return [...new Set(bad)].slice(0, 12); });
+    Object.assign(P, { ctx, page, errors, E, nox, useEngine: d => { P.engineDir = d; } });
+    P.onboard = async (name = o.name || 'P' + (++seq)) => {   // the first run as a person does it: welcome, Create my identity, a name, the notice
+      await page.click('#onb [data-o="create"]'); await page.waitForSelector('#onb #nm', { timeout: 60000 }); await page.fill('#nm', name); await page.keyboard.press('Enter');
+      await page.waitForSelector('#onb [data-o="ok"]', { timeout: 20000 }); await page.click('#onb [data-o="ok"]'); await page.waitForFunction(() => EN.ready === 1 && !document.querySelector('#onb'), null, { timeout: 60000 }); };
+    if (o.hash !== null) { await page.goto(URL + (o.hash || '')); if (!o.fresh) { await page.waitForSelector('#onb [data-o="create"]', { timeout: 20000 }); await P.onboard(); } }
+    return P; };
+  return { open, URL, ORIGIN, engineDir, setPage: f => { PAGE = f || path.join(REPO, 'client', 'index.html'); }, posts: () => posts, block: (a, b) => { blocked.add(a + '|' + b); blocked.add(b + '|' + a); }, unblock: () => blocked.clear(),
+    stop: async () => { await browser.close(); for (const set of streams.values()) for (const r of set) r.end(); srv.close(); } };
+};
+exports.sleep = sleep;
