@@ -1,12 +1,14 @@
 # Phase 1 interface coverage
 
+2026-11-21, later: pinned engine 6c61e9f2 (uor-comms 4bcebfe, #38), which serves a settings change's name, description and picture to every member; eight rows that waited on it were judged again against the page and the three-browser room-settings run (Ben and Cam see the name, description and picture at creation and after a change), six moved from partly to built.
+
 2026-11-21: sample mode was removed; the page runs only on the uor-comms engine with real people, and this coverage now counts real people only.
 
-The page, `client/index.html`, has no sample people, rooms or messages. Every chat is a room on the uor-comms engine (pinned version 4230a137…, commit bed745b), between real browsers that reach each other through invite links. Nothing is encrypted yet, and the page never shows a message as delivered, read, encrypted or verified, or a person as online.
+The page, `client/index.html`, has no sample people, rooms or messages. Every chat is a room on the uor-comms engine (pinned version 6c61e9f2…, commit 4bcebfe), between real browsers that reach each other through invite links. Nothing is encrypted yet, and the page never shows a message as delivered, read, encrypted or verified, or a person as online.
 
 Scope: the 228 Phase 1 items (226 judged on 2026-11-19, and two added on 2026-11-20 by the wa-ui pass, `docs/wa-ui-gap.md`) a person can see or use (features, journeys and surfaces; capabilities are left out), judged against `client/index.html` as it stood on 2026-11-21.
 
-How it was judged: on 2026-11-21 every row was read again against the page's code, against the acceptance check its inventory row names, and given the lower verdict when torn. This pass read code only; it drove nothing in a browser. Items marked adapt in the inventory were judged on their adapted intent. Where an item needs something the engine does not have yet, the row names it. The engine's limits that recur below: a group's name, description and picture reach only the browser that set them (others see "Group · N people"); a person not invited cannot obtain a room (uor-comms item 8), so groups are invite only; there is no relay across strict networks (uor-comms member relay); there is no encryption, no read receipts, no profiles and no Prism ID.
+How it was judged: on 2026-11-21 every row was read again against the page's code, against the acceptance check its inventory row names, and given the lower verdict when torn. This pass read code only; it drove nothing in a browser. Items marked adapt in the inventory were judged on their adapted intent. Where an item needs something the engine does not have yet, the row names it. The engine's limits that recur below: a person not invited cannot obtain a room (uor-comms item 8), so groups are invite only; there is no relay across strict networks (uor-comms member relay); there is no encryption, no read receipts, no profiles and no Prism ID.
 
 Not exercised by anyone: two browsers on different networks, a real network drop, reading a picture code with a camera, real touch gestures, and any browser other than one Chromium.
 
@@ -18,7 +20,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 |---|---|---|---|---|
 | identity and devices | 10 | 5 | 5 | 0 |
 | onboarding and recovery | 15 | 8 | 2 | 5 |
-| rooms and membership | 28 | 17 | 11 | 0 |
+| rooms and membership | 28 | 22 | 6 | 0 |
 | encryption and verification | 15 | 1 | 0 | 14 |
 | moderation | 2 | 1 | 1 | 0 |
 | timeline and events | 35 | 26 | 5 | 4 |
@@ -26,9 +28,9 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | media and attachments | 16 | 1 | 1 | 14 |
 | search | 12 | 9 | 0 | 3 |
 | notifications | 11 | 10 | 1 | 0 |
-| settings | 18 | 13 | 4 | 1 |
+| settings | 18 | 14 | 3 | 1 |
 | navigation and layout | 41 | 39 | 1 | 1 |
-| Total | 228 | 146 | 38 | 44 |
+| Total | 228 | 152 | 32 | 44 |
 
 | HM ID | domain | name | verdict | where in the page | absent |
 |---|---|---|---|---|---|
@@ -62,9 +64,9 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-FEA-038 | rooms and membership | Mark read / unread | built | chatMenu() "Mark as read/unread" by right-click, the row arrow (data-chev) or selAct; homeMenu Read all (readAll); the read point is kept in hm-local by saveUi() | - |
 | HM-FEA-039 | rooms and membership | Invites in the list | built | drawList() Invitations section: "X invited you", Accept (data-accept), Decline (data-decline) | - |
 | HM-FEA-041 | rooms and membership | Start a chat | built | adapted, invite links in place of codes: newChat(): New group, Invite someone (engInviteDlg), Open an invite (openInviteDlg), People you can reach; a pasted uc1 link opens engLinkOpen() | - |
-| HM-FEA-042 | rooms and membership | Create room | partly | createRoom() then engMakeRoom(): createRoom on the engine, name, description and picture by changeSetting, then invitePeople() | the name and picture reach only the browser that set them; others see "Group · N people" until uor-comms delivers room settings to members |
-| HM-FEA-044 | rooms and membership | Room details | partly | drawPanel(): hero, Search, Mute, Links (data-files), members (memList), Notifications (data-levels), favourites, Roles and permissions, Leave where offered() names leave | a group's name, description and picture show only on the browser that set them (uor-comms room settings delivery) |
-| HM-FEA-045 | rooms and membership | Edit room details | partly | editRoom(): pickPic() picture, name, description where mayChangeSetting allows (engMay); data-was and data-dirty with guardLeave(); each change one changeSetting | the change reaches only this browser (uor-comms room settings delivery) |
+| HM-FEA-042 | rooms and membership | Create room | built | createRoom() then engMakeRoom(): createRoom on the engine, name, description and picture by changeSetting, then invitePeople() | - |
+| HM-FEA-044 | rooms and membership | Room details | built | drawPanel(): hero, Search, Mute, Links (data-files), members (memList), Notifications (data-levels), favourites, Roles and permissions, Leave where offered() names leave | - |
+| HM-FEA-045 | rooms and membership | Edit room details | built | editRoom(): pickPic() picture, name, description where mayChangeSetting allows (engMay); data-was and data-dirty with guardLeave(); each change one changeSetting | - |
 | HM-FEA-046 | rooms and membership | Member list | built | memList(): #mq search, #mc count, you first, then by power with Admin and Moderator tags, Invited, and Banned for moderators | - |
 | HM-FEA-047 | rooms and membership | Member profile | partly | profile(): picture, name, role line, personRows(), Message | no block: removed with sample mode, uor-comms has no ignore list |
 | HM-FEA-048 | rooms and membership | Invite people | built | pickPeople() several at once from the people this browser holds a key for, then engInvite() | - |
@@ -75,14 +77,14 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-JRN-028 | rooms and membership | Receive and answer an invite | built | drawList() Invitations count badge; previewRoom() Join (engine.join) or Decline (engine.leave), with a name asked for an unnamed person's direct chat | - |
 | HM-JRN-032 | rooms and membership | Leave a room | built | leaveDlg(): "You are the only admin" warning; the chat leaves the list once the engine admits the leave | - |
 | HM-SUR-035 | rooms and membership | Room preview bar | built | previewRoom(id, st): invite, "Joining…", "Declining…", the "Invitation declined" toast; a refusal opens engAct()'s dialog with the engine's reason | - |
-| HM-SUR-036 | rooms and membership | Room preview card | partly | previewRoom(): picture, name, "X invited you · N people", description, Join | the inviter's group name, description and picture do not reach the invitee (uor-comms room settings delivery) |
-| HM-SUR-040 | rooms and membership | Room info card | partly | drawPanel(): hero, description (data-topic), member count, Links, settings pencil (data-editroom); says when the name has not reached this browser (r.setMiss) | a group's name, description and picture show only on the browser that set them (uor-comms room settings delivery) |
+| HM-SUR-036 | rooms and membership | Room preview card | partly | previewRoom(): picture, name, "X invited you · N people", description, Join | the name, description and picture are fetched once a member's browser serves them; not driven for an invitation not yet joined |
+| HM-SUR-040 | rooms and membership | Room info card | built | drawPanel(): hero, description (data-topic), member count, Links, settings pencil (data-editroom); says when the name has not reached this browser (r.setMiss) | - |
 | HM-SUR-041 | rooms and membership | Member list | built | memList(): #mc total, "n of m" when filtered, invited listed, "Nobody here matches" | - |
 | HM-SUR-042 | rooms and membership | Member tile | partly | memList() .rw.m row: picture, name or start of identity with Add name, role .tag, Invited | no trust icon: checking someone's identity waits on Prism ID (removed with sample mode) |
 | HM-SUR-047 | rooms and membership | Create room dialog | built | createRoom(): name required, duplicate refused, description, picture, Create group | - |
 | HM-SUR-048 | rooms and membership | Invite and new-chat dialog | built | pickPeople(): typing filters, picked people as removable chips (data-unpick), Invite by link (engInviteDlg) | - |
 | HM-SUR-049 | rooms and membership | Invite progress and invite-anyway dialogs | partly | engInvite(): "N people were not added" dialog for people with no key, refusals per person from engAct() | no progress, and no invite-anyway choice |
-| HM-SUR-051 | rooms and membership | Room topic dialog | partly | topicDlg() from data-topic: the whole description, Edit where engMay(r, "description") | the description shows only on the browser that set it (uor-comms room settings delivery) |
+| HM-SUR-051 | rooms and membership | Room topic dialog | built | topicDlg() from data-topic: the whole description, Edit where engMay(r, "description") | - |
 | HM-SUR-054 | rooms and membership | Invite row and decline menu | built | drawList() .inv row with Accept and Decline | - |
 | HM-SUR-055 | rooms and membership | Start-DM confirmation sheet | built | startDm() confirmDlg "Start a chat with <name>?" | - |
 | HM-FEA-121 | encryption and verification | Encryption by default | not built | "Not encrypted yet" (data-why="lock") at the top of every chat and in drawPanel(), whyDlg() explains | waits on uor-comms encryption |
@@ -175,7 +177,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-SUR-153 | media and attachments | Upload confirm and failure dialogs | not built | - | removed with sample mode: attachments wait on uor-comms encryption |
 | HM-SUR-154 | media and attachments | Image viewer overlay | not built | - | removed with sample mode: no pictures in messages yet (uor-comms encryption); the viewer rules are kept as copies only |
 | HM-SUR-155 | media and attachments | Shortcut: upload file | not built | - | removed with sample mode: attachments wait on uor-comms encryption |
-| HM-SUR-156 | media and attachments | Avatar source sheet | partly | pickPic(): Take a photo, Photo library, Choose a file, Remove the picture; used by createRoom() and editRoom() | the group picture it sets reaches only this browser (uor-comms room settings delivery); no picture of your own (profiles) |
+| HM-SUR-156 | media and attachments | Avatar source sheet | partly | pickPic(): Take a photo, Photo library, Choose a file, Remove the picture; used by createRoom() and editRoom() | no picture of your own (profiles) |
 | HM-SUR-157 | media and attachments | Timeline item: image / video / sticker | not built | - | removed with sample mode: attachments wait on uor-comms encryption |
 | HM-SUR-161 | media and attachments | Avatar preview | built | data-avbig on the info hero, a person's card and the Profile screen opens a .full dialog: the group's picture, else the initial | - |
 | HM-FEA-167 | search | Message search | built | searchDlg(): this chat or all chats, engAllOf() pages each chat back first, snip() context, a result jumps to its message | - |
@@ -215,7 +217,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-SUR-233 | settings | Settings tab: Encryption | partly | Account screen: the identity lives in this browser and why it has no recovery kit; Profile shows the Holo ID | this device's key is not shown; encryption waits on uor-comms |
 | HM-SUR-236 | settings | Settings tab: Help and about | built | Help and about: "Holo Messenger 0.2.0" and #ba sha256 address from buildAddr() | - |
 | HM-SUR-237 | settings | Room settings dialog | built | editRoom(): General and Notifications tabs; a direct chat has its name only you see and notifications | - |
-| HM-SUR-238 | settings | Room settings: General | partly | editRoom() General: pickPic() picture, name, description where engMay() allows, Save (one changeSetting each), Leave | the saved name, description and picture reach only this browser, not all members (uor-comms room settings delivery) |
+| HM-SUR-238 | settings | Room settings: General | built | editRoom() General: pickPic() picture, name, description where engMay() allows, Save (one changeSetting each), Leave | - |
 | HM-SUR-243 | settings | Room settings: Notifications | built | editRoom() data-rlevel segment sets the chat's level | - |
 | HM-SUR-249 | settings | Toast: update available | not built | - | removed with sample mode: the toast was a simulated situation, and the page has no update check |
 | HM-SUR-267 | settings | Licences screens | built | legal("lic"): licence list, full MIT text, link to the Apache 2.0 text | - |
