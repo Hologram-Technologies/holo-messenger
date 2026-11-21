@@ -452,7 +452,7 @@ try { for (const k of ["hm-ui", "hm-id", "hm-lv"]) localStorage.removeItem(k); c
   if (o) { for (const k of ["name", "avatar", "showReceipts", "sendReceipts", "typing", "showTyping", "media", "invites"]) delete o[k]; localStorage.setItem("hm-set", JSON.stringify(o)); }
   sessionStorage.removeItem("hm-engine-skip"); sessionStorage.removeItem("hm-engine-was"); } catch (e) {}
 try { Object.assign(S.set, JSON.parse(localStorage.getItem("hm-set") || "{}")); } catch (e) {}
-for (const [k, v] of Object.entries({ h12: false, tySend: true, tyShow: true, sound: false, showText: true, contrast: false, defaultLevel: "all", mentions: true, sort: "recent" }))
+for (const [k, v] of Object.entries({ h12: false, passOn: false, passAsked: false, tySend: true, tyShow: true, sound: false, showText: true, contrast: false, defaultLevel: "all", mentions: true, sort: "recent" }))
   if (!(k in S.set)) S.set[k] = v;
 /* ---------- history of visited chats (Navigation.goForward, canGoBack) and what was open last ---------- */
 const HIST = []; let hpos = -1, hnav = false;
@@ -592,8 +592,8 @@ async function loadRules() {
 
 /* ---------- the engine: real people between browsers on the uor-comms engine. uor-comms is the reference (host/README.md, docs/DESIGN.md); this adapter maps the page onto its calls
    and decides nothing. The page always runs on it: it keeps the chats in this browser and resumes after a reload.
-   Pinned: the version uor-comms published from commit 4bcebfe (#38: a settings change's name, description and picture served to every member who may see the room, "needs power" below the settings power, mayChangeSetting storing nothing; with everything of bed745b: typing notices, newer content; and of 82dae7a: room settings as events, each action's own required power, #32 and #22 to #30), checked file by file and against the version on 2026-11-21 ---------- */
-const ENGV = { version: "6c61e9f2f8dfa1f88151188483337286a5333c9b69c41bccca5436e797598d91", commit: "4bcebfe7b91361b315bd01d46ad7c7cd462d39b7", base: "https://uor-foundation.github.io/uor-comms/engine/" };
+   Pinned: the version uor-comms published from commit 909cba3 (#40: the member relay, a consenting member fetching content one hop on, engine.mayForward and transport.forwarding; with everything of 4bcebfe, #38: a settings change's name, description and picture served to every member who may see the room, "needs power" below the settings power, mayChangeSetting storing nothing; with everything of bed745b: typing notices, newer content; and of 82dae7a: room settings as events, each action's own required power, #32 and #22 to #30), checked file by file and against the version on 2026-11-21 ---------- */
+const ENGV = { version: "def97d5197927454972e291d1cd1b99b1ef8b7344db4baaa9d8d32d9a44f6ced", commit: "909cba3341f78a141ffd1306aa44da297bb12d80", base: "https://uor-foundation.github.io/uor-comms/engine/" };
 const engWhy = er => er && er.reason || String(er && er.message || er);
 const ENGSAY = {   // the one table from the engine's word to plain words: the kernel's reasons (Comms.Reason), then the host's own (host/README.md, "Refusals"). An older pin says only refused
   refused: "The room's rules do not allow this for you, in the room as it stands now. This engine version does not say which rule",
@@ -773,6 +773,7 @@ async function engSyncNow() {   // the chat list, members and timelines, read fr
       const j = keep ? shownEv(r).indexOf(keep) : -1; if (j >= 0 && j !== r.lo) { if (r.hi != null) r.hi += j - r.lo; r.lo = j; } }   // events added above what is drawn: the drawn window keeps its rows, so the reader's place does not move
     r.unCap = !!(r.more && r.ev.length && r.ev[0].ts > r.lastRead && unread(r) > 0); }   // every message loaded is unread and earlier ones exist: the count covers the loaded window only, and the badge says so with a plus. Not paged back for: unread is not kept across reloads, so every chat would load whole
   if (EN.reask) { EN.reask = 0; setTimeout(engSched, 50); }
+  if (EN.ready) setTimeout(passOffer, 1500);
   if (EN.ready) for (const [r, e] of fresh) if (!r.invite && e.t === "m" && S.rooms.includes(r)) arrived(r, e);
 }
 const engRoomState = c => !!c.invite + "" + (c.ousted ? c.ousted.kind : 0);   // invited, or removed or banned: these change the whole room view
@@ -827,7 +828,7 @@ async function engInvite(r, ids, kept) { if (!kept) closeOverlay(); const no = i
    one engine, this browser's own identity and device key, the device book as signer and verdict, and the WebRTC transport with ntfy.sh as its rendezvous. The book alone decides whose key is whose ---------- */
 const ENGHONEST = [   // what is real and what is not, said on the first run, in About, and short in the strip
   "Messages go between real browsers: yours and those of the people you invite. No server keeps or passes them on.",
-  "Browsers find each other through ntfy.sh, a public server, on topics made from room and identity addresses, so anyone who has seen a room's address can see when its members connect. Connections use a public STUN server (Google's), and the people you connect to see your network address. Both people must be online at the same time. There is no relay yet, so test on the same network: two people behind strict networks may not connect. Keys travel in invite links until Prism ID.",
+  "Browsers find each other through ntfy.sh, a public server, on topics made from room and identity addresses, so anyone who has seen a room's address can see when its members connect. Connections use a public STUN server (Google's), and the people you connect to see your network address. Both people must be online at the same time. Two people on different networks can reach each other through a member's device that passes messages on, such as a computer left open on this page: one step, both ends online through that device, and not encrypted yet. Keys travel in invite links until Prism ID.",
   "Nothing is encrypted yet, so send nothing sensitive; post-quantum encryption is planned. A message holds up to 4,096 bytes of text, about 4,000 letters of English. Your identity, device key, the keys you hold for others, the names you give and every chat are kept in this browser until you sign out."];
 const engStrip = () => `Real messages between browsers. Not encrypted yet: send nothing sensitive. Setup over ntfy.sh; people you connect to see your network address. ${engNetWord()}`;
 const engNetWord = () => { const s = EN.status, n = EN.me && EN.me.transport ? EN.me.transport.peers().length : 0; return s === "online" ? `Connected to ${n} browser${n === 1 ? "" : "s"}.` : s === "connecting" ? "Looking for the people you know." : "Offline."; };
@@ -880,7 +881,7 @@ async function engineStart(resume) {   // resume: engine mode was on before this
       for (const [k, v] of meta) if (/^[0-9a-f]{64}$/.test(k)) idbDo(EN.db.transaction("meta", "readwrite").objectStore("meta").delete(k)).catch(() => {}); else EN.meta.set(k, v);   // a room's name, description and picture an earlier version kept here: the engine holds them now, so the old records are deleted
       EN.side = new Set(EN.meta.get("side") || []); EN.names = new Map(Object.entries(EN.meta.get("names") || {})); U.me.n = EN.meta.get("myname") || "You";
       const book = L.tr.deviceBook({ hash: L.hash, own, saved: EN.meta.get("book") || null, save: s => engMeta("book", s) });
-      const transport = L.tp.webrtcTransport({ rendezvous: L.tp.ntfyRendezvous(), signer: book, verdict: book.verdict, hash: L.hash, store: kept });
+      const transport = L.tp.webrtcTransport({ rendezvous: L.tp.ntfyRendezvous(), signer: book, verdict: book.verdict, hash: L.hash, store: kept, forward: S.set.passOn === true });   // forward: the person's consent to pass content on (Privacy, Pass messages on), off unless given
       const engine = L.open({ identity: own.identity, device: book.device, kernel: L.kernel, hash: L.hash, store: kept, signer: book, verdict: book.verdict, transport });
       EN.me = { id: "me", identity: own.identity, hex: L.ev.hex(own.identity), engine, book, transport, kept, store: kept }; EN.who.set(EN.me.hex, "me");
       for (const h of Object.keys((EN.meta.get("book") || {}).people || {})) if (h !== EN.me.hex) engPerson(h);   // the people this browser holds a key for
@@ -933,8 +934,9 @@ function engAbout() {
     ${P0}<b>Sending.</b> A clock shows while the engine signs and stores a message; one tick once it is announced, and nothing more: received and read are not tracked yet, so two ticks never show. While no browser of anyone in the chat holds it (the engine's outbox), its info says it is waiting for a browser to take it, and Try again announces it once more. After a reload the engine knows of no browser holding anything until one connects and says what it holds. A message holds up to ${ENGLIMIT.text.toLocaleString()} bytes of text, at most ${ENGLIMIT.mentions} mentions.</p>
     ${P0}<b>Edits, reactions and deleting go through the engine.</b> An edit and a reaction are messages that name the one they concern, and the engine applies them (messages()): an edit counts only from the message's sender and the last one wins; a reaction counts once per person; taking a reaction back redacts it. This page keeps one reaction per person: picking another takes yours back first. Deleting redacts the message for everyone in the chat: the engine decides who may (your own with the power to send, another's with the room's power to delete, 50 unless changed), and every browser shows "Message deleted". The engine stops passing the text on, and each browser deletes its copy from its store when the deletion reaches it, this one included.</p>
     ${P0}<b>Kept on this page only.</b> Favourites, pinned chats, notification levels, drafts, unread counts and what you searched for: preferences of this browser, never sent.</p>
+    ${P0}<b>The member relay.</b> Two people with no direct path between them reach each other through a member both can reach: events, because every member passes on what it admits, and message text, which a member passes on one step only if its person turned on Pass messages on (Privacy, off by default) and the engine allows it (engine.mayForward: a joined member, no direct path). The member keeps no copy, and the text is checked against its address. One step only; typing notices are not passed on; it does not connect two people when no device both reach is open. Until encryption, a member can read what it passes on, as any member can. This device: ${S.set.passOn ? "passes messages on" : "does not pass messages on"}. Whether someone else's device does, the engine does not say.</p>
     ${P0}<b>Typing.</b> While you type, the transport tells the connected members of the chat (transport.typing), renewed every 3 seconds; a notice lasts 6 seconds unless renewed and is never stored. A message of a newer version or kind than this engine reads shows as a placeholder.</p>
-    ${P0}<b>Not built yet, so not shown.</b> Pictures, files, the camera and voice wait on encryption. Read receipts, “online” and checking someone's identity are not offered: the engine cannot tell them. A group is invite only until a person not invited can obtain a room (uor-comms item 8). Talking across different networks waits on uor-comms's member relay. Profiles, so that others see the name you chose, do not exist yet.</p>`;
+    ${P0}<b>Not built yet, so not shown.</b> Pictures, files, the camera and voice wait on encryption. Read receipts, “online” and checking someone's identity are not offered: the engine cannot tell them. A group is invite only until a person not invited can obtain a room (uor-comms item 8). Profiles, so that others see the name you chose, do not exist yet.</p>`;
 }
 
 const isMac =/Mac|iPhone|iPad/.test(navigator.platform), modKey = isMac ? "⌘" : "Ctrl";
@@ -1301,6 +1303,7 @@ function applySet() {
   KW = String(S.set.keywords || "").toLowerCase().split(",").map(w => w.trim()).filter(Boolean);
   try { localStorage.setItem("hm-set", JSON.stringify(S.set)); } catch (e) {}
   S.set.contrast ? root.dataset.contrast = "1" : delete root.dataset.contrast;
+  if (EN.ready && EN.me.transport.forwarding) EN.me.transport.forwarding(S.set.passOn === true);   // applied at once; the kernel still requires a joined member with no direct path (engine.mayForward)
 }
 
 /* ---------- notices, the first-run frame, the loading screen, the lock screen ---------- */
@@ -1446,7 +1449,7 @@ function youSub(t) {   // one settings screen. Every setting sits under the head
     ${irow("data-acname", I.edit, "Your name", (U.me.n === "You" ? "Not set" : esc(U.me.n)) + " · kept on this device; others do not see it until profiles exist")}${personRows("me")}${EN.ready ? irow('data-nc="mine"', I.qr, "Your invite link", "Lets one person reach you") : ""}`;
   if (t === "account") return act("This identity lives in this browser", "Your device key cannot be read out of this browser, so it cannot be moved to another device or kept in a recovery kit yet. Clearing this site's data, or signing out, ends it for good.", "")
     + "<hr>" + irow("data-signout", I.out, "Sign out", "Deletes your identity, chats, the names you gave and your settings from this browser", " bad");
-  if (t === "privacy") return sw("tySend", "Send typing notices", "The people in a chat see that you are typing while their browser is connected to yours. Never stored.") + sw("tyShow", "Show typing notices") + "<hr>" + privacyText();
+  if (t === "privacy") return sw("passOn", "Pass messages on for my chats, even ones this device has not opened", "Off unless you turn it on. Kept on this device.") + `<div class="yp" style="padding-top:0">${explain(...PASSON)}</div>` + sw("tySend", "Send typing notices", "The people in a chat see that you are typing while their browser is connected to yours. Never stored.") + sw("tyShow", "Show typing notices") + "<hr>" + privacyText();
   if (t === "chats") return seg("Theme", "theme2", [["system", "System"], ["light", "Light"], ["dark", "Dark"]], S.set.theme) + sw("contrast", "High contrast")
     + `<div class="set col"><span>Text size<small>12 to 24. 16 is the device's own size.</small></span><div class="quick" style="justify-content:flex-start;align-items:center"><button class="btn" data-font2="-1" aria-label="Smaller">A−</button><input class="pin" type="number" id="fz" min="12" max="24" value="${S.set.size}" aria-label="Text size in px" style="width:72px;padding:0 4px;text-align:center"><button class="btn" data-font2="1" aria-label="Larger">A+</button></div></div>`
     + sw("modSend", `Send with ${modKey} Enter`, "Enter then adds a new line.") + sw("h12", "12-hour clock", "3:05 pm, not 15:05.") + sw("previews", "Message previews") + seg("Sort chats by", "sort", SORTS, S.set.sort);
@@ -1918,7 +1921,15 @@ function resizeList(grow) {   // Layout.listAfterResize: collapsed, 240, 320, 38
 const acts = (...b) => `<div class="acts">${b.map(([a, t], i) => `<button class="btn${i ? "" : " primary"}" data-o="${a}">${t}</button>`).join("")}</div>`;   // the buttons of a first-run screen: the first is the one filled button, at the bottom on a phone
 const FIRSTRUN = ["Holo Messenger sends real messages between real browsers, and no server keeps them. It is early: nothing is encrypted yet, so send nothing sensitive.",
   "Connection setup goes through ntfy.sh, a public server; the people you connect to and a public STUN server (Google's) see your network address. Both people must be online at the same time.",
-  "Test with someone on the same network: until the relay exists, two people on different networks may not connect. Invite someone with your link, or open an invite someone sent you."];
+  "Two people on different networks can reach each other through a member's device that passes messages on, such as a computer left open on this page. That is one step, both ends must be online through that device, and it is not encrypted yet. Invite someone with your link, or open an invite someone sent you."];
+const PASSON = ["People in your chats who cannot reach each other directly can still get messages through your device.",   // the setting Pass messages on, said the same way in Privacy and in the one offer (Comms.Reach::mayForward needs this consent)
+  "As a member, this device already shares the messages it holds with the others in your chats. With this on, while the page is open, it also fetches text it has not opened for someone who cannot reach the sender, one step, and keeps no copy of it.",
+  "Until encryption, the text passes through readably, as it does for any member. Turn it off any time in You, Privacy."];
+function passOffer() {   // once, on a computer, after the first chat exists: an offer to pass messages on. Never turned on without the person's tap
+  if (touch || S.set.passOn || S.set.passAsked || !EN.ready || $("#onb") || !S.rooms.some(r => !r.invite)) return;
+  S.set.passAsked = true; applySet();
+  toastMsg("Pass messages on for your chats, even ones this device has not opened?", PASSON.join(" "), [["Turn on", () => { S.set.passOn = true; applySet(); drawYou(1); }], ["Not now", () => {}]], 0);
+}
 function welcome() {   // the first screen of a browser with no identity
   const o = stage(`<h2>Welcome to Holo Messenger</h2><p>Messages between real people, browser to browser. No account and no password: your identity is a key made in this browser, and it stays here.</p>${EN.link ? "<p>You opened an invite link. Once your identity is made you can start a chat with the person who sent it.</p>" : ""}${acts(["create", "Create my identity"])}`);
   o.onclick = e => { if (!e.target.closest("[data-o]")) return; stage(`<h2>Creating your identity…</h2><p>Making your identity and device key in this browser, then starting the uor-comms engine.</p><progress style="width:100%" aria-label="Creating your identity"></progress>`); engineStart(); };

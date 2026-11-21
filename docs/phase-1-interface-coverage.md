@@ -1,14 +1,16 @@
 # Phase 1 interface coverage
 
+2026-11-21, later still: pinned engine def97d51 (uor-comms 909cba3, #40, the member relay); no verdict changed, since no row waited on the relay alone.
+
 2026-11-21, later: pinned engine 6c61e9f2 (uor-comms 4bcebfe, #38), which serves a settings change's name, description and picture to every member; eight rows that waited on it were judged again against the page and the three-browser room-settings run (Ben and Cam see the name, description and picture at creation and after a change), six moved from partly to built.
 
 2026-11-21: sample mode was removed; the page runs only on the uor-comms engine with real people, and this coverage now counts real people only.
 
-The page, `client/index.html`, has no sample people, rooms or messages. Every chat is a room on the uor-comms engine (pinned version 6c61e9f2…, commit 4bcebfe), between real browsers that reach each other through invite links. Nothing is encrypted yet, and the page never shows a message as delivered, read, encrypted or verified, or a person as online.
+The page, `client/index.html`, has no sample people, rooms or messages. Every chat is a room on the uor-comms engine (pinned version def97d51…, commit 909cba3), between real browsers that reach each other through invite links. Nothing is encrypted yet, and the page never shows a message as delivered, read, encrypted or verified, or a person as online.
 
 Scope: the 228 Phase 1 items (226 judged on 2026-11-19, and two added on 2026-11-20 by the wa-ui pass, `docs/wa-ui-gap.md`) a person can see or use (features, journeys and surfaces; capabilities are left out), judged against `client/index.html` as it stood on 2026-11-21.
 
-How it was judged: on 2026-11-21 every row was read again against the page's code, against the acceptance check its inventory row names, and given the lower verdict when torn. This pass read code only; it drove nothing in a browser. Items marked adapt in the inventory were judged on their adapted intent. Where an item needs something the engine does not have yet, the row names it. The engine's limits that recur below: a person not invited cannot obtain a room (uor-comms item 8), so groups are invite only; there is no relay across strict networks (uor-comms member relay); there is no encryption, no read receipts, no profiles and no Prism ID.
+How it was judged: on 2026-11-21 every row was read again against the page's code, against the acceptance check its inventory row names, and given the lower verdict when torn. This pass read code only; it drove nothing in a browser. Items marked adapt in the inventory were judged on their adapted intent. Where an item needs something the engine does not have yet, the row names it. The engine's limits that recur below: a person not invited cannot obtain a room (uor-comms item 8), so groups are invite only; people on different networks meet only through a member's device that passes messages on, one step; there is no encryption, no read receipts, no profiles and no Prism ID.
 
 Not exercised by anyone: two browsers on different networks, a real network drop, reading a picture code with a camera, real touch gestures, and any browser other than one Chromium.
 
