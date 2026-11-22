@@ -7,7 +7,7 @@ const H = require('./lib/harness.cjs'), { counter, W, sleep, connect, group } = 
     const A = await S0.open({ name: 'Ana', label: 'A' }), B = await S0.open({ name: 'Ben', label: 'B', offer: true }), Cm = await S0.open({ name: 'Cam', label: 'C', w: 412, h: 860, touch: true, offer: true }); all.push(A, B, Cm);
     ok('Pass messages on is off by default', await B.E(() => S.set.passOn === false));
     const aid = await connect(B, A, 'Ben', 'Ana'), cid = await connect(B, Cm, 'Ben', 'Cam');
-    ok('on a computer, once the first chat exists, one notice offers to pass messages on, with its why, how and what', await W(B, () => [...document.querySelectorAll('.toast')].some(t => /Pass messages on for your chats, even ones this device has not opened\?/.test(t.textContent) && /cannot reach each other directly/.test(t.textContent) && /keeps no copy/.test(t.textContent) && /readably/.test(t.textContent)), null, 15000));
+    ok('on a computer, once the first chat exists, one notice offers to pass messages on, with its why, how and what', await W(B, () => [...document.querySelectorAll('.toast')].some(t => /Pass messages on for your chats\?/.test(t.textContent) && /cannot reach each other directly/.test(t.textContent) && /keeps no copy/.test(t.textContent) && /readably/.test(t.textContent)), null, 15000));
     ok('the offer did not turn it on', await B.E(() => S.set.passOn === false && S.set.passAsked === true));
     ok('on a phone (a coarse pointer) no offer shows', await Cm.E(() => ![...document.querySelectorAll('.toast')].some(t => /Pass messages on/.test(t.textContent)) && !S.set.passAsked));
     await B.E(() => { for (const t of document.querySelectorAll('.toast')) t.remove(); });

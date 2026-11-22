@@ -5,15 +5,15 @@ const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep } = require('./
   try {
     for (const w of [320, 412, 1280]) { const T = w + ': '; let p;
       try { p = await S0.open({ name: 'Ada', w, h: w < 768 ? 780 : 860, touch: w < 768 }); const { page, E } = p;
-        ok(T + 'the strip says real, not encrypted, ntfy.sh, the network address and the status', await W(p, () => { const t = document.querySelector('#demo').textContent; return /Real messages between browsers/.test(t) && /Not encrypted yet/.test(t) && /ntfy\.sh/.test(t) && /network address/.test(t) && /(Connected|Looking|Offline)/.test(t); }));
+        ok(T + 'the strip says one limit, not encrypted, and the status; the rest is said on the first run and in About', await W(p, () => { const t = document.querySelector('#demo').textContent; return /Not encrypted yet/.test(t) && /(Connected|Looking|Offline)/.test(t) && !/ntfy\.sh|network address/.test(t); }));
         ok(T + 'nothing made up anywhere: no people, no chats, no "sample"', await E(() => S.rooms.length === 0 && Object.keys(U).length === 1 && !/sample/i.test(document.body.innerText)));
         await E(() => { setTab('you'); settings('about'); }); await sleep(300);
-        ok(T + 'About: every chat on the engine, the pin, what is real, and what is not built', await E(() => { const t = document.querySelector('#you').innerText; return /Every chat runs on the uor-comms engine/.test(t) && t.includes(ENGV.version) && /ntfy\.sh/.test(t) && /Whose key is whose/.test(t) && /Not built yet, so not shown/.test(t) && /lives here only/.test(t); }));
+        ok(T + 'About: every chat on the engine, the pin, what is real, and what is not built', await E(() => { const t = document.querySelector('#you').innerText; return /Every chat runs on the uor-comms engine/.test(t) && t.includes(ENGV.version) && /ntfy\.sh/.test(t) && /network address/.test(t) && /Whose key is whose/.test(t) && /Not built yet, so not shown/.test(t) && /lives here only/.test(t); }));
         let x = await p.nox(); ok(T + 'no sideways scroll, About', !x.length, x);
         await E(() => settings('account')); await sleep(200);
         ok(T + 'Account: the identity lives in this browser, no recovery kit offered', await E(() => /lives in this browser/.test(document.querySelector('#you').innerText) && !/recovery kit\b.*Set up|Save a recovery kit/.test(document.querySelector('#you').innerText)));
         await E(() => { setTab('chats'); createRoom(); }); await sleep(200); await page.fill('#cn', 'Solo'); await page.click('#cc');
-        ok(T + 'a new group with nobody known: the picker says who can be added', await W(p, () => /Only people whose key this browser holds can be added/.test((document.querySelector('#scrim') || {}).innerText || ''), null, 20000), await dlg(p));
+        ok(T + 'a new group with nobody known: the picker says who can be added', await W(p, () => /You can add people who opened your invite link/.test((document.querySelector('#scrim') || {}).innerText || ''), null, 20000), await dlg(p));
         x = await p.nox(); ok(T + 'no sideways scroll, group picker', !x.length, x); await E(() => closeOverlay());
         await page.goto(await E(() => EN.me.book.invite(location.href.split('#')[0]))); await sleep(500);
         ok(T + 'one\'s own invite link is refused in plain words', /It is your own invite link/.test(await dlg(p)), await dlg(p));

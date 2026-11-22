@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Holo Messenger: real messages between real browsers on the uor-comms engine. Not encrypted yet.">
+<meta name="description" content="Holo Messenger: messages straight between browsers. Not encrypted yet.">
 <meta name="color-scheme" content="light dark">
 <title>Holo Messenger</title>
 <style>
@@ -25,7 +25,8 @@
   --touch:48px;        /* Budget.touchTarget 48 */
   --bubble:80%;        /* Budget.bubbleMaxPercent 80 */
   --r:12px;            /* cards and bubbles share one radius; pills and pictures are fully round */
-  --bg:#FFFFFF; --panel:#F5F6F8; --raise:#FFFFFF; --ink:#11151C; --ink2:#4A5362; --ink3:#7A8494;
+  --t:.15s;            /* one duration for every small change of state */
+  --bg:#FFFFFF; --panel:#F5F6F8; --raise:#FFFFFF; --ink:#11151C; --ink2:#4A5362; --ink3:#5E6777;
   --line:#E4E7EC; --hover:#ECEEF2; --sel:#E4E9FA; --accent:#3046D8; --accent-ink:#FFFFFF;
   --ok:#12805C; --warn:#A8610A; --bad:#C62F3B; --hl:#FBF1CC; --scrim:rgba(17,21,28,.28);
   --shadow:0 12px 32px rgba(17,21,28,.14),0 1px 3px rgba(17,21,28,.08);
@@ -34,12 +35,12 @@
 }
 html{font-size:calc(100% * var(--fz,1))}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
-  --bg:#0E1116; --panel:#141820; --raise:#1A1F29; --ink:#EDEFF3; --ink2:#A9B1BE; --ink3:#7C8696;
+  --bg:#0E1116; --panel:#141820; --raise:#1A1F29; --ink:#EDEFF3; --ink2:#A9B1BE; --ink3:#8A93A3;
   --line:#252B36; --hover:#1C222C; --sel:#1F2A4D; --accent:#8196FF; --accent-ink:#0B1020;
   --ok:#4CC38A; --warn:#F0B45A; --bad:#F2777F; --hl:#3A3212; --scrim:rgba(0,0,0,.5);
   --shadow:0 12px 32px rgba(0,0,0,.5),0 1px 3px rgba(0,0,0,.4); color-scheme:dark } }
 :root[data-theme="dark"]{
-  --bg:#0E1116; --panel:#141820; --raise:#1A1F29; --ink:#EDEFF3; --ink2:#A9B1BE; --ink3:#7C8696;
+  --bg:#0E1116; --panel:#141820; --raise:#1A1F29; --ink:#EDEFF3; --ink2:#A9B1BE; --ink3:#8A93A3;
   --line:#252B36; --hover:#1C222C; --sel:#1F2A4D; --accent:#8196FF; --accent-ink:#0B1020;
   --ok:#4CC38A; --warn:#F0B45A; --bad:#F2777F; --hl:#3A3212; --scrim:rgba(0,0,0,.5);
   --shadow:0 12px 32px rgba(0,0,0,.5),0 1px 3px rgba(0,0,0,.4); color-scheme:dark }
@@ -51,7 +52,7 @@ body{background:var(--bg);color:var(--ink);font:var(--preview)/1.4 var(--ui);ove
 *{box-sizing:border-box}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 input,textarea{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-radius:4px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
@@ -74,9 +75,9 @@ svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:
 }
 @media (min-width:768px){.narrow{display:none!important}}
 .bar{height:56px;flex:none;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid var(--line)}
-.bar h1,.bar h2{font-size:var(--name);font-weight:650;margin:0;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar h1,.bar h2{font-size:var(--name);font-weight:600;margin:0;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #list .bar,#you .bar{border:0;padding:0 4px 0 16px;gap:0} .bar h1{font-size:var(--title);font-weight:700}
-#lbar [data-sel="more"] svg,#moreBtn svg{transform:rotate(90deg)} #lbar svg{width:22px;height:22px}
+#lbar [data-sel="more"] svg,#moreBtn svg{transform:rotate(90deg)} #lbar svg{width:24px;height:24px}
 .grow{flex:1;min-width:0}
 .icon{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;color:var(--ink2);flex:none}
 .icon:hover{background:var(--hover);color:var(--ink)}
@@ -89,7 +90,7 @@ svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:
 .btn.small{height:32px;padding:0 12px;font-size:.8125rem}
 button:active,a.btn:active{opacity:.7}
 /* avatars */
-.av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:650;font-size:.875rem;flex:none;letter-spacing:0}
+.av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:600;font-size:.875rem;flex:none;letter-spacing:0}
 .av.s{width:20px;height:20px;font-size:.6875rem} .av.l{width:56px;height:56px;font-size:1.5rem}
 
 /* chat list: a pill search field, one row of chips, rows with no lines between them */
@@ -98,12 +99,12 @@ button:active,a.btn:active{opacity:.7}
 .search svg{position:absolute;left:16px;top:50%;margin-top:-10px;width:20px;height:20px;color:var(--ink3)}
 .kbd{font:.75rem var(--mono);color:var(--ink3);border:1px solid var(--line);border-radius:4px;padding:1px 4px;background:var(--panel)}
 #flt{display:flex;gap:8px;padding:0 16px 8px;overflow-x:auto;scrollbar-width:none;flex:none}
-.fc{position:relative;flex:none;height:var(--chip);padding:0 12px;border-radius:99px;border:1px solid var(--line);color:var(--ink2);font-size:var(--meta);font-weight:600;display:flex;align-items:center;gap:4px;white-space:nowrap;transition:background .15s}
+.fc{position:relative;flex:none;height:var(--chip);padding:0 12px;border-radius:99px;background:var(--hover);color:var(--ink2);font-size:var(--meta);font-weight:600;display:flex;align-items:center;gap:4px;white-space:nowrap;transition:background var(--t),color var(--t)}
 .fc:after{content:"";position:absolute;inset:-8px 0}
-.fc[aria-pressed="true"]{background:var(--sel);color:var(--accent);border-color:transparent} .fc i{font-style:normal;font-weight:400}
+.fc[aria-pressed="true"]{background:var(--sel);color:var(--accent)} .fc i{font-style:normal;font-weight:400}
 #rooms{contain:content;flex:1;overflow:auto;padding-bottom:88px;display:flex;flex-direction:column}
 .sect{font-size:var(--meta);font-weight:600;color:var(--ink3);padding:12px 16px 4px;display:flex;align-items:center;gap:8px}
-.rw{display:flex;gap:12px;align-items:center;min-height:var(--row);padding:8px 16px;text-align:left;width:100%;position:relative;transition:background .15s}
+.rw{display:flex;gap:12px;align-items:center;min-height:var(--row);padding:8px 16px;text-align:left;width:100%;position:relative;transition:background var(--t)}
 button.rw:hover,.inv:hover{background:var(--hover)} .ri.on,.ri.sel{background:var(--sel)}
 .ri{content-visibility:auto;contain-intrinsic-size:auto var(--row)}
 .rw .av,.rw .meimg{width:var(--pic);height:var(--pic);font-size:1.25rem}
@@ -122,17 +123,17 @@ button.rw:hover,.inv:hover{background:var(--hover)} .ri.on,.ri.sel{background:va
 .empty{color:var(--ink3);padding:24px 16px;text-align:center} .empty .btn{margin-top:12px}
 #fab{position:absolute;right:16px;bottom:16px;width:var(--round);height:var(--round);border-radius:16px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;box-shadow:var(--shadow);z-index:2} #fab svg{width:24px;height:24px}
 /* the chat: a top bar, bubbles on a plain ground, one pill and one round button to write with. Spacing on the 4 and 8 grid; bubbles and cards share --r, what sits inside a bubble takes 8 */
-#rbar{gap:0;padding:0 4px;height:auto;min-height:56px} @media (min-width:768px){#rbar{padding:0 8px 0 16px}} #rbar svg{width:22px;height:22px} #roomMore svg{transform:rotate(90deg)}
+#rbar{gap:0;padding:0 4px;height:auto;min-height:56px} @media (min-width:768px){#rbar{padding:0 8px 0 16px}} #rbar svg{width:24px;height:24px} #roomMore svg{transform:rotate(90deg)}
 .who{display:flex;align-items:center;gap:12px;min-height:var(--touch);padding:0 8px 0 4px;text-align:left;border-radius:8px} .who .av,.who .meimg{width:40px;height:40px;font-size:1rem}
 .who b{display:block;font-size:var(--name);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sub{display:block;font-size:var(--meta);color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .sub:empty{display:none}
-#banner{flex:none;flex-wrap:wrap;display:flex;gap:8px;align-items:center;padding:8px 16px;background:var(--hl);color:var(--ink);font-weight:600;border-bottom:1px solid var(--line)}
+#banner{flex:none;flex-wrap:wrap;display:flex;gap:8px;align-items:center;padding:8px 16px;background:var(--hl);color:var(--ink);border-bottom:1px solid var(--line)}
 #tl{flex:1;overflow:hidden auto;padding:8px 0;overflow-anchor:none;contain:content}
 .day,.sys{display:flex;justify-content:center;margin:8px 16px;text-align:center}
 .day span,.sys>*{padding:4px 12px;border-radius:8px;background:var(--panel);color:var(--ink2);font-size:var(--meta);font-weight:600}
 .sys>*{font-weight:400;color:var(--ink3)} .sys svg{width:14px;height:14px;vertical-align:-3px;margin-right:4px} .sys span button{color:var(--ink2);text-decoration:underline;text-underline-offset:2px}
 .day.new span{background:var(--sel);color:var(--accent)}
-.msg{position:relative;display:flex;align-items:flex-start;gap:8px;padding:0 16px;transition:background .2s}
+.msg{position:relative;display:flex;align-items:flex-start;gap:8px;padding:0 16px;transition:background var(--t)}
 .msg.g2{margin-top:2px} .msg.g6{margin-top:6px} .msg.g24{margin-top:24px} .msg.hr:last-child{margin-bottom:20px} .msg.hr+.day,.msg.hr+.sys{margin-top:28px}   /* Timeline.gapAfter: the space under the bubble before, which a day line or a change line replaces with its own 8 */ .msg.own{flex-direction:row-reverse} .msg.sel,.msg.act{background:color-mix(in srgb,var(--accent) 16%,transparent)}
 @media (pointer:coarse){.msg{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}
 .msg.sw:after{content:"";position:absolute;left:-32px;top:50%;width:24px;height:24px;margin-top:-12px;background:var(--ink2);opacity:var(--sp,0);--m:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M10 7 5 12l5 5M5 12h9a5 5 0 0 1 5 5v1'/></svg>") center/contain no-repeat;-webkit-mask:var(--m);mask:var(--m)}
@@ -161,7 +162,7 @@ button.rw:hover,.inv:hover{background:var(--hover)} .ri.on,.ri.sel{background:va
 .rxc{position:relative;z-index:1;margin:-4px 8px -20px;height:24px;padding:0 6px;border-radius:99px;background:var(--hover);box-shadow:0 0 0 2px var(--bg);font-size:.8125rem;display:flex;align-items:center;gap:4px;color:var(--ink2);font-variant-numeric:tabular-nums}   /* Budget.reactionPillHeight 24, pillEmojiSize 13: it hangs 20 below a received bubble and 16 below a sent one, in the 24 that Timeline.gapAfter leaves */
 .own .rxc{margin:-8px 8px -16px} .rxc span{font-size:.75rem} .rxc i{font-style:normal;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:.75rem;background:var(--raise)} .rxc i+i{margin-left:-9px}   /* Budget.stackedEmojiCircle 20, stackedEmojiSize 12, overlapping by 5 */
 .rxc.mine{background:var(--sel);color:var(--accent);box-shadow:0 0 0 2px var(--bg),inset 0 0 0 1px var(--accent)} .rxc:after{content:"";position:absolute;inset:0 0 -8px}
-.qrow{position:absolute;z-index:3;bottom:calc(100% - 4px);left:16px;display:flex;background:var(--raise);border-radius:99px;box-shadow:var(--shadow);padding:0 4px;animation:pop .18s} .own .qrow{left:auto;right:16px} .qrow.dn{bottom:auto;top:calc(100% - 4px)}
+.qrow{position:absolute;z-index:3;bottom:calc(100% - 4px);left:16px;display:flex;background:var(--raise);border-radius:99px;box-shadow:var(--shadow);padding:0 4px;animation:pop var(--t)} .own .qrow{left:auto;right:16px} .qrow.dn{bottom:auto;top:calc(100% - 4px)}
 .qrow button{width:min(var(--touch),calc((100vw - 40px) / 7));height:var(--touch);font-size:1.5rem;display:grid;place-items:center;border-radius:50%} .qrow button.on{background:var(--sel)}
 .undec{color:var(--ink3);font-style:italic}
 .bub.uns{--b:transparent;border:1px dashed var(--ink3)} .uns .undec{font-style:normal;font-size:.8125rem} .uns .undec svg{width:16px;height:16px;vertical-align:-3px;margin-right:4px}   /* Timeline.unsupportedShown: a dashed bubble, a 16 px mark, 13 px text */
@@ -178,7 +179,7 @@ button.rw:hover,.inv:hover{background:var(--hover)} .ri.on,.ri.sel{background:va
 #pre{padding:8px 16px 0;color:var(--ink2);max-height:88px;overflow:auto}
 .cin{display:flex;align-items:flex-end;min-height:var(--composer)} #app .cin .icon{width:var(--touch);height:var(--touch);margin:2px}
 #ta{flex:1;min-width:0;border:0;background:none;resize:none;outline:none;font-size:var(--message);line-height:1.4;padding:calc((var(--composer) - 1.4 * var(--message)) / 2) 0;overflow-y:hidden}
-#send{width:var(--round);height:var(--round);border-radius:50%;flex:none;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;transition:background .15s} #send svg{width:24px;height:24px}
+#send{width:var(--round);height:var(--round);border-radius:50%;flex:none;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;transition:background var(--t)} #send svg{width:24px;height:24px}
 #send:disabled{background:var(--hover);color:var(--ink3);cursor:default}
 .ro{min-height:var(--composer);padding:12px 16px;border-radius:calc(var(--composer) / 2);color:var(--ink2);text-align:center;background:var(--hover);display:grid;place-items:center}
 #toEnd{position:absolute;right:16px;bottom:calc(100% + 8px);z-index:3;width:40px;height:40px;border-radius:50%;background:var(--raise);color:var(--ink2);display:grid;place-items:center;box-shadow:var(--shadow)} #toEnd .badge{position:absolute;top:-8px;right:-4px}
@@ -212,8 +213,8 @@ button.rw:hover,.inv:hover{background:var(--hover)} .ri.on,.ri.sel{background:va
 /* a setting is one row at least a touch high: its name, one quiet line, and its control at the right. A switch is the whole row */
 .set{display:flex;align-items:center;gap:12px;width:100%;min-height:var(--touch);padding:8px 16px;text-align:left;font-size:var(--name);color:var(--ink)} .set.col{flex-direction:column;align-items:stretch;gap:8px} .dlg .set{padding:4px 0}
 .set small,.o small,.grp small{display:block;color:var(--ink3);font-size:var(--preview)} button.set:hover{background:var(--hover)}
-.sw{width:48px;height:28px;border-radius:99px;background:var(--ink3);position:relative;flex:none;transition:background .15s}
-.sw:after{content:"";position:absolute;left:4px;top:4px;width:20px;height:20px;border-radius:50%;background:var(--bg);transition:transform .15s}
+.sw{width:48px;height:28px;border-radius:99px;background:var(--ink3);position:relative;flex:none;transition:background var(--t)}
+.sw:after{content:"";position:absolute;left:4px;top:4px;width:20px;height:20px;border-radius:50%;background:var(--bg);transition:transform var(--t)}
 [aria-checked="true"]>.sw{background:var(--accent)} [aria-checked="true"]>.sw:after{transform:translateX(20px)}
 .seg{display:flex;border:1px solid var(--line);border-radius:99px;overflow:hidden}
 .seg button{flex:1;min-height:40px;padding:0 8px;font-size:var(--preview);font-weight:600;color:var(--ink2)} .seg button+button{border-left:1px solid var(--line)} .seg button:focus-visible{outline-offset:-2px;border-radius:99px}
@@ -249,7 +250,7 @@ button.mem:hover{background:var(--hover)}
 #menu{position:fixed;z-index:95;min-width:200px;background:var(--raise);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:8px 0}
 #menu button{display:flex;gap:12px;align-items:center;width:100%;min-height:var(--touch);padding:0 16px;text-align:left}
 #menu button:hover{background:var(--hover)} #menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
-#menu,#picker,.toast{animation:pop .18s} @keyframes pop{from{opacity:0;transform:translateY(-4px)}}
+#menu,#picker,.toast{animation:pop var(--t) ease-out} @keyframes pop{from{opacity:0;transform:translateY(-4px)}}
 #toasts{position:fixed;right:12px;top:calc(72px + var(--dh,24px));z-index:89;display:flex;flex-direction:column;gap:8px;width:min(320px,calc(100% - 24px))}
 @media (max-width:767px){#app:not(.in-room)~#toasts{top:auto;bottom:calc(var(--tabbar) + 8px);left:12px;right:84px;width:auto} #app:not(.in-room)~#notes{bottom:auto;top:calc(72px + var(--dh,24px))}}
 .toast{display:flex;gap:8px;align-items:center;padding:12px;background:var(--raise);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);text-align:left;width:100%;cursor:default}
@@ -305,17 +306,18 @@ progress{width:88px;accent-color:var(--accent)}
 /* the tabs: a rail beside the list on a wide screen, a bar under it on a phone. The same buttons, drawn from one rule */
 #nav{display:flex;flex-direction:column;gap:4px;width:64px;padding:8px 0;background:var(--panel);border-right:1px solid var(--line)}
 #nav button{min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:var(--meta);font-weight:600;color:var(--ink2)}
-#nav .pl{position:relative;width:56px;height:32px;border-radius:99px;display:grid;place-items:center;transition:background .2s}
+#nav .pl{position:relative;width:56px;height:32px;border-radius:99px;display:grid;place-items:center;transition:background var(--t)}
 #nav svg{width:24px;height:24px} #nav .av,#nav .meimg{width:28px;height:28px;font-size:.75rem;box-shadow:none}
 #nav [aria-current]{color:var(--ink);font-weight:700} #nav [aria-current] .pl{background:var(--sel);color:var(--accent)} #nav [aria-current] svg{fill:currentColor}
 #nav .badge{position:absolute;top:-6px;right:0} #nav [data-nav="you"]{margin-top:auto}
 @media (max-width:767px){#nav{order:9;flex-direction:row;width:auto;padding:0 0 env(safe-area-inset-bottom);background:var(--bg);border:0} #nav button{flex:1;min-height:var(--tabbar)} #nav .pl{width:64px} #nav [data-nav="you"]{margin:0}}
 /* the You screen, a screen that fills a phone, the one explainer, the round icons of an action row */
-.ex{margin:0} .ex b{color:var(--ink)}
+.ex{margin:0}
 .av.ic{background:var(--accent);color:var(--accent-ink)} .page .o{min-height:56px;gap:12px} .page .o .av{width:40px;height:40px}
 
-/* one strip on top says what is real and what is not, and its height is taken off everything under it */
-#demo{position:fixed;inset:0 0 auto;z-index:120;padding:4px 12px;background:var(--hl);border-bottom:1px solid var(--line);font-size:var(--meta);text-align:center}
+/* one quiet strip on top says the one limit that matters on every screen, with the connection; its height is taken off everything under it */
+#demo{position:fixed;inset:0 0 auto;z-index:120;padding:4px 12px;background:var(--panel);color:var(--ink2);border-bottom:1px solid var(--line);font-size:var(--meta);text-align:center}
+#demo:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--warn);margin-right:8px;vertical-align:.1em}
 /* under a finger everything pressed is at least a touch high; the picture viewer's bar gives up its gaps so six buttons fit 320 px */
 @media (pointer:coarse){.icon,#toEnd{width:var(--touch);height:var(--touch)} .btn,.dlg footer .btn,.seg button,.pop .o,.qs .o{min-height:var(--touch)} .full header{gap:0;padding:4px 4px 4px 12px}}
 /* two panes or more take Budget's wide set (docs/whatsapp-study.md 12.2); one pane keeps the phone sizes above. Text stays in rem, so the Text size setting still scales it */
@@ -338,7 +340,7 @@ progress{width:88px;accent-color:var(--accent)}
 </style>
 </head>
 <body>
-<div id="demo" role="note">Real messages between browsers. Not encrypted yet: send nothing sensitive.</div>
+<div id="demo" role="note">Not encrypted yet, so send nothing sensitive.</div>
 <div id="boot" class="home" role="status"><div><span>Loading…</span></div></div>
 <div id="app">
   <div id="nav" role="navigation" aria-label="Main"></div>
@@ -408,7 +410,7 @@ I.fwd = I.reply.replace("<svg", '<svg style="transform:scaleX(-1)"');
 const fileIcon = '<svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM14 3v4h4"/></svg>';
 const pinIcon = '<svg viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/></svg>';
 const CLOSE = `<button class="icon" data-close aria-label="Close">${I.x}</button>`, P0 = '<p style="margin:0">';
-const explain = (why, how, what) => [["Why", why], ["How", how], ["What", what]].map(([k, v]) => v ? `<p class="ex"><b>${k}:</b> ${v}</p>` : "").join("");   // Overlay.explainOrdered: the one way this page explains, always in this order
+const explain = (why, how, what) => `<p class="ex">${[why, how, what].filter(Boolean).join(" ")}</p>`;   // Overlay.explainOrdered: the one way this page explains, always in this order: the reason, the way, the consequence, as one paragraph with no headings
 const mark = (svg, label, cls = "mut") => svg.replace("<svg", `<svg class="${cls}" role="img" aria-label="${label}"`);   // a small icon that says something, with its name
 const pageHead = t => `<header><button class="icon narrow" data-close aria-label="Back">${I.back}</button><h3>${t}</h3>${CLOSE.replace("icon", "icon wide")}</header>`;   // a screen that fills a phone goes back by an arrow; on a wide screen it is a dialog that closes
 const EMOJI = [["👍","thumbs up yes"],["❤️","heart love"],["😂","joy laugh"],["🎉","party tada"],["🙏","thanks pray"],["👀","eyes look"],["🔥","fire"],["✅","check done"],["😊","smile"],["🤔","thinking"],["😅","sweat"],["🙌","hands hooray"],["💯","hundred"],["🚀","rocket ship"],["☕","coffee"],["👋","wave hello"],["😢","sad cry"],["😮","wow surprised"],["🤝","deal handshake"],["⭐","star"],["🌱","seedling"],["📎","clip"],["📌","pin"],["💡","idea bulb"],
@@ -601,21 +603,21 @@ async function loadRules() {
 const ENGV = { version: "48641293209dee174e2068134544b98cc1fac47a31a9b703424440a9730f0f1a", commit: "cbf6184eda5143dfee62efebc7005d266f059e3f", base: "https://uor-foundation.github.io/uor-comms/engine/" };
 const engWhy = er => er && er.reason || String(er && er.message || er);
 const ENGSAY = {   // the one table from the engine's word to plain words: the kernel's reasons (Comms.Reason), then the host's own (host/README.md, "Refusals"). An older pin says only refused
-  refused: "The room's rules do not allow this for you, in the room as it stands now. This engine version does not say which rule",
+  refused: "The room's rules do not allow this for you right now",
   banned: "You are banned from this room", closed: "This room needs an invitation to join", "not joined": "You are not a member of this room yet",
   "needs power": "Your role in this room is too low for this: the room asks a higher one for it", "not allowed": "The room's rules do not allow you this toward that person", "unknown action": "The engine does not know this action",
-  direct: "A direct chat is for two people, so no one else can be invited to it",
-  "unknown room": "Your engine does not hold that room", "unknown setting": "The engine does not know that room setting", "unknown event": "Your engine does not hold that message", limit: "The engine was asked for more events at once than it gives (1 to 1,000)",
-  malformed: "The engine could not read it as an event", content: "The engine refused the message's content",
+  direct: "A direct chat is for two people only",
+  "unknown room": "This browser does not have that chat", "unknown setting": "That chat setting is not known", "unknown event": "This browser does not have that message", limit: "Too much was asked for at once",
+  malformed: "It could not be read", content: "The engine refused the message's content",
   tampered: "It does not match its own address: it was changed on the way", signature: "Its signature does not check against any key this browser holds for the sender",
   device: "It was signed by a device this browser does not hold for the sender", "parents unknown": "It cites messages that have not arrived yet, so it waits for them",
   "a direct room names a target": "A direct chat needs the other person" };
 const engSay = er => { const w = engWhy(er); return [ENGSAY[w] || (er && er.reason ? "The engine refused it" : /unreachable/.test(w) ? "The engine stopped instead of answering" : "The engine could not process it"), w]; };   // [plain words, the engine's own word]
 const ENGLIMIT = { text: 4096, mentions: 50, key: 32 }, engBytes = t => new TextEncoder().encode(t.normalize("NFC")).length;   // message content version 1, the engine's numbers, kept here only (content.mjs exports none; uor-comms CONFORMANCE.md RK-16, docs/STATUS.md, Comms.ContentProofs.textOverTheLimitIsRefused): text 1 to 4,096 bytes of UTF-8 after NFC, no NUL, no CR; at most 50 mentions; a reaction key 1 to 32 bytes without whitespace (checked by the engine: the page sends only the six quick reactions and picked emoji)
 const engContentWhy = (r, text) => { const n = engBytes(text), k = engMentions(r, text).ids.length, kept = "Nothing was sent; your text is still in the box.";   // checked before send is called; the engine refuses the same with "content"
-  return n > ENGLIMIT.text ? ["This message is too long", explain(`It is ${n.toLocaleString()} bytes. The engine takes up to ${ENGLIMIT.text.toLocaleString()} bytes of text in one message, about 4,000 letters of English.`, "Shorten it, or send it in parts.", kept)]
-    : /\0/.test(text) ? ["This message has a character the engine refuses", explain("It contains a NUL character, which message text may not hold.", "Remove it, or paste the text again from where it came.", kept)]
-    : k > ENGLIMIT.mentions ? ["Too many people mentioned", explain(`It mentions ${k} people. The engine takes at most ${ENGLIMIT.mentions} in one message.`, "Mention fewer people, or use @room.", kept)] : null; };
+  return n > ENGLIMIT.text ? ["This message is too long", explain(`A message holds up to ${ENGLIMIT.text.toLocaleString()} bytes, about 4,000 letters; this one has ${n.toLocaleString()}.`, "Shorten it, or send it in parts.", kept)]
+    : /\0/.test(text) ? ["This message has a character the engine refuses", explain("It holds a hidden NUL character, which messages cannot carry.", "Remove it, or paste the text again.", kept)]
+    : k > ENGLIMIT.mentions ? ["Too many people mentioned", explain(`A message can mention up to ${ENGLIMIT.mentions} people; this one mentions ${k}.`, "Mention fewer, or use @room.", kept)] : null; };
 const engLog = t => { (EN.log = EN.log || []).push(t); if (EN.log.length > 200) EN.log.shift(); };
 async function engineLoad() {   // host/README.md, "Loading it in a page": pin the version, check every file's BLAKE3 against the manifest and the version against the file list
   const t0 = performance.now(), { blake3, blake3Hex, loadArchive } = await import(new URL("../worker-runtime/index.mjs", document.baseURI).href);
@@ -666,13 +668,13 @@ async function engWipe() {   // deletes every engine database in this browser an
   try { for (const k of Object.keys(localStorage)) if (k.startsWith("uor-comms:holo-messenger-")) localStorage.removeItem(k); localStorage.removeItem(ENGON); } catch (e) {}
 }
 function engLost(kind) {   // what restore found, said before anything is shown: never a partial set of chats as if it were all
-  const ev = kind === "evicted", old = kind === "older", why = old ? "The chats kept in this browser are from an earlier engine mode, with made-up people in this tab. They cannot go on between browsers." : ev ? "The browser cleared the chats it was keeping for this page. Browsers do this when storage runs low, or when site data is cleared." : "The key this browser signs with is gone, while its chats are still kept. Without it the kept messages cannot be continued, and the people you know cannot reach this browser.";
-  stage(`<h2>${old ? "The chats are from an earlier version" : ev ? "The chats were cleared" : "The keys are missing"}</h2>${explain(why, "Start fresh deletes what is left in this browser and starts again, with a new identity and key.", "Nothing is shown from what is left, so no chat looks complete when it is not. Deleted chats cannot be brought back.")}${acts(["fresh", "Start fresh"])}`)
+  const ev = kind === "evicted", old = kind === "older", why = old ? "The chats kept here come from an earlier test version and cannot continue between browsers." : ev ? "The browser cleared this page's data, as browsers do when storage runs low or site data is cleared." : "The key this browser signs with is gone, so the chats kept here cannot continue and nobody can reach you.";
+  stage(`<h2>${old ? "The chats are from an earlier version" : ev ? "The chats were cleared" : "The keys are missing"}</h2>${explain(why, "Start fresh deletes what is left and makes a new identity.", "What is left is not shown, so no chat looks complete when it is not, and it cannot be brought back.")}${acts(["fresh", "Start fresh"])}`)
     .onclick = e => { if (e.target.closest("[data-o]")) { unstage(); engWipe().then(() => engineStart()); } };
 }
 const engReset = () => { S.yt = null; S.rooms = []; S.cur = null; S.panel = false; S.mode = null; S.edit = null; HIST.length = 0; hpos = -1; REC = UI.rec || []; MSEL.clear(); SEL.clear(); $("#app").classList.remove("in-room"); };
 function engFailed(e) {   // the engine is the page: when it cannot be loaded and checked, the page says why and offers to try again, and runs nothing it did not check
-  stage(`<h2>The engine could not be started</h2>${explain(`The uor-comms engine could not be loaded and checked: ${esc(engWhy(e))}.`, "Check the connection and try again. A file that does not match the BLAKE3 this page pins is never run.", "Your chats, if this browser keeps any, are still kept.")}${acts(["again", "Try again"])}`).onclick = ev => { if (ev.target.closest("[data-o]")) location.reload(); };
+  stage(`<h2>The engine could not be started</h2>${explain(`The messaging engine could not be loaded and checked: ${esc(engWhy(e))}.`, "Check your connection and try again; a file that fails its check never runs.", "Any chats kept in this browser are still there.")}${acts(["again", "Try again"])}`).onclick = ev => { if (ev.target.closest("[data-o]")) location.reload(); };
 }
 function engSched() { if (EN.dirty || EN.restoring) return;   /* while restore() admits the kept events, nothing is read: a room is shown whole or not at all */ EN.dirty = 1; setTimeout(() => { EN.dirty = 0; engSync().then(engRedraw); }, 0); }
 const engSync = () => (EN.sp = EN.sp.then(engSyncNow).catch(e => engLog("reading the engine failed: " + engWhy(e))));
@@ -710,7 +712,7 @@ async function engEvent(t, a, mm) {   // a page event from one timeline entry: a
     if (held && kind && kind !== 1) engSide(a);
     if (held && kind === 1 && !EN.reasked.has(a)) { EN.reasked.add(a); EN.reask = 1; return null; }   // its text landed after messages() was read: read again once, not hidden
     if (held) { EN.hid.add(a); return null; }   // held and not a message: an edit or a reaction, applied by messages(), or content the kernel refused
-    engWant(t.content, a); return m(from, 0, "This message has not arrived in full yet: its content is asked for from the browsers connected now.", Object.assign(x, { ts: Date.now(), notice: 1, miss: 1 })); }
+    engWant(t.content, a); return m(from, 0, "This message has not arrived in full yet. It shows once a connected browser sends it.", Object.assign(x, { ts: Date.now(), notice: 1, miss: 1 })); }
   if (t.action === 10) { const k = engKey(t.target), named = k === 0 && !L.ev.isZero(t.content), held = named && await EN.me.store.get(t.content);   // the new name is read from this browser's store; if it is not there yet it is asked for (engVal) and the line names it once it lands. A change carries no time
     if (named && !held) { engVal(t.content); return { id, t: "s", from, ts: Date.now(), kind: "renamed", text: "", ca: L.ev.hex(t.content), addr: a }; }
     return { id, t: "s", from, ts: Date.now(), kind: ENGSETK[k] || "changed", text: held ? new TextDecoder().decode(held) : "", addr: a }; }
@@ -743,7 +745,7 @@ async function engSyncNow() {   // the chat list, members and timelines, read fr
     if (st !== 1 && st !== 2) { const x = engFields(me, room).reverse().find(t => t.action === 1 && hx(t.sender) === EN.me.hex || [3, 4, 5].includes(t.action) && hx(t.target) === EN.me.hex);   // the last change that concerns me: my own leave, or a removal, a ban or its lifting by someone else
       if (x && x.action !== 1 && !(r && r.left)) ousted = { kind: x.action, by: engPerson(hx(x.sender)) }; }   // removed or banned by someone else: the engine sends that event to the person removed (uor-comms #24), so the chat stays, read-only, with the reason
     if (st !== 1 && st !== 2 && !ousted) { if (r && S.rooms.includes(r)) { S.rooms = S.rooms.filter(x => x !== r); if (S.cur === r.id) { S.cur = null; S.panel = false; $("#app").classList.remove("in-room"); drawRoom(); }
-        if (r.was === 2 && st >= 3 && !r.left) toastMsg(st === 4 ? "You were banned" : "You are no longer in " + r.name, "The uor-comms engine says so; the chat is gone from your list.", [], 6000); } if (r) r.was = st; continue; }
+        if (r.was === 2 && st >= 3 && !r.left) toastMsg(st === 4 ? "You were banned" : "You are no longer in " + r.name, "The chat is gone from your list.", [], 6000); } if (r) r.was = st; continue; }
     const w = engWindow(me, room, r), tl = w.events, c0 = r ? null : engFields(me, room)[0], direct = !!c0 && c0.action === 9 && !L.ev.isZero(c0.target), other = !direct ? null : hx(c0.sender) === EN.me.hex ? hx(c0.target) : hx(c0.sender);   // a creating event that names a target makes the room direct (Comms.Create)
     if (!r) { r = { id: "n" + k.slice(0, 12), eng: k, room, level: "default", topic: "", pic: null, lastRead: 0, ev: [], members: [], power: {} }; if (other) r.dm = engPerson(other); uiApply(r); EN.rooms.set(k, r); }
     await engSettings(me, room, r);
@@ -796,7 +798,7 @@ function engSend(r, text, x = {}) {   // content version 1: text, mentions by id
 }
 async function engAct(what, fn) {   // a change of membership or power through the engine. A refusal says so, with the engine's reason
   try { await engOp(fn); await engSync(); engRedraw(); return true; }
-  catch (er) { const [s0, w] = engSay(er), set = /change|setting/.test(what), say = set && w === "not allowed" ? "The room's rules do not allow this change: nobody may set a power above their own, a member of equal or higher power cannot be changed, and a direct chat changes only its name, description and picture" : set && w === "needs power" ? "Your role in this room is too low to change its settings: the room asks a higher one for it" : s0; dialog(`<header><h3>${er && er.reason ? "The engine refused" : "The engine could not finish"} ${esc(what)}</h3>${CLOSE}</header><div class="c">${explain(esc(say) + ".", w === "direct" ? "Start a group room to talk with more people." : "Check who is a member and their roles, or ask someone with more power in the room.", "Nothing was announced, and the room is unchanged.")}<p class="ex">The engine's word: “${esc(w)}”.</p></div><footer><button class="btn primary" data-close autofocus>OK</button></footer>`); return false; }
+  catch (er) { const [s0, w] = engSay(er), set = /change|setting/.test(what), say = set && w === "not allowed" ? "The room's rules do not allow this change: nobody may set a power above their own, a member of equal or higher power cannot be changed, and a direct chat changes only its name, description and picture" : set && w === "needs power" ? "Your role in this room is too low to change its settings: the room asks a higher one for it" : s0; dialog(`<header><h3>${er && er.reason ? "The engine refused" : "The engine could not finish"} ${esc(what)}</h3>${CLOSE}</header><div class="c">${explain(esc(say) + ".", w === "direct" ? "Start a group to talk with more people." : "Ask someone with a higher role in the room.", "Nothing changed.")}<p class="ex">The engine's word: “${esc(w)}”.</p></div><footer><button class="btn primary" data-close autofocus>OK</button></footer>`); return false; }
 }
 const engOustedWhy = r => { const o = r.ousted, who = o.by === "me" ? "You" : first(o.by); return o.kind === 4 ? `${who} banned you from this room. You can read what was here; you cannot send or join again.` : o.kind === 3 ? `${who} removed you from this room. You can read what was here; you cannot send unless someone invites you again.` : `${who} lifted your ban, and you are not a member. Someone has to invite you again before you can send.`; };
 const engId = id => id === "me" ? EN.me && EN.me.identity : EN.ids && EN.ids.get(id);
@@ -822,21 +824,21 @@ function engMakeRoom(x, then) {   // a room through createRoom, then its name, d
 }
 function engOpenDm(id) {   // a direct room through createDirect: the other person starts invited, and their engine joins by script
   const f = engId(id) && EN.me.engine.findDirect(engId(id)), r = f && EN.rooms.get(EN.lib.ev.hex(f)); if (r && S.rooms.includes(r)) { closeOverlay(); return openRoom(r.id); }   // the host's findDirect: one direct room per pair, reused
-  if (!engId(id) || !engKnown(id)) return confirmDlg("You cannot reach this person yet", explain("This browser holds no key for them, and the engine reaches only people whose key it holds.", "Send them your invite link, or open theirs.", "Nothing was made."), "OK", "primary", () => {});
+  if (!engId(id) || !engKnown(id)) return confirmDlg("You cannot reach this person yet", explain("This browser has no key for them yet.", "Send them your invite link, or open theirs.", ""), "OK", "primary", () => {});
   engOp(() => EN.me.engine.createDirect(engId(id))).then(async d => { await engSync(); const x = EN.rooms.get(EN.lib.ev.hex(d)); closeOverlay(); if (x) openRoom(x.id); }, er => engAct("the new chat", () => { throw er; }));
 }
 async function engInvite(r, ids, kept) { if (!kept) closeOverlay(); const no = ids.filter(id => !engKnown(id));   // an invitation reaches a connected person at once, with the room so far (uor-comms #24)
   for (const id of ids) if (engId(id) && !no.includes(id)) await engAct("the invitation of " + first(id), () => EN.me.engine.invite(r.room, engId(id)));
-  if (no.length) confirmDlg(`${no.length > 1 ? no.length + " people were" : esc(U[no[0]].n) + " was"} not added`, explain(`This browser holds no key for them, so the engine cannot reach them: a key arrives only with an invite link, or from someone in a group you share.`, "Send them your invite link, or open theirs; start a chat; then add them.", "Everyone else was invited."), "OK", "primary", () => {});
+  if (no.length) confirmDlg(`${no.length > 1 ? no.length + " people were" : esc(U[no[0]].n) + " was"} not added`, explain("This browser has no key for them: keys arrive with invite links, or through a group you share.", "Swap invite links with them, then add them.", "Everyone else was invited."), "OK", "primary", () => {});
   drawPanel(); }
 
 /* ---------- real people (uor-comms host/README.md at #21: "Whose key is whose", "Connecting two browsers"):
    one engine, this browser's own identity and device key, the device book as signer and verdict, and the WebRTC transport with ntfy.sh as its rendezvous. The book alone decides whose key is whose ---------- */
-const ENGHONEST = [   // what is real and what is not, said on the first run, in About, and short in the strip
-  "Messages go between real browsers: yours and those of the people you invite. No server keeps or passes them on.",
-  "Browsers find each other through ntfy.sh, a public server, on topics made from room and identity addresses, so anyone who has seen a room's address can see when its members connect. Connections use a public STUN server (Google's), and the people you connect to see your network address. Both people must be online at the same time. Two people on different networks can reach each other through a member's device that passes messages on, such as a computer left open on this page: one step, both ends online through that device, and not encrypted yet. Keys travel in invite links until Prism ID.",
-  "Nothing is encrypted yet, so send nothing sensitive; post-quantum encryption is planned. A message holds up to 4,096 bytes of text, about 4,000 letters of English. Your identity, device key, the keys you hold for others, the names you give and every chat are kept in this browser until you sign out."];
-const engStrip = () => `Real messages between browsers. Not encrypted yet: send nothing sensitive. Setup over ntfy.sh; people you connect to see your network address. ${engNetWord()}`;
+const ENGHONEST = [   // what is real and what is not, in full: About. The first run says it short, and the strip says the one limit
+  "Messages go straight between your browser and those of the people you invite; no server keeps or passes them on.",
+  "Browsers find each other through ntfy.sh, a public server, on topics made from room and identity addresses, so anyone who has seen a room's address can see when its members connect. A public Google STUN server and the people you connect to see your network address. Both people must be online at the same time. People on different networks can reach each other through a member's device that passes messages on: one step, with both online through it. Keys travel in invite links until Prism ID.",
+  "Nothing is encrypted yet, so send nothing sensitive; post-quantum encryption is planned. A message holds up to 4,096 bytes of text. Your identity, keys, the names you give and every chat stay in this browser until you sign out."];
+const engStrip = () => `Not encrypted yet, so send nothing sensitive. ${engNetWord()}`;
 const engNetWord = () => { const s = EN.status, n = EN.me && EN.me.transport ? EN.me.transport.peers().length : 0; return s === "online" ? `Connected to ${n} browser${n === 1 ? "" : "s"}.` : s === "connecting" ? "Looking for the people you know." : "Offline."; };
 const engKnown = id => { const t = engId(id); return !!t && id !== "me" && !!EN.me && !!EN.me.book && EN.me.book.devicesOf(t).length > 0; };   // the book holds a key for this person: only they can be reached or added
 function engNet() {   // transport.onStatus: the strip, the list's engine row, the banner in a chat
@@ -850,7 +852,7 @@ function engMarkRead(r, any) {   // engine.markRead: when the chat's newest mess
   EN.me.engine.markRead(r.room, EN.lib.ev.unhex(e.addr)).then(m => { if (m) engSched(); }).catch(er => { r.mk = null; engLog("marking read failed: " + engWhy(er)); }); }
 function engInviteDlg() {   // book.invite(base): this device's key and a fresh one-time token, as a link and its picture code
   const link = EN.me.book.invite(location.href.split("#")[0]);
-  dialog(`<header><h3>Invite someone</h3>${CLOSE}</header><div class="c">${explain("Whoever has this link can reach you, once. It carries your device key and a one-time token.", "Send it to one person, or let them scan the code. When they open it, their browser connects to yours while both of you are online, and either of you can start a chat.", "The first browser to use the token is the one you trust; make a new link for each person. Anyone who sees the link learns your device key.")}<div class="addr">${esc(link)}</div>${qrPic(link, "Picture code of your invite link")}</div>
+  dialog(`<header><h3>Invite someone</h3>${CLOSE}</header><div class="c">${explain("This link lets one person reach you.", "Send it, or let them scan the code: when they open it while you are both online, your browsers connect and either of you can start a chat.", "It works once, so make a new link for each person. Anyone who sees it learns your device key.")}<div class="addr">${esc(link)}</div>${qrPic(link, "Picture code of your invite link")}</div>
     <footer><button class="btn" data-close>Close</button><button class="btn primary" id="shc" autofocus>Copy link</button></footer>`, sc => { $("#shc", sc).onclick = () => copyText(link, "Link copied", "It works once, for one person."); });
 }
 function engLinkOpen(link) {   // an invite link opened: transport.reach(book.accept(link)), then a chat is offered with the name you give them
@@ -861,23 +863,23 @@ function engLinkOpen(link) {   // an invite link opened: transport.reach(book.ac
   const h = L.ev.hex(who), id = engPerson(h); EN.me.transport.reach(who);
   if (!EN.reach.has(h)) { EN.reach.add(h); engMeta("reach", [...EN.reach]); }   // whom to look for after a reload, until a chat is shared
   const f = EN.me.engine.findDirect(who), r = f && EN.rooms.get(L.ev.hex(f)); if (r && S.rooms.includes(r)) { closeOverlay(); return openRoom(r.id); }
-  dialog(`<header><h3>Start a chat</h3></header><div class="c">${explain("You opened their invite link, so this browser holds their device key and is looking for their browser.", "The chat starts once you confirm, and reaches them while both of you are online.", "They learn your key when your browsers connect, from the one-time token in the link.")}${nameField(id)}</div><footer><button class="btn" data-close>Not now</button><button class="btn primary" id="ok">Start chat</button></footer>`,
+  dialog(`<header><h3>Start a chat</h3></header><div class="c">${explain("You opened their invite link.", "Start the chat, and it reaches them whenever you are both online.", "")}${nameField(id)}</div><footer><button class="btn" data-close>Not now</button><button class="btn primary" id="ok">Start chat</button></footer>`,
     sc => { $("#ok", sc).onclick = () => { setName(id, $("#cn2", sc).value); closeOverlay(); engOpenDm(id); }; $("#cn2", sc).onkeydown = e => { if (e.key === "Enter") $("#ok", sc).click(); }; });
 }
-const nameField = id => `<label>What do you call them?<input type="text" id="cn2" maxlength="40" value="${U[id].named ? esc(U[id].n) : ""}" placeholder="A name" autocomplete="off" autofocus></label><small style="margin-top:-8px">Name only you see. Until profiles exist, each person names their contacts on their own device; until then they show by the start of their identity, here ${esc(U[id].eid.slice(0, 8))}.</small>`;
+const nameField = id => `<label>What do you call them?<input type="text" id="cn2" maxlength="40" value="${U[id].named ? esc(U[id].n) : ""}" placeholder="A name" autocomplete="off" autofocus></label><small style="margin-top:-8px">Name only you see. Without one they show as ${esc(U[id].eid.slice(0, 8))}.</small>`;
 function nameDlg(id) {   // your own name, or the name only you see for someone
   const me = id === "me", cur = me ? (U.me.n === "You" ? "" : U.me.n) : U[id].named ? U[id].n : "";
-  dialog(`<header><h3>${me ? "Your name" : "Name only you see"}</h3></header><div class="c">${me ? `<input type="text" id="cn2" aria-label="Your name" value="${esc(cur)}" maxlength="40" data-was="${esc(cur)}" autofocus><small>Kept on this device. Until profiles exist, other people do not see it: each person names their contacts on their own device.</small>` : nameField(id).replace('autocomplete="off"', `autocomplete="off" data-was="${esc(cur)}"`)}</div><footer><button class="btn" data-close>Cancel</button><button class="btn primary" data-acsave>Save</button></footer>`,
-    sc => { $("[data-acsave]", sc).onclick = () => { setName(id, $("#cn2", sc).value); closeOverlay(); toastMsg("Name saved", "It is kept in this browser and sent to nobody.", [], 3000); }; $("#cn2", sc).onkeydown = e => { if (e.key === "Enter") $("[data-acsave]", sc).click(); }; }, true);
+  dialog(`<header><h3>${me ? "Your name" : "Name only you see"}</h3></header><div class="c">${me ? `<input type="text" id="cn2" aria-label="Your name" value="${esc(cur)}" maxlength="40" data-was="${esc(cur)}" autofocus><small>Kept on this device; other people do not see it.</small>` : nameField(id).replace('autocomplete="off"', `autocomplete="off" data-was="${esc(cur)}"`)}</div><footer><button class="btn" data-close>Cancel</button><button class="btn primary" data-acsave>Save</button></footer>`,
+    sc => { $("[data-acsave]", sc).onclick = () => { setName(id, $("#cn2", sc).value); closeOverlay(); toastMsg("Name saved", "Kept in this browser, never sent.", [], 3000); }; $("#cn2", sc).onkeydown = e => { if (e.key === "Enter") $("[data-acsave]", sc).click(); }; }, true);
 }
 function engReached(h) {   // a key learned: if nobody in a chat of yours has it and you did not open their link, they opened yours. They are asked a name for
   if (h === EN.me.hex || EN.names.has(h) || EN.reach.has(h) || EN.asked.has(h)) return; const id = EN.who.get(h);
   if (!id || S.rooms.some(r => [...r.members, ...(r.invited || []), ...(r.banned || [])].includes(id))) return; EN.asked.add(h);
-  toastMsg("Someone opened your invite link", `Their browser is connected. It shows as ${h.slice(0, 8)} until you give it a name only you see.`, [["Name them", () => nameDlg(id)], ["Later", () => {}]], 0);
+  toastMsg("Someone opened your invite link", `They show as ${h.slice(0, 8)} until you name them.`, [["Name them", () => nameDlg(id)], ["Not now", () => {}]], 0);
 }
 async function engineStart(resume) {   // resume: engine mode was on before this load, so the engine is opened on its kept store and restored, not made anew
-  if (EN.on || EN.starting) return; EN.starting = 1; const t0 = performance.now(), slow = setTimeout(() => busy(resume ? "Restoring…" : "Starting the uor-comms engine…"), resume ? 300 : 0);
-  if (resume) { engReset(); $("#demo").textContent = "Restoring the chats kept in this browser."; drawAll(); drawRoom(); }
+  if (EN.on || EN.starting) return; EN.starting = 1; const t0 = performance.now(), slow = setTimeout(() => busy(resume ? "Restoring…" : "Starting…"), resume ? 300 : 0);
+  if (resume) { engReset(); $("#demo").textContent = "Restoring your chats…"; drawAll(); drawRoom(); }
   let lost = "";
   try { const L = EN.lib = await engineLoad(); Object.assign(EN, { hid: new Set(), reasked: new Set(), may: new Map(), mayStale: new Set(), side: new Set(), q: Promise.resolve(), sp: Promise.resolve(), who: new Map(), ids: new Map(), rooms: new Map(), ev: new Map(), pend: new Map(), meta: new Map(), log: [], off: new Map(), offStale: new Set(), smay: new Map(), sv: new Map(), reach: new Set(), asked: new Set(), names: new Map(), status: "offline" });
     let was = ""; try { was = localStorage.getItem(ENGON) || ""; } catch (e) {}
@@ -938,18 +940,18 @@ async function engCatchUp() {   // after restore: kept messages whose text this 
 function engAbout() {
   const pin = `version <span class="addr">${ENGV.version}</span>, built from uor-comms commit <span class="addr">${ENGV.commit.slice(0, 12)}</span>`;
   if (!EN.on) return `${P0}The uor-comms engine, ${pin}, is not running in this tab yet. It is loaded from uor-foundation.github.io and runs only after every file matches the BLAKE3 this page pins.</p>${explain(...ENGHONEST)}`;
-  return `${P0}<b>Every chat runs on the uor-comms engine.</b> Rooms, membership, sending and the timeline run on it, ${pin}, loaded from uor-foundation.github.io and checked file by file against its BLAKE3 manifest before it ran (${ENGV.size.toLocaleString()} bytes, in ${ENGV.ms.toFixed(0)} ms). ${esc(engNetWord())}</p>${explain(...ENGHONEST)}
-    ${P0}<b>Whose key is whose.</b> Your identity is 32 random bytes made in this browser, and your device's address is the BLAKE3 of its public key; the private key cannot be read out. Until Prism ID, the engine's device book learns a key in four ways only: you open someone's invite link; someone opens yours and their browser shows its one-time token when it connects; a device of theirs already trusted vouches for a new one; or, in a group, a member who is in it passes on the keys of the others invited or in it, so you trust whoever let you in to vouch for who else is there. A browser with no link, and in no group with anyone you trust, is refused. The engine has no names: each person shows by the name you gave them, kept only in this browser, else by the start of their identity.</p>
-    ${P0}<b>Read in windows.</b> A chat opens on its newest 50 events, and earlier ones are read from the engine 50 at a time as you scroll up (timeline with before and limit); the chat's beginning shows once the engine has no earlier events. A message that arrives late into the part you are reading takes its place there. Each message's text is fetched as soon as its event arrives, whether or not you have scrolled to it, so it is kept in this browser while its sender is offline; after a reload, any text still missing is asked for again whenever a browser connects, and the message shows once it comes. The unread count covers what is loaded, with a plus when earlier messages may be unread too; search reads each chat back to its start first, at most ${ENGPAGE.search.toLocaleString()} events, and says when it stopped short; the media, links and files card says it covers the messages loaded so far.</p>
-    ${P0}<b>Kept in this browser.</b> The engine keeps every event it admitted, and the content, in its store (browserStore, in IndexedDB); this page keeps your identity, your key, the book of keys and the names you give in a database of its own. After a reload the engine admits every kept event again before anything shows${EN.restored ? ` (this load: ${EN.restored.events.toLocaleString()} events in ${EN.restored.ms.toFixed(0)} ms)` : ""}. Your device key cannot be read out of this browser, so this identity lives here only: there is no recovery kit and no other device yet. Not kept: messages that were not sent.</p>
-    ${P0}What you may do to a person, whether a room offers an invitation, each role you may give, and whether you may leave are the engine's answer, offered() (kernel operation 0f). A refusal shows in plain words with the engine's own word. Only people whose key this browser holds can be added to a chat. Each new group is a room of its own. The people you meet in a group pass on the keys of its other members, so everyone there can check everyone's messages, and you can add them to other chats. A person invited while everyone is connected is introduced at once, with no reconnect. An invitation reaches a person who is connected at once, with the room so far. Someone removed or banned receives the event that removed them and nothing after it: on their page the chat stays, readable and closed, with the reason.</p>
-    ${P0}<b>Room settings are the engine's.</b> A room's name, description and picture, who can join, and the power each action needs are read from the engine (state) and changed through it, each change an event every member's browser checks and shows as a line in the chat. A control shows only where the engine would accept the change (mayChangeSetting). New groups start as the engine sets them: invite only, and stay so on this page until a person not invited can obtain a room (uor-comms item 8); anyone may send and invite; removing, banning, lifting a ban, changing roles, deleting other people's messages and changing settings need a moderator (power 50). Nobody can set a power above their own, and a direct chat changes only its name, description and picture.</p>
-    ${P0}<b>Sending and reading.</b> A clock shows while the engine signs and stores a message; one tick once it is announced. Read receipts are signed markers, never events (uor-comms #41): this browser marks a chat read when its newest messages are on screen, and Message info lists who has read yours, by the names you gave. A message someone has read was delivered to them: once one person has read yours it shows two ticks, and the read colour once everyone else in the chat has; a message nobody has read keeps one tick, since the engine reports no delivery of its own. Unread counts are the engine's, over the whole room. Privacy, Send read receipts, keeps your markers on this device. The line over a chat says when some people are reachable only through other members, or nobody is connected (transport.reachability). While no browser of anyone in the chat holds it (the engine's outbox), its info says it is waiting for a browser to take it, and Try again announces it once more. After a reload the engine knows of no browser holding anything until one connects and says what it holds. A message holds up to ${ENGLIMIT.text.toLocaleString()} bytes of text, at most ${ENGLIMIT.mentions} mentions.</p>
-    ${P0}<b>Edits, reactions and deleting go through the engine.</b> An edit and a reaction are messages that name the one they concern, and the engine applies them (messages()): an edit counts only from the message's sender and the last one wins; a reaction counts once per person; taking a reaction back redacts it. This page keeps one reaction per person: picking another takes yours back first. Deleting redacts the message for everyone in the chat: the engine decides who may (your own with the power to send, another's with the room's power to delete, 50 unless changed), and every browser shows "Message deleted". The engine stops passing the text on, and each browser deletes its copy from its store when the deletion reaches it, this one included.</p>
-    ${P0}<b>Kept on this page only.</b> Favourites, pinned chats, notification levels, drafts, unread counts and what you searched for: preferences of this browser, never sent.</p>
-    ${P0}<b>The member relay.</b> Two people with no direct path between them reach each other through a member both can reach: events, because every member passes on what it admits, and message text, which a member passes on one step only if its person turned on Pass messages on (Privacy, off by default) and the engine allows it (engine.mayForward: a joined member, no direct path). The member keeps no copy, and the text is checked against its address. One step only; typing notices are not passed on; it does not connect two people when no device both reach is open. Until encryption, a member can read what it passes on, as any member can. This device: ${S.set.passOn ? "passes messages on" : "does not pass messages on"}. Whether someone else's device does, the engine does not say.</p>
-    ${P0}<b>Typing.</b> While you type, the transport tells the connected members of the chat (transport.typing), renewed every 3 seconds; a notice lasts 6 seconds unless renewed and is never stored. A message of a newer version or kind than this engine reads shows as a placeholder.</p>
-    ${P0}<b>Not built yet, so not shown.</b> Pictures, files, the camera and voice wait on encryption. “Online”, the time someone read a message, and checking someone's identity are not offered: the engine cannot tell them. A group is invite only until a person not invited can obtain a room (uor-comms item 8). Profiles, so that others see the name you chose, do not exist yet.</p>`;
+  return `${P0}<b>Every chat runs on the uor-comms engine</b>, ${pin}, loaded from uor-foundation.github.io and checked file by file against its BLAKE3 manifest before it ran (${ENGV.size.toLocaleString()} bytes, ${ENGV.ms.toFixed(0)} ms). ${esc(engNetWord())}</p>${explain(...ENGHONEST)}
+    ${P0}<b>Whose key is whose.</b> Your identity is 32 random bytes made in this browser; its private key cannot be read out. Until Prism ID, a key is learned four ways only: you open someone's invite link; someone opens yours and shows its one-time token; a trusted device of theirs vouches for a new one; or a group member passes on the keys of the others in it, so you trust whoever let you in. Anyone else is refused. The engine has no names: each person shows by the name you gave them, kept only here, else by the start of their identity.</p>
+    ${P0}<b>Read in windows.</b> A chat opens on its newest 50 events and reads 50 more as you scroll up; a message that arrives late takes its place. Each message's text is fetched as soon as its event arrives, so it is kept here while its sender is offline; missing text is asked for again whenever a browser connects. Search reads each chat back to its start first, at most ${ENGPAGE.search.toLocaleString()} events, and says when it stopped short. Links lists the messages loaded so far.</p>
+    ${P0}<b>Kept in this browser.</b> The engine's store keeps every event and its text; this page keeps your identity, keys and the names you give. A reload admits every kept event again before anything shows${EN.restored ? ` (this load: ${EN.restored.events.toLocaleString()} events in ${EN.restored.ms.toFixed(0)} ms)` : ""}. Your device key cannot be read out, so this identity lives here only: there is no recovery kit and no other device yet. Messages that were not sent are not kept.</p>
+    ${P0}What you may do to a person, each role you may give and whether you may leave are the engine's answer (offered()); a refusal shows in plain words with the engine's own word. Only people whose key this browser holds can be added to a chat. Each new group is a room of its own, and its members pass on each other's keys, so everyone can check everyone's messages. An invitation reaches a connected person at once, with the room so far. Someone removed or banned keeps the chat, readable and closed, with the reason.</p>
+    ${P0}<b>Room settings are the engine's.</b> Name, description, picture, who can join and the power each action needs are read from and changed through the engine; each change is an event every member sees as a line in the chat, and a control shows only where the engine would accept it. New groups are invite only; anyone may send and invite; removing, banning, lifting a ban, changing roles, deleting other people's messages and changing settings need a moderator (power 50). Nobody can set a power above their own, and a direct chat changes only its name, description and picture.</p>
+    ${P0}<b>Sending and reading.</b> A clock shows while a message is signed and stored, one tick once it is announced. Read receipts are signed markers, never events: a chat is marked read when its newest messages are on screen, and Message info lists who has read yours. A message someone has read was delivered to them, so it shows two ticks once one person has read it and the read colour once everyone has; until then one tick stays, since the engine reports no delivery of its own. Unread counts are the engine's, over the whole room, with a plus while some text has not arrived. With Send read receipts off, your markers stay on this device. The line over a chat says when some people are reachable only through other members, or nobody is connected. A message no browser in the chat holds yet says so in its info, and Try again announces it once more. A message holds up to ${ENGLIMIT.text.toLocaleString()} bytes of text and ${ENGLIMIT.mentions} mentions.</p>
+    ${P0}<b>Edits, reactions and deleting go through the engine.</b> An edit counts only from the sender, and the last one wins; a reaction counts once per person, and picking another takes yours back first. Deleting removes the message for everyone: the engine decides who may (your own, or another's with the room's power to delete, 50 unless changed), every browser shows "Message deleted", and each browser deletes its copy from its store when the deletion reaches it, this one included.</p>
+    ${P0}<b>Kept on this page only.</b> Favourites, pinned chats, notification levels, drafts, what you have read and recent searches: preferences of this browser, never sent.</p>
+    ${P0}<b>The member relay.</b> Two people with no direct path reach each other through a member both can reach. Every member passes on the events it admits; message text goes one step only, and only if that member's person turned on Pass messages on (Privacy, off by default) and the engine allows it. The member keeps no copy, the text is checked against its address, and until encryption the member can read it, as any member can. Typing notices are not passed on, and nothing connects when no such device is open. This device: ${S.set.passOn ? "passes messages on" : "does not pass messages on"}. Whether another device does, the engine does not say.</p>
+    ${P0}<b>Typing.</b> While you type, the connected members of the chat are told every 3 seconds; a notice lasts 6 seconds and is never stored. A message of a newer kind than this version reads shows as a placeholder.</p>
+    ${P0}<b>Not built yet, so not shown.</b> Pictures, files, the camera and voice wait on encryption. “Online”, read times and identity checks are not offered: the engine cannot tell them. A group is invite only until a person not invited can obtain a room (uor-comms item 8). Others see the name you chose only once profiles exist.</p>`;
 }
 
 const isMac =/Mac|iPhone|iPad/.test(navigator.platform), modKey = isMac ? "⌘" : "Ctrl";
@@ -1109,7 +1111,7 @@ function drawList() {
   if (z) { const fi = W.big ? rest.findIndex(r => r.id === W.f) : -1; if (inv.length || F) sect(q || !find ? "Chats" : "Recent"); if (fi >= 0 && fi < a) { gap("sf", fi); row(rest[fi]); gap("sa", a - fi - 1); } else gap("sa", a);
     i0 = items.length; for (let k = a; k < z; k++) row(rest[k]); if (fi >= z) { gap("sg", fi - z); row(rest[fi]); gap("sz", rest.length - fi - 1); } else gap("sz", rest.length - z); }
   if (q) { const ppl = F.people, rs = S.rooms.filter(r => !r.invite); let hs = [];   // under the chats: people you have no chat with, the hand-off to message search, then the messages found so far
-    if (ppl.length) { sect("People"); for (const id of ppl) items.push(["u" + id, `<button class="rw ri" data-dm="${id}">${av(U[id].n)}<span class="grow"><span class="n">${esc(U[id].n)}</span><span class="p">No chat yet</span></span><span class="tag">Start chat</span></button>`]); }
+    if (ppl.length) { sect("People"); for (const id of ppl) items.push(["u" + id, `<button class="rw ri" data-dm="${id}">${av(U[id].n)}<span class="grow"><span class="n">${esc(U[id].n)}</span><span class="p">No chat yet</span></span></button>`]); }
     if (F.msgs) items.push(["sm" + v, `<button class="rw ri" data-allhits><span class="av" style="background:none;color:var(--ink2)">${I.search}</span><span class="grow"><span class="n" style="font-weight:400">Search messages for "${esc(v)}"</span></span></button>`]);
     if (q.length < 2) MS.q = "";
     else if (rs.reduce((n, r) => n + r.ev.length, 0) < 5000) hs = findMsgs(q, rs);   // a short history is searched at each key; a long one after a pause in the typing
@@ -1118,7 +1120,7 @@ function drawList() {
     if (!hs) items.push(["busy", `<div class="empty" role="status">Searching messages…</div>`]);
     else if (hs.length) { sect("Messages", " · " + hs.length); for (const [r, e] of hs.slice(0, 20)) items.push(["h" + e.id + q, `<button class="rw ri" data-hit="${r.id}|${e.id}">${rav(r)}<span class="grow"><span class="t"><span class="n">${esc(r.name)}</span><span class="tm">${listTime(e.ts)}</span></span><span class="p">${esc(e.from === "me" ? "You" : first(e.from))}: ${snip(e, q, 12)}</span></span></button>`]); }
     none = none && !ppl.length && !!hs && !hs.length; }
-  if (none) items.push(["e" + q + S.flt + !!EN.ready, `<div class="empty">${q ? `Nothing matches "${esc(q)}".` : [EN.ready ? "No chats yet. Invite someone, or open an invite someone sent you." : "Your chats show here once the engine has started.", "Nothing is unread.", "No favourites yet.", "No groups yet."][S.flt]}<div class="quick">${q || S.flt ? '<button class="btn primary" data-clear>Show all chats</button>' : EN.ready ? '<button class="btn primary" data-nc="code">Invite someone</button><button class="btn" data-nc="open">Open an invite</button>' : ""}</div></div>`]);
+  if (none) items.push(["e" + q + S.flt + !!EN.ready, `<div class="empty">${q ? `Nothing matches "${esc(q)}".` : [EN.ready ? "No chats yet." : "Your chats appear here in a moment.", "No unread chats.", "No favourites yet.", "No groups yet."][S.flt]}<div class="quick">${q || S.flt ? '<button class="btn primary" data-clear>Show all chats</button>' : EN.ready ? '<button class="btn primary" data-nc="code">Invite someone</button><button class="btn" data-nc="open">Open an invite</button>' : ""}</div></div>`]);
   const keep = new Set(items.map(x => x[0])), old = new Map(), nodes = []; for (const n of [...box.children]) keep.has(n.dataset.k) ? old.set(n.dataset.k, n) : n.remove();   // rows that left go first, so a row that stays is never moved and keeps the focus
   let cur = box.firstChild, built = 0;
   for (const [k, html] of items) { let n = old.get(k); if (!n) { tpl.innerHTML = typeof html === "function" ? html() : html; n = tpl.content.firstElementChild; n.dataset.k = k; built++; } nodes.push(n); if (n === cur) cur = cur.nextSibling; else box.insertBefore(n, cur); }
@@ -1185,11 +1187,11 @@ function drawBanner() {   // one line over a chat: no connection, nobody here co
   const b = $("#banner"), r = R(S.cur); if (!b || !r) return; let f = 0; for (const e of r.ev) if (!e.del && e.status === "failed") f++;
   const es = engRoomNet(r); b.hidden = !S.offline && !f && !es;
   $("#bannerActs").innerHTML = (S.offline ? '<button class="btn small" data-net>Why?</button>' : "") + (f ? '<button class="btn small" data-unsent="1">Try all again</button><button class="btn small" data-unsent="">Remove all</button>' : "");
-  $("#bannerText").textContent = (S.offline ? "No connection. What you send is kept in this browser and goes out when you are back." : es === "off" ? "Not connected. What you send is kept in this browser and goes out when you connect." : es === "none" ? "Nobody in this chat is connected right now: messages wait until someone is." : es ? "Some people here are not connected to this browser. A member who is connected may pass messages on to them, if that member reaches them." : "") + (f ? ` ${f} message${f > 1 ? "s were" : " was"} not sent.` : "");   // transport.onStatus, and who is connected
+  $("#bannerText").textContent = (S.offline ? "No connection. Messages wait here and go out when you are back." : es === "off" ? "Not connected. Messages wait here and go out when you connect." : es === "none" ? "Nobody in this chat is connected right now: messages wait until someone is." : es ? "Some people here are not connected to this browser; a member who is may pass messages on, if that member reaches them." : "") + (f ? ` ${f} message${f > 1 ? "s were" : " was"} not sent.` : "");   // transport.onStatus, and who is connected
 }
 /* Rows are keyed by a hash of everything that shows, standing in for the event's content address.
    A row whose key is unchanged keeps its DOM node, and only the last WIN rows of a room are built. */
-const ghost = e => e.gone ? "Message deleted" : e.unk ? "This message cannot be shown: this version of Holo Messenger cannot draw its kind." : "";   // why a message cannot be shown
+const ghost = e => e.gone ? "Message deleted" : e.unk ? "This message cannot be shown in this version of Holo Messenger." : "";   // why a message cannot be shown
 const tile = (r, h, p, btn) => `<div class="home" data-k="st" style="min-height:100%" role="status"><section class="hero" style="color:var(--ink)">${rav(r, "l")}<h3>${h}</h3><div style="color:var(--ink2)">${p}</div><div class="quick">${btn}</div></section></div>`;   // a chat that is not a timeline yet: an invitation
 function drawTimeline(toEnd) {
   const r = R(S.cur), tl = $("#tl"); if (!r || !tl) return;
@@ -1210,8 +1212,7 @@ function drawTimeline(toEnd) {
   if (r.eng && (r.more || start > 0)) items.push(["pg", pill("Earlier messages load as you scroll up")]);   // its key must not start with m, which marks a message row for keeping the reader's place   // engine paging: more of this chat is in the engine, or above the drawn window. Shown in both, so the top row does not change when the window moves
   else if (start === 0) {   // the top of a chat: what it is, and one quiet mark that says its messages are not encrypted yet
     if (evs[0] && evs[0].kind === "created") items.push(["i" + keyOf(r.name + "\u0001" + (r.topic || "") + (r.pic ? r.pic.length : "") + mod + U[evs[0].from].n), `<div class="intro">${rav(r, "l")}<h3>${esc(r.name)}</h3><p>${esc(sysText(evs[0], r))} · ${dayText(evs[0].ts)}</p>${r.topic ? `<p>${esc(r.topic)}</p>` : ""}<div class="quick">${!r.topic && !r.dm && engMay(r, "description") ? '<button class="btn small" data-editroom>Add a description</button>' : ""}${r.dm || !engCanAny(r, "invite") ? "" : '<button class="btn small" data-invite>Invite people</button>'}</div></div>`]);
-    items.push(["enc", `<div class="sys"><button data-why="lock">${I.info}Not encrypted yet</button></div>`]);
-    items.push(["eng", `<div class="sys"><button data-engabout>${I.info}On the uor-comms engine, between browsers, kept in this browser</button></div>`]); }
+    items.push(["enc", `<div class="sys"><button data-why="lock">${I.info}Not encrypted yet</button></div>`]); }
   for (const e of evs) {
     const dk = e._d || (e._d = dayKey(e.ts));   // an event's day never changes, so it is worked out once
     if (!prev || prev._d !== dk) { flush(); const t = dayText(e.ts); items.push(["d" + dk + t, `<div class="day"><span>${t}</span></div>`]); prev = null; }
@@ -1299,12 +1300,12 @@ function drawPanel() {
   if (top) p.innerHTML = `<div class="bar" style="padding:0 4px;gap:0">${B}<h2 class="grow" style="padding-left:12px">${c[0]}</h2>${X}</div><div class="pbody">${show === 3 ? `<div class="empty">${c[3]}</div>` : c[2]}</div>`;   // one placeholder for every empty card: never a blank body
   else { const id = r.dm, kind = id ? "Chat" : "Group", mod = !id && engMay(r, "description"), mu = r.level === "mute";
     p.innerHTML = `<div class="bar" style="padding:0 4px;gap:0">${B}<h2 class="grow" style="padding-left:12px"><span class="wide">${id ? "Contact" : "Group"} info</span></h2><button class="icon" data-editroom aria-label="${kind} settings" title="${kind} settings">${I.edit}</button>${X}</div><div class="pbody">
-    <div class="hero"><button data-avbig="${id || "room"}" aria-label="Show picture full size">${rav(r, "xl")}</button><h3>${esc(r.name)}</h3><p>${id ? (U[id].named ? "Name only you see · " : "") + shortId(addrFor(id)) : `Group · ${r.members.length} ${r.members.length === 1 ? "person" : "people"}`}</p></div>${!id && r.setMiss ? `<p class="ex" style="margin:0 16px 8px">${r.rname ? "Part of this group's description or picture" : "This group's name"} has not reached this browser yet: it is asked for from the browsers connected now, and shows once one of them serves it. Until then the page shows no name it does not hold.</p>` : ""}
+    <div class="hero"><button data-avbig="${id || "room"}" aria-label="Show picture full size">${rav(r, "xl")}</button><h3>${esc(r.name)}</h3><p>${id ? (U[id].named ? "Name only you see · " : "") + shortId(addrFor(id)) : `Group · ${r.members.length} ${r.members.length === 1 ? "person" : "people"}`}</p></div>${!id && r.setMiss ? `<p class="ex" style="margin:0 16px 8px">${r.rname ? "Part of this group's description or picture" : "This group's name"} has not reached this browser yet. It shows once a connected browser sends it.</p>` : ""}
     ${!id && r.topic ? `<button class="topic" data-topic title="Show the whole description">${esc(r.topic)}</button>` : mod ? '<button class="topic add" data-editroom>Add a description</button>' : ""}
     <div class="qa">${qact("data-find", I.search, "Search")}${qact(`data-mute aria-pressed="${mu}"`, mu ? I.bell : I.mute, mu ? "Unmute" : "Mute")}</div>
     ${irow("data-files", I.clip, "Links", "", "", shared(r).length)}
     ${id ? "" : `<hr><div class="sect" style="padding:4px 4px 4px 16px"><span class="grow" id="mc"></span><button class="icon" data-mfind aria-label="Find a person here" title="Find a person">${I.search}</button></div><input class="pin" type="search" id="mq" hidden placeholder="Find a person here" aria-label="Find a person in this room" autocomplete="off" style="margin:0 16px 8px;width:calc(100% - 32px)"><div id="ml"></div>`}
-    <hr>${irow("data-levels", I.bell, "Notifications", (mu ? "Muted" : LEVELS.find(x => x[0] === r.level)[1]) + " · in this browser")}${irow(`data-fav aria-pressed="${!!r.fav}"`, I.star, r.fav ? "Remove from favourites" : "Add to favourites", "In this browser")}${irow('data-why="lock"', I.info, "Not encrypted yet", "Encryption is planned")}
+    <hr>${irow("data-levels", I.bell, "Notifications", mu ? "Muted" : LEVELS.find(x => x[0] === r.level)[1])}${irow(`data-fav aria-pressed="${!!r.fav}"`, I.star, r.fav ? "Remove from favourites" : "Add to favourites")}
     ${id ? personRows(id) : irow("data-roles", I.key, "Roles and permissions", (r.open ? "Open" : "Invite only") + (r.sendPower ? " · only moderators send" : ""))}
     <hr>${!engCan(r, "me", "leave") ? "" : irow("data-leave", I.out, `Leave ${kind.toLowerCase()}`, "", " bad")}</div>`;
     if (!id) { if (keep != null) { const q = $("#mq"); q.hidden = false; q.value = keep; if (kf) q.focus(); } memList(); } }
@@ -1322,14 +1323,14 @@ function memList() {   // the people of a room: you first, then by role, then by
 }
 const CARDS = {   // what each card holds: its title, how many items, their rows, and the words for when it holds none
   files(r) { const l = shared(r).reverse();   // the links among the messages loaded
-    return ["Links", l.length, `<div class="yp" style="gap:0">${r.more ? "<small>From the messages loaded so far. Scroll up in the chat to load earlier ones.</small>" : ""}${l.map(e => `<button class="pv" style="width:100%;text-align:left" data-goto="${e.id}"><span class="ph">${I.clip}</span><span><b>${esc(linkOf(e))}</b><small>${esc(e.from === "me" ? "You" : first(e.from))} · ${listTime(e.ts)}</small></span></button>`).join("")}</div>`,
-      `No links yet. Links sent in this ${r.dm ? "chat" : "group"} are listed here.${r.more ? " Only the messages loaded so far are looked at; scroll up in the chat to load earlier ones." : ""}`]; },
+    return ["Links", l.length, `<div class="yp" style="gap:0">${r.more ? "<small>From the messages loaded so far. Scroll up in the chat for earlier ones.</small>" : ""}${l.map(e => `<button class="pv" style="width:100%;text-align:left" data-goto="${e.id}"><span class="ph">${I.clip}</span><span><b>${esc(linkOf(e))}</b><small>${esc(e.from === "me" ? "You" : first(e.from))} · ${listTime(e.ts)}</small></span></button>`).join("")}</div>`,
+      `No links yet.${r.more ? " Only the messages loaded so far were checked." : ""}`]; },
   roles(r) { const who = (lo, hi) => r.members.filter(id => (r.power[id] || 0) >= lo && (r.power[id] || 0) < hi).sort(byName).map(id => id === "me" ? "You" : first(id)).join(", ") || "Nobody";
-    const g = (t, x, can) => `<div class="grp"><h4>${t}</h4><div style="color:var(--ink)">${x}</div><small>${can}</small></div>`;
+    const g = (t, x, can) => `<div class="grp"><h4>${t}</h4><div style="color:var(--ink)">${x}</div>${can ? `<small>${can}</small>` : ""}</div>`;
     { const st = r.est || { open: false, power: {} }, lv = v => v >= 100 ? "Admins" : v >= 50 ? "Moderators and admins" : v > 0 ? `Power ${v} and above` : "Everyone";   // engine.state(room); each choice shows only where mayChangeSetting accepts it
       const seg = (k, l, cur) => { const o = l.filter(([v]) => v === cur || engMay(r, k, v)); return o.length > 1 ? `<div class="seg">${o.map(([v, t]) => `<button data-eset="${k}:${v}" aria-pressed="${v === cur}">${t}</button>`).join("")}</div>` : ""; };
-      return ["Roles and permissions", 5, `<div class="yp">${g("Who can join", st.open ? "Open: anyone whose browser holds the group may join without an invitation" : "Invite only: only people invited can join", "Set on the engine. The engine passes a group only to the people invited or in it, so opening one would let nobody new in yet (uor-comms item 8).")}${g("Admins", esc(who(100, 1e9)), "Power 100.")}${g("Moderators", esc(who(50, 100)), "Power 50.")}${g("Members", esc(who(0, 50)), "Power 0. Anyone may edit and delete their own messages.")}
-        ${ENGPOW.map(([a, t]) => g("Who can " + t, esc(lv(st.power[a] || 0)) + seg("power." + a, [[0, "Everyone"], [50, "Moderators"], [100, "Admins"]], st.power[a] || 0), "")).join("")}<div class="grp"><small>Nobody can set a power above their own. A message a banned person wrote before their ban reached a browser may still show in that browser: the engine judges each message by what its writer had seen.</small></div></div>`]; }
+      return ["Roles and permissions", 5, `<div class="yp">${g("Who can join", st.open ? "Open: anyone whose browser holds the group may join without an invitation" : "Invite only: only people invited can join", "Only people invited or already in a group receive it, so opening one would let nobody new in yet.")}${g("Admins", esc(who(100, 1e9)), "")}${g("Moderators", esc(who(50, 100)), "")}${g("Members", esc(who(0, 50)), "Anyone may edit and delete their own messages.")}
+        ${ENGPOW.map(([a, t]) => g("Who can " + t, esc(lv(st.power[a] || 0)) + seg("power." + a, [[0, "Everyone"], [50, "Moderators"], [100, "Admins"]], st.power[a] || 0), "")).join("")}<div class="grp"><small>Nobody can give more power than they hold. Messages a banned person wrote before the ban reached a browser may still show in that browser.</small></div></div>`]; }
   } };
 const card = k => { const h = R(S.cur).ph || (R(S.cur).ph = []); if (h[h.length - 1] !== k) h.push(k); S.panel = true; drawPanel(); const b = $("#panel [data-pback]"); if (b) b.focus(); };
 function levelDlg(at) { const r = R(S.cur), d = LEVELS.find(x => x[0] === (S.set.defaultLevel || "all"))[1].toLowerCase();   // a chat's notification level: a choice, opened from its info
@@ -1357,8 +1358,8 @@ function toastMsg(title, text, acts = [], ms = 6000) {
 }
 /* ---------- notifications: the system's own, a sound, and the one-time offer (Notify.promptShown) ---------- */
 function askNotify(then) {
-  if (!("Notification" in window)) { confirmDlg("Notifications are not available", `${P0}This browser does not offer system notifications to this page. Notices still show inside the app.</p>`, "OK", "primary", () => {}); return; }
-  Notification.requestPermission().then(p => { if (p === "denied") confirmDlg("Notifications are blocked", explain("This browser is set to block notifications from this page, so nothing was asked.", "Open the site settings from the address bar, set Notifications to Allow, then reload.", ""), "OK", "primary", () => {}); if (then) then(); }).catch(() => {});
+  if (!("Notification" in window)) { confirmDlg("Notifications are not available", `${P0}This browser does not offer system notifications. Notices still show inside the app.</p>`, "OK", "primary", () => {}); return; }
+  Notification.requestPermission().then(p => { if (p === "denied") confirmDlg("Notifications are blocked", explain("This browser blocks notifications from this page.", "Allow them in the site settings from the address bar, then reload.", ""), "OK", "primary", () => {}); if (then) then(); }).catch(() => {});
 }
 function beep() { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 660; g.gain.setValueAtTime(.08, a.currentTime); g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + .25); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + .26); } catch (e) {} }
 let offered = false;
@@ -1474,10 +1475,10 @@ function drawYou(force) {   // your profile row, then one list of settings: an i
   hsync(); const y = $("#you"), fe = document.activeElement, t = S.ysub; if (y.hidden || !force && (t === "about" && S.yt === t || y.contains(fe) && fe.tagName === "INPUT")) return;   // a redraw from elsewhere leaves a field being typed in alone, and the figures under About as they were read
   const th = S.set.theme[0].toUpperCase() + S.set.theme.slice(1), P = panes(innerWidth), bk = youBack(), row = (n, html) => rowShown(n, P) ? html : "";   // Settings.rowShown and Settings.settingsBack
   const h = t ? `<div class="bar" style="padding:0 4px;gap:0">${bk ? `<button class="icon" data-yback aria-label="${["", "Back to You", "Back to Chats"][bk]}" title="Back">${I.back}</button>` : ""}<h1 class="grow" style="padding-left:12px">${YOU[t]}</h1></div><div class="ybody">${youSub(t)}</div>`
-    : `<div class="bar"><h1 class="grow">You</h1></div><div class="ybody">${row(0, `<div class="pr"><button class="rw yr" data-tab="profile">${myFace()}<span class="grow"><span class="n" style="font-weight:600">${esc(U.me.n)}</span><span class="p">${EN.me && EN.me.hex ? "Holo ID " + esc(shortId(EN.me.hex)) : "Your identity is made at the first run"}</span></span></button>${EN.ready ? `<button class="icon" data-nc="mine" aria-label="Your invite link" title="Your invite link">${I.qr}</button>` : ""}</div>`)}
-    <hr>${row(1, irow('data-tab="account"', I.key, "Account", "This identity lives in this browser; sign out"))}${row(2, irow('data-tab="privacy"', I.lock, "Privacy", "Typing notices; what is kept and what is sent"))}
+    : `<div class="bar"><h1 class="grow">You</h1></div><div class="ybody">${row(0, `<div class="pr"><button class="rw yr" data-tab="profile">${myFace()}<span class="grow"><span class="n" style="font-weight:600">${esc(U.me.n)}</span><span class="p">${EN.me && EN.me.hex ? "Holo ID " + esc(shortId(EN.me.hex)) : "Not made yet"}</span></span></button>${EN.ready ? `<button class="icon" data-nc="mine" aria-label="Your invite link" title="Your invite link">${I.qr}</button>` : ""}</div>`)}
+    <hr>${row(1, irow('data-tab="account"', I.key, "Account", "Your identity, sign out"))}${row(2, irow('data-tab="privacy"', I.lock, "Privacy", "Read receipts, typing, passing messages on"))}
     ${row(4, irow('data-tab="chats"', I.chat, "Chats", `${th} theme, text size ${S.set.size}`))}${row(5, irow('data-tab="notify"', I.bell, "Notifications", S.set.notify ? "On" : "Off"))}${row(6, irow('data-tab="storage"', I.db, "Storage and data", "Kept in this browser"))}
-    ${row(7, irow('data-tab="keys"', I.kb, "Keyboard shortcuts"))}${row(8, irow('data-tab="about"', I.info, "Help and about", "Version 0.2.0, real people"))}</div>`;
+    ${row(7, irow('data-tab="keys"', I.kb, "Keyboard shortcuts"))}${row(8, irow('data-tab="about"', I.info, "Help and about", "Version 0.2.0"))}</div>`;
   if (S.yk === h) return; const sb = $(".ybody", y), top = sb && S.yt === t ? sb.scrollTop : 0, f = y.contains(fe) && focusKey(fe);
   y.innerHTML = S.yk = h; S.yt = t; $(".ybody", y).scrollTop = top; const n = f && $(f, y); if (n) n.focus();
   if (t === "about") buildAddr().then(a => { const el = $("#ba"); if (el) el.textContent = a || "Not available: this page was opened from a file, or the browser would not read it again."; });
@@ -1488,22 +1489,23 @@ function youSub(t) {   // one settings screen. Every setting sits under the head
   const seg = (n, a, opts, cur, d = "") => `<div class="set col" role="group" aria-label="${n}"><span>${n}${d ? `<small>${d}</small>` : ""}</span><div class="seg">${opts.map(([v, x]) => `<button data-${a}="${v}" aria-pressed="${cur === v}">${x}</button>`).join("")}</div></div>`;
   const act = (n, d, btn) => `<div class="set"><span class="grow">${n}<small>${d}</small></span>${btn}</div>`, head = x => `<div class="sect">${x}</div>`;
   if (t === "profile") return `<div class="hero"><button data-avbig="me" aria-label="Show picture full size">${av(U.me.n, "xl")}</button></div>
-    ${irow("data-acname", I.edit, "Your name", (U.me.n === "You" ? "Not set" : esc(U.me.n)) + " · kept on this device; others do not see it until profiles exist")}${personRows("me")}${EN.ready ? irow('data-nc="mine"', I.qr, "Your invite link", "Lets one person reach you") : ""}`;
-  if (t === "account") return act("This identity lives in this browser", "Your device key cannot be read out of this browser, so it cannot be moved to another device or kept in a recovery kit yet. Clearing this site's data, or signing out, ends it for good.", "")
-    + "<hr>" + irow("data-signout", I.out, "Sign out", "Deletes your identity, chats, the names you gave and your settings from this browser", " bad");
-  if (t === "privacy") return sw("rcSend", "Send read receipts", "The people in a chat see that you have read it. Off: this browser still marks what you read, for your own unread counts, and sends nobody your receipts; you still see theirs, since the engine does not tie the two.") + sw("passOn", "Pass messages on for my chats, even ones this device has not opened", "Off unless you turn it on. Kept on this device.") + `<div class="yp" style="padding-top:0">${explain(...PASSON)}</div>` + sw("tySend", "Send typing notices", "The people in a chat see that you are typing while their browser is connected to yours. Never stored.") + sw("tyShow", "Show typing notices") + "<hr>" + privacyText();
+    ${irow("data-acname", I.edit, "Your name", (U.me.n === "You" ? "Not set" : esc(U.me.n)) + " · only you see it")}${personRows("me")}${EN.ready ? irow('data-nc="mine"', I.qr, "Your invite link", "Lets one person reach you") : ""}`;
+  if (t === "account") return act("Your identity lives in this browser", "It cannot move to another device or be backed up yet. Signing out or clearing this site's data ends it for good.", "")
+    + "<hr>" + irow("data-signout", I.out, "Sign out", "Deletes your identity, chats and settings from this browser", " bad");
+  if (t === "privacy") return sw("rcSend", "Send read receipts", "Off: this browser sends nobody your receipts. You still see theirs.") + sw("tySend", "Send typing notices", "Seen by people connected to you. Never stored.") + sw("tyShow", "Show typing notices")
+    + sw("passOn", "Pass messages on for my chats") + `<div class="yp" style="padding-top:0;color:var(--ink3);font-size:var(--preview)">${explain(...PASSON)}</div>` + `<hr><div class="yp">${privacyText()}</div>`;
   if (t === "chats") return seg("Theme", "theme2", [["system", "System"], ["light", "Light"], ["dark", "Dark"]], S.set.theme) + sw("contrast", "High contrast")
-    + `<div class="set col"><span>Text size<small>12 to 24. 16 is the device's own size.</small></span><div class="quick" style="justify-content:flex-start;align-items:center"><button class="btn" data-font2="-1" aria-label="Smaller">A−</button><input class="pin" type="number" id="fz" min="12" max="24" value="${S.set.size}" aria-label="Text size in px" style="width:72px;padding:0 4px;text-align:center"><button class="btn" data-font2="1" aria-label="Larger">A+</button></div></div>`
-    + sw("modSend", `Send with ${modKey} Enter`, "Enter then adds a new line.") + sw("h12", "12-hour clock", "3:05 pm, not 15:05.") + sw("previews", "Message previews") + seg("Sort chats by", "sort", SORTS, S.set.sort);
+    + `<div class="set col"><span>Text size<small>12 to 24; 16 is your device's size.</small></span><div class="quick" style="justify-content:flex-start;align-items:center"><button class="btn" data-font2="-1" aria-label="Smaller">A−</button><input class="pin" type="number" id="fz" min="12" max="24" value="${S.set.size}" aria-label="Text size in px" style="width:72px;padding:0 4px;text-align:center"><button class="btn" data-font2="1" aria-label="Larger">A+</button></div></div>`
+    + sw("modSend", `Send with ${modKey} Enter`, "Enter then adds a new line.") + sw("h12", "12-hour clock", "3:05 pm, not 15:05") + sw("previews", "Message previews") + seg("Sort chats by", "sort", SORTS, S.set.sort);
   if (t === "notify") { const np = "Notification" in window ? Notification.permission : "none", own = S.rooms.filter(r => !r.invite && r.level !== "default");
-    return sw("notify", "Notifications", "A notice when a message arrives in a chat you are not viewing.")
-      + act("System notifications", { granted: "On. A notice shows when this tab is in the background.", denied: "Blocked by the browser. Allow them in the site settings, then reload.", default: "Off. The browser will ask once.", none: "Not available in this browser." }[np], np === "default" ? '<button class="btn small primary" data-notifyon>Turn on</button>' : "")
-      + seg("Default level", "deflevel", [["all", "Everything"], ["mentions", "Mentions"]], S.set.defaultLevel, "Used by every chat set to Default.") + sw("mentions", "Mentions", "Mark and notify when a message names you or @room.")
-      + `<label class="set col">Words to watch<input class="pin" type="text" id="kw" value="${esc(S.set.keywords || "")}" maxlength="140" placeholder="For example: budget, launch" autocomplete="off"><small>A message with one of these words counts as a mention. Put a comma between words.</small></label>`
-      + sw("showText", "Show message text", "Off shows only that a message arrived.") + sw("sound", "Play a sound")
+    return sw("notify", "Message notifications", "For chats you are not viewing.")
+      + act("System notifications", { granted: "On while this tab is in the background.", denied: "Blocked. Allow them in the site settings, then reload.", default: "Off. The browser asks once.", none: "Not available in this browser." }[np], np === "default" ? '<button class="btn small primary" data-notifyon>Turn on</button>' : "")
+      + seg("Default level", "deflevel", [["all", "Everything"], ["mentions", "Mentions"]], S.set.defaultLevel, "For every chat set to Default.") + sw("mentions", "Mentions", "Mark and notify when a message names you or @room.")
+      + `<label class="set col">Words to watch<input class="pin" type="text" id="kw" value="${esc(S.set.keywords || "")}" maxlength="140" placeholder="For example: budget, launch" autocomplete="off"><small>Each counts as a mention. Separate words with commas.</small></label>`
+      + sw("showText", "Show message text", "Off: a notice says only that a message arrived.") + sw("sound", "Play a sound")
       + head("Chats with their own level") + (own.map(r => act(esc(r.name), LEVELS.find(x => x[0] === r.level)[1], `<button class="btn small" data-lvreset="${r.id}">Use default</button>`)).join("") || '<div class="empty">Every chat follows the default.</div>'); }
   if (t === "storage") { let n = 0; try { for (const k of Object.keys(localStorage)) if (k.startsWith("hm-")) n += k.length + localStorage.getItem(k).length; } catch (e) {}
-    return irow("", I.db, "Page preferences", `About ${fmtSize(n)}: your settings, drafts, favourites, pins, notification levels and what you have read.`) + irow("", I.lock, "The engine's store", "Every chat, its messages and your keys, in IndexedDB. Each reload restores them before anything shows."); }
+    return irow("", I.chat, "Chats and keys", "Every chat, message and key. Restored on each reload.") + irow("", I.db, "Preferences", `About ${fmtSize(n)}: settings, drafts, favourites, pins, notification levels and what you have read.`); }
   if (t === "keys") return Object.entries({ Chats: [["Find a chat", modKey + " K"], ["Previous or next chat", "Alt ↑ / Alt ↓"], ["Previous or next unread chat", "Alt Shift ↑ / ↓"], ["Back or forward through chats", "Alt ← / Alt →"], ["Move through the chat list", "↓ ↑ Home End, then Enter"], ["No chat open", "Ctrl Alt H"],
       ["Hide or show the chat list", modKey + " Shift L"], ["Narrower or wider chat list", "Alt Shift ← / →"]],
       Messages: [["Search messages", modKey + " F"], ["Scroll the timeline", "Page Up / Page Down"], ["First or latest message", modKey + " Home / " + modKey + " End"], ["Oldest unread", "Shift Page Up"], ["Jump to latest", "Esc"]],
@@ -1511,13 +1513,13 @@ function youSub(t) {   // one settings screen. Every setting sits under the head
         ["Cancel reply or edit", "Esc"], ["Complete a suggestion", "Enter or Tab"]],
       "Panels, menus and dialogs": [["Show or hide info", modKey + " ."], ["You, and back to chats", modKey + " `"], ["Settings", modKey + " ,"], ["This list", modKey + " /"], ["Move between areas", "F6"], ["Move in a menu, tabs or a set of choices", "Arrows, Home, End"], ["Save in a dialog", modKey + " S"], ["Close, or back", "Esc"]]
     }).map(([c, l]) => `${head(c)}<div class="keys" style="padding:4px 16px 8px">${l.map(([a, k]) => `<span>${a}</span><span class="kbd">${k}</span>`).join("")}</div>`).join("");
-  return `<div class="yp"><p style="margin:0;color:var(--ink)">Holo Messenger 0.2.0. Real people only: real messages between browsers, as below. Nothing here is made up.</p>
+  return `<div class="yp"><p style="margin:0;color:var(--ink);font-weight:600">Holo Messenger 0.2.0</p>
+    ${engAbout()}
+    ${P0}This page loads itself and the rules holo from this site, the uor-comms engine from uor-foundation.github.io, and, when an emoji is first shown, the Twemoji 17.0.3 graphics from this site (CC-BY 4.0, unchanged; Licences names their authors). It reaches ntfy.sh, Google's STUN server and the browsers of the people you know. There is no account and no server that keeps your messages.</p>
     ${P0}${RULES.source === "the verified holo" ? `The verified holo answers these rules: panes, notification level, the Enter key, which links open, message actions${RULES.got.map(x => ", " + x).join("")}. ${RULES.asked} of its answers were compared with the built-in copy in ${RULES.ms.toFixed(0)} ms: ${RULES.differ.length ? RULES.differ.length + " differ. " + esc(RULES.differ.slice(0, 3).join("; ")) : "none differ"}. Of the 4 newer questions (tabs, send button, ticks, day labels) it answered ${RULES.newQ}: ${RULES.fresh} more answers compared.
     Every other rule is a built-in copy of the model's definition, not an answer from the holo: ${["tabs", "send button", "ticks", "day labels"].filter(x => !RULES.got.includes(x)).map(x => x + ", ").join("")}bubble side, tail, grouping, which surface an overlay takes, ${COPIES}, and the chat list's chips, row mark, time accent, order and menu entries.` : `Every rule is answered by the built-in copy of the model's definitions, among them ${COPIES}. The holo is not in use: ${esc(RULES.note)}.`}</p>
-    ${engAbout()}
     ${S.perf.open != null ? `${P0}Measured on this device, script time: last chat opened in ${S.perf.open.toFixed(1)} ms; last timeline update ${S.perf.draw.toFixed(1)} ms, building ${S.perf.built} of ${S.perf.rows} rows shown from ${S.perf.total} messages${S.perf.send != null ? `; last send ${S.perf.send.toFixed(1)} ms` : ""}${S.perf.list != null ? `; last chat list update ${S.perf.list.toFixed(1)} ms, building ${S.perf.lb} of ${S.perf.ln} rows` : ""}.</p>` : ""}
-    ${P0}This page loads itself, plus the rules holo and its loader from the same site, the uor-comms engine from uor-foundation.github.io, and, when an emoji is first shown, the Twemoji 17.0.3 graphics from this site (CC-BY 4.0, unchanged; Licences names their authors); it reaches ntfy.sh, Google's STUN server and the browsers of the people you know. There is no account and no server that keeps your messages.</p>
-    <div class="grp"><h4>This build: the sha256 of this page as it was served</h4><div class="addr" id="ba">Working it out…</div></div></div>${irow('data-legal="lic"', fileIcon, "Licences")}${irow('data-legal=""', I.lock, "Privacy")}`;
+    <div class="grp"><h4>This build (sha256 of this page as served)</h4><div class="addr" id="ba">Working it out…</div></div></div>${irow('data-legal="lic"', fileIcon, "Licences")}${irow('data-legal=""', I.lock, "Privacy")}`;
 }
 const readAll = () => { S.rooms.forEach(r => { if (!r.invite) { r.lastRead = Date.now(); engMarkRead(r, 1); } }); drawList(); };
 function homeMenu() {   // anchored to its button, and only entries that lead somewhere
@@ -1525,16 +1527,16 @@ function homeMenu() {   // anchored to its button, and only entries that lead so
   menuAt(b.right, b.bottom, Object.keys(it).map(i => overflowItem(+i, FEATURES.groups, FEATURES.devices, FEATURES.starred, n) ? `<button data-c="${i}" role="menuitem">${it[i][0]}</button>` : "").join(""), c => it[c][1](), 1); $("#menu").dataset.h = 1;
 }
 function setPin(l, on) { const free = 3 - S.rooms.filter(r => r.pin && !l.includes(r)).length;   // at most three chats stay on top
-  if (on && l.length > free) return toastMsg("Three chats can be pinned", "Unpin one first.", [], 4000);
+  if (on && l.length > free) return toastMsg("You can pin up to 3 chats", "Unpin one first.", [], 4000);
   l.forEach(r => { r.pin = on; }); drawList(); saveUi(); }
 function leaveDlg(l, after) { const r = l[0], one = l.length === 1, admins = r.members.filter(x => (r.power[x] || 0) >= 100);
   const warn = one && myPower(r) >= 100 && admins.length <= 1 ? "You are the only admin. If you leave, nobody can manage this room." : "";   // Membership.leaveWarning
-  confirmDlg(one ? `Leave ${r.name}?` : `Leave ${l.length} chats?`, explain(warn || "Leaving cannot be undone from here.", "To come back you need a new invitation.", `${one ? "The chat is" : "The chats are"} removed from your list once the engine admits the leave.`), "Leave", "danger",
+  confirmDlg(one ? `Leave ${r.name}?` : `Leave ${l.length} chats?`, explain(warn, "You need a new invitation to come back.", `${one ? "The chat leaves" : "The chats leave"} your list.`), "Leave", "danger",
     () => { for (const x of l) { x.left = 1; engAct("leaving " + x.name, () => EN.me.engine.leave(x.room)).then(ok => { if (!ok) x.left = 0; }); } if (after) after(); redraw(); }); }   // a chat goes once the engine admits the leave
 function chatMenu(l, x, y, after, right, bar) {   // what a chat row can do. From the bar over selected chats it leaves out what the bar already holds
   const r = l[0], one = l.length === 1, n = l.some(r => unread(r) > 0), pin = l.some(r => !r.pin), fav = l.some(r => !r.fav), ck = on => on ? I.check : "<svg></svg>";
   menuAt(x, y, `${n ? '<button data-c="read">Mark as read</button>' : ""}${bar ? "" : `<button data-c="pin">${pin ? "Pin" : "Unpin"}</button>`}<button data-c="fav">${fav ? "Add to favourites" : "Remove from favourites"}</button>
-    ${one ? `${!r.dm && engCanAny(r, "invite") ? '<button data-c="invite">Invite people</button>' : ""}<button data-c="set">${r.dm ? "Chat" : "Room"} settings</button><button data-c="details">Info</button><hr><div class="sect">Notify me about</div>${LEVELS.map(([v, t]) => `<button data-c="n:${v}" role="menuitemradio" aria-checked="${r.level === v}">${ck(r.level === v)}${t}</button>`).join("")}` : ""}${bar ? "" : '<hr><button data-c="leave" style="color:var(--bad)">Leave</button>'}`, a => {
+    ${one ? `${!r.dm && engCanAny(r, "invite") ? '<button data-c="invite">Invite people</button>' : ""}<button data-c="set">${r.dm ? "Chat" : "Group"} settings</button><button data-c="details">Info</button><hr><div class="sect">Notify me about</div>${LEVELS.map(([v, t]) => `<button data-c="n:${v}" role="menuitemradio" aria-checked="${r.level === v}">${ck(r.level === v)}${t}</button>`).join("")}` : ""}${bar ? "" : '<hr><button data-c="leave" style="color:var(--bad)">Leave</button>'}`, a => {
     if (a === "leave") return leaveDlg(l, after);
     if (a === "read") for (const r of l) { r.lastRead = Date.now(); engMarkRead(r, 1); }   // no Mark as unread: a read marker only moves forward (uor-comms #41)
     else if (a === "pin") setPin(l, pin); else if (a === "fav") l.forEach(r => { r.fav = fav; }); else if (a[1] === ":") setLevel(r, a.slice(2));
@@ -1602,17 +1604,17 @@ function pickPic(anchor, has, cb) {
   const it = [["cam", I.cam, "Take a photo"], ["lib", I.photo, "Photo library"], ["file", fileIcon, "Choose a file"], ...(has ? [["rm", I.trash, "Remove the picture"]] : [])];
   choose("Picture", it.map(([k, i, t]) => `<button class="o" data-s="${k}"${k === "rm" ? ' style="color:var(--bad)"' : ""}>${i}<span class="grow">${t}</span></button>`).join(""), root => root.addEventListener("click", e => { const x = e.target.closest("[data-s]"); if (!x) return; e.stopPropagation(); shut(root); const src = x.dataset.s; if (src === "rm") { cb(null); return; }
     const i = Object.assign(document.createElement("input"), { type: "file", accept: src === "file" ? ".png,.jpg,.jpeg,.gif,.webp" : "image/*" }); if (src === "cam") i.setAttribute("capture", "user");
-    i.onchange = () => { const f = i.files[0]; if (!f) return; if (!/^image\//.test(f.type) || f.size > 300000) { toastMsg("That picture cannot be used", "Choose an image under 300 KB. It is kept in this browser, which has little room."); return; }
+    i.onchange = () => { const f = i.files[0]; if (!f) return; if (!/^image\//.test(f.type) || f.size > 300000) { toastMsg("That picture cannot be used", "Choose an image under 300 KB."); return; }
       const fr = new FileReader(); fr.onload = () => cb(fr.result); fr.readAsDataURL(f); };
     i.hidden = true; document.body.append(i); i.click(); i.remove(); }), anchor, 0, 1);
 }
 
 /* ---------- finding: the switcher, search and its index ---------- */
 function switcher() {
-  dialog(`<header><h3>Find a chat</h3></header><div class="c qs"><input type="text" id="q" placeholder="Name of a person or room" autocomplete="off" autofocus><div id="qr"></div></div>`, sc => {
+  dialog(`<header><h3>Find a chat</h3></header><div class="c qs"><input type="text" id="q" placeholder="Name of a person or group" autocomplete="off" autofocus><div id="qr"></div></div>`, sc => {
     let idx = 0, rows = [];
     const inp = $("#q", sc), draw = () => { const v = inp.value.trim(), q = v.toLowerCase(), F = finds(v);
-      rows = [...F.chats.slice(0, 8).map(r => [r.id, rav(r), r.name, r.dm ? "Person" : "Room"]), ...F.people.map(id => ["u:" + id, av(U[id].n), U[id].n, "Start chat"]),   // finds(): the same chats, people and hand-off the home search field lists
+      rows = [...F.chats.slice(0, 8).map(r => [r.id, rav(r), r.name, r.dm ? "Person" : "Group"]), ...F.people.map(id => ["u:" + id, av(U[id].n), U[id].n, "Start chat"]),   // finds(): the same chats, people and hand-off the home search field lists
         ...(F.msgs ? [["s:", `<span class="av" style="color:var(--ink2)">${I.search}</span>`, `Search messages for "${v}"`, ""]] : [])];   // the hand-off to message search
       idx = Math.min(idx, Math.max(rows.length - 1, 0));
       $("#qr", sc).innerHTML = (q ? "" : sqChips() + `<div class="sect" style="padding-left:0">Recent</div>`)
@@ -1638,7 +1640,7 @@ function searchDlg(q0 = "") {
         + (hits.length ? `<div class="sect" style="padding-left:0">${hits.length} result${hits.length > 1 ? "s" : ""}${hits.length > lim ? ", showing " + lim : ""}</div>` + hits.slice(0, lim).map(([r, e]) => {
         return `<button class="o" data-hit="${r.id}|${e.id}">${av(U[e.from].n)}<span class="grow" style="min-width:0"><b>${esc(e.from === "me" ? "You" : first(e.from))}</b> <span style="color:var(--ink3)">${all ? esc(r.name) + " · " : ""}${listTime(e.ts)}</span><span class="snip">${snip(e, q, 12)}</span></span></button>`;
       }).join("") + (hits.length > lim ? `<button class="btn" data-more>Show 30 more</button>` : "") : `<div class="empty">No messages match.</div>`); };
-    let cut = [], paging = null; const engAll = () => { if (paging || !scope().some(r => r.eng && r.more)) return false; box.innerHTML = `<div class="empty" role="status">Loading the whole chat from the engine…</div>`;   // engine chats load in windows: search pages each back to its start first, at most ENGPAGE.search events
+    let cut = [], paging = null; const engAll = () => { if (paging || !scope().some(r => r.eng && r.more)) return false; box.innerHTML = `<div class="empty" role="status">Loading the whole chat…</div>`;   // engine chats load in windows: search pages each back to its start first, at most ENGPAGE.search events
       paging = engAllOf(scope()).then(l => { cut = l; paging = null; draw(); }); return true; };
     const draw = () => { clearTimeout(tm); if (inp.value.trim().length < 2) { box.innerHTML = sqChips() + `<div class="empty">Type at least two letters.</div>`; return; } if (engAll() || paging) return;
       if (scope().reduce((n, r) => n + r.ev.length, 0) < 5000) return run();   // a small search answers at once; a large one says it is working, then answers
@@ -1658,11 +1660,11 @@ function legal(k) {   // opened over Settings, and closes back to it
     : `<header><h3>Privacy</h3>${CLOSE}</header><div class="c">${privacyText()}</div>`, null, true);
 }
 const privacyText = () => { const g = (t, x) => `<div class="grp"><h4>${t}</h4><div>${x}</div></div>`;   // what this browser keeps and what leaves it: the Privacy screen and the Privacy dialog
-  return g("What is kept", "In this browser only: the engine's store of events and message text; your identity, device key and the keys you hold for others; your name and the names you give people; whom to look for after a reload; your settings; and each chat's favourite and pin marks, notification level, draft and how far you have read; the chats opened lately, recent searches, recent emoji and skin tone.")
-    + g("What is sent", "Your messages, edits, reactions, deletions and changes to a group, to the browsers of the people in that chat. Connection setup to ntfy.sh, a public server, on topics made from room and identity addresses. Your network address to Google's STUN server and to the people you connect to. Never the names you give: they stay here.")
-    + g("Not encrypted yet", "Messages travel and are kept as they are, readable. Send nothing sensitive. Post-quantum encryption is planned.")
-    + g("Deleted once", "If this browser kept the sample mode that this page once had (its hm-ui, hm-id and hm-lv records, and the settings only it used), or the databases of the earlier in-tab engine mode, the page deleted them when it first loaded. Nothing of the engine was touched.")
-    + g("How to remove it", "Sign out, in You under Account. It deletes all of the above from this browser; the identity cannot be brought back."); };
+  return g("What is kept", "In this browser only: your identity and keys, every chat and message, your name and the names you give people, your settings, and each chat's marks, draft and how far you have read.")
+    + g("What is sent", "Your messages, edits, reactions, deletions and group changes, to the browsers in that chat. To find each other, browsers use ntfy.sh, a public server; the people you connect to and a public Google server see your network address. Never the names you give: they stay here.")
+    + g("Not encrypted yet", "Messages travel and are stored readable, so send nothing sensitive.")
+    + g("Deleted once", "Data kept by an earlier test version of this page, if any, was deleted on first load. Your chats were not touched.")
+    + g("How to remove it", "Sign out, in You under Account. It deletes all of the above from this browser for good."); };
 
 /* ---------- people and rooms: the card, room settings, new chats, invitations ---------- */
 /* ---------- a person's card: the same from a room, a search or a link. The picture, the name, quick actions, then rows. What an admin can do to a member sits in the list, and each asks first in a centred box ---------- */
@@ -1672,7 +1674,7 @@ function profile(id) {   // a person's card: the name you gave them, their ident
   const here = !!room && room.members.includes(id), banned = !!room && (room.banned || []).includes(id), may = a => !!room && engCan(room, id, a), canMod = !me && !!room && ["setPower", "kick", "ban", "unban"].some(may);   // offered() toward this person, setPower asked for each level, so a role shows only at a level the engine offers
   const pa = (a, v = "") => `data-pa="${a}:${id}${v}"`;
   dialog(`${pageHead("")}<div class="c" style="padding:0 0 16px;gap:0">
-    <div class="hero"><button data-avbig="${id}" aria-label="Show picture full size">${av(u.n, "xl")}</button><h3>${esc(u.n)}${me ? " (you)" : ""}</h3><p>${here && role(lvl) ? role(lvl) + " in " + esc(room.name) : banned ? "Banned from " + esc(room.name) : me ? "" : u.named ? "Name only you see" : "Not named yet: shown by the start of their identity"}</p></div>
+    <div class="hero"><button data-avbig="${id}" aria-label="Show picture full size">${av(u.n, "xl")}</button><h3>${esc(u.n)}${me ? " (you)" : ""}</h3><p>${here && role(lvl) ? role(lvl) + " in " + esc(room.name) : banned ? "Banned from " + esc(room.name) : me ? "" : u.named ? "Name only you see" : "Not named yet"}</p></div>
     <div class="qa">${me ? qact(pa("edit"), I.edit, "Edit") : qact(pa("msg"), I.chat, "Message") + (here && $("#ta") ? qact(pa("mention"), "@", "Mention") : "")}</div>
     ${personRows(id)}
     ${canMod ? `<hr><div class="sect">In ${esc(room.name)}</div>${(here && may("setPower") ? [[100, "Make admin"], [50, "Make moderator"], [0, "Dismiss as " + role(tier).toLowerCase()]].filter(([v]) => v !== tier && engCanLv(room, id, v)).map(([v, t]) => irow(pa("role", ":" + v), I.key, t)).join("") : "") + (may("kick") ? irow(pa("kick"), I.out, "Remove from group", "", " bad") : "") + (may("ban") ? irow(pa("ban"), I.x, "Ban", "", " bad") : "") + (may("unban") ? irow(pa("unban"), I.check, "Lift the ban") : "")}` : ""}</div>`, sc => sc.firstChild.classList.add("page"));
@@ -1683,21 +1685,21 @@ function personAct(a, id, v, at) {   // what a row or a quick action does to a p
   else if (a === "edit") nameDlg("me");
   else if (a === "name") nameDlg(id);
   else if (a === "mention") { closeOverlay(); const ta = $("#ta"); if (ta) { ta.setRangeText("@" + tagOf(id) + " ", ta.selectionStart, ta.selectionEnd, "end"); grow(); ta.focus(); } }
-  else if (a === "copy") copyText(addr, "Holo ID copied", "The whole identity, in hex.");
+  else if (a === "copy") copyText(addr, "Holo ID copied", "");
   else if (a === "invite") choose(`Invite ${n1} to`, inviteRooms(id).map(x => `<button class="o" data-invto="${x.id}">${rav(x)}<span class="grow">${esc(x.name)}</span></button>`).join(""), root => root.addEventListener("click", e => { const b = e.target.closest("[data-invto]"); if (b) { e.stopPropagation(); engInvite(R(b.dataset.invto), [id]); } }), at);
   else if (a === "role") { const set = () => engAct("the change of role", () => EN.me.engine.setPower(room.room, engId(id), +v)).then(ok => ok && profile(id));
-    +v === 100 ? confirmDlg(`Make ${u.n} an admin?`, explain("You cannot take it back: admins cannot change other admins.", "", `${n1} can change roles and group settings, and remove people.`), "Make admin", "primary", set) : set(); }
-  else if (a === "kick") confirmDlg(`Remove ${u.n} from ${room.name}?`, explain(`The removal goes to the browsers in this group. ${n1} is sent the event that removed them and nothing after it: their page keeps the chat, read-only, and says they were removed.`, "", `${n1} leaves the group, and can come back with a new invitation.`), "Remove", "danger", () => engAct("removing " + n1, () => EN.me.engine.kick(room.room, engId(id))));
-  else if (a === "ban") confirmDlg(`Ban ${u.n} from ${room.name}?`, explain("A ban stays until a moderator lifts it.", "", `${n1} is removed and cannot come back, even with an invitation.`), "Ban", "danger", () => engAct("the ban of " + n1, () => EN.me.engine.ban(room.room, engId(id))));
+    +v === 100 ? confirmDlg(`Make ${u.n} an admin?`, explain("Admins cannot change other admins, so this cannot be undone.", "", `${n1} will be able to change roles and settings, and remove people.`), "Make admin", "primary", set) : set(); }
+  else if (a === "kick") confirmDlg(`Remove ${u.n} from ${room.name}?`, explain(`${n1} keeps the chat, read-only, and sees that they were removed.`, "", "They can come back only with a new invitation."), "Remove", "danger", () => engAct("removing " + n1, () => EN.me.engine.kick(room.room, engId(id))));
+  else if (a === "ban") confirmDlg(`Ban ${u.n} from ${room.name}?`, explain(`${n1} is removed and cannot come back, even with an invitation.`, "", "A moderator can lift the ban."), "Ban", "danger", () => engAct("the ban of " + n1, () => EN.me.engine.ban(room.room, engId(id))));
   else if (a === "unban") engAct("lifting the ban", () => EN.me.engine.unban(room.room, engId(id))).then(ok => ok && profile(id));
 }
 function editRoom() {   // one dialog with tabs. A group's name, description and picture are the engine's: each field shows where mayChangeSetting accepts a change, and a refusal stays the fallback. A direct chat shows the name you gave the other person, so it has only its notifications here
   const r = R(S.cur), dm = !!r.dm, en = dm ? [0, 0, 0] : ["name", "description", "picture"].map(k => engMay(r, k)), can = en.some(Boolean), dis = k => en[k] ? "" : " disabled"; let pic = r.pic || null;
   dialog(`<header><h3>${dm ? "Chat" : "Group"} settings</h3>${CLOSE}</header><div class="tabs" role="tablist">${["General", "Notifications"].map((t, i) => `<button role="tab" aria-selected="${!i}" data-rtab="${i}">${t}</button>`).join("")}</div>
-    <div class="c" style="padding-top:16px" data-rpane>${dm ? `${P0}This chat shows the name you gave ${esc(U[r.dm].n)}, which only you see.</p><div><button class="btn small" data-pa="name:${r.dm}">Change the name only you see</button></div>` : `<div class="set"><div style="flex:none" id="ep"></div><div class="grow">${en[2] ? '<button class="btn small" id="epb">Change the picture</button>' : ""}<small>${en[2] ? "An image up to 300 KB." : "The engine does not offer you a change of the picture here."}</small></div></div>
+    <div class="c" style="padding-top:16px" data-rpane>${dm ? `<div><button class="btn small" data-pa="name:${r.dm}">Change the name only you see</button></div>` : `<div class="set"><div style="flex:none" id="ep"></div><div class="grow">${en[2] ? '<button class="btn small" id="epb">Change the picture</button>' : ""}<small>${en[2] ? "Up to 300 KB." : "Your role cannot change the picture."}</small></div></div>
     <label>Name<input type="text" id="en" value="${esc(r.rname || "")}" data-was="${esc(r.rname || "")}" maxlength="60"${dis(0)}${en[0] ? " autofocus" : ""}></label><div id="em" class="kitmsg bad" aria-live="polite"></div>
     <label>Description<input type="text" id="et" value="${esc(r.topic || "")}" data-was="${esc(r.topic || "")}" maxlength="140"${dis(1)}></label>${r.setMiss ? `<small>Part of what was set has not reached this browser yet, so a field may show empty.</small>` : ""}`}<div><button class="btn danger" data-leave>Leave ${dm ? "chat" : "group"}</button></div></div>
-    <div class="c" style="padding-top:16px" data-rpane hidden>${levelSeg(r, "rlevel")}<small>Kept in this browser.</small></div>
+    <div class="c" style="padding-top:16px" data-rpane hidden>${levelSeg(r, "rlevel")}</div>
     <footer><button class="btn" data-close>${can ? "Cancel" : "Close"}</button>${can ? '<button class="btn primary" id="es">Save</button>' : ""}</footer>`, sc => {
     const face = () => { const ep = $("#ep", sc); if (!ep) return; ep.innerHTML = pic ? `<img class="meimg l" src="${pic}" alt="">` : av(r.name, "l"); pic === (r.pic || null) ? delete $(".dlg", sc).dataset.dirty : $(".dlg", sc).dataset.dirty = 1; }; face();
     sc.addEventListener("click", e => { let b = e.target.closest("[data-rlevel]"); if (b) { setLevel(r, b.dataset.rlevel); $$("[data-rlevel]", sc).forEach(x => x.setAttribute("aria-pressed", x.dataset.rlevel === r.level)); }
@@ -1711,12 +1713,12 @@ function editRoom() {   // one dialog with tabs. A group's name, description and
   });
 }
 function topicDlg() { const r = R(S.cur), mod = engMay(r, "description");
-  dialog(`<header><h3>${esc(r.name)}</h3>${CLOSE}</header><div class="c"><p style="margin:0;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere">${esc(r.topic || "No description yet.")}</p>${mod ? "" : P0 + "The engine does not offer you a change of the description here.</p>"}</div>
+  dialog(`<header><h3>${esc(r.name)}</h3>${CLOSE}</header><div class="c"><p style="margin:0;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere">${esc(r.topic || "No description yet.")}</p></div>
     <footer><button class="btn" data-close>Close</button>${mod ? '<button class="btn primary" data-editroom autofocus>Edit</button>' : ""}</footer>`); }
 const personRow = (id, hint = "") => `<div class="pr"><button class="o" data-dm="${id}">${av(U[id].n)}<span class="grow">${esc(U[id].n)}</span><span style="color:var(--ink3)">${hint}</span></button><button class="icon" data-user="${id}" aria-label="Profile of ${esc(U[id].n)}" title="Profile">${I.info}</button></div>`;
 function openInviteDlg() {   // an invite link someone sent you: pasted, typed, or read from its picture code by the camera where the browser can
-  dialog(`<header><h3>Open an invite</h3>${CLOSE}</header><div class="c qs">${P0}Paste the invite link someone sent you. It starts with this page's address and holds #uc1.</p><input type="text" id="cd" placeholder="Paste the link" aria-label="Invite link" autocomplete="off" spellcheck="false" autofocus><div id="cdr" class="kitmsg bad" aria-live="polite"></div>
-    <div id="cds"><button class="btn small" id="cdc">Read a picture code with the camera</button></div></div><footer><button class="btn" data-close>Cancel</button><button class="btn primary" id="cdo">Open</button></footer>`, sc => {
+  dialog(`<header><h3>Open an invite</h3>${CLOSE}</header><div class="c qs"><input type="text" id="cd" placeholder="Paste the link" aria-label="Invite link" autocomplete="off" spellcheck="false" autofocus><div id="cdr" class="kitmsg bad" aria-live="polite"></div>
+    <div id="cds"><button class="btn small" id="cdc">Scan the code with your camera</button></div></div><footer><button class="btn" data-close>Cancel</button><button class="btn primary" id="cdo">Open</button></footer>`, sc => {
     const go = () => { const t = $("#cd", sc).value.trim(); if (!/#uc1\./.test(t)) { $("#cdr", sc).textContent = t ? "That is not an invite link. Ask for the link again and paste all of it." : "Paste the link first."; return; } closeOverlay(); engLinkOpen(t); };
     $("#cdc", sc).onclick = () => scanCode(sc, $("#cds", sc), t => { $("#cd", sc).value = t; go(); });
     $("#cd", sc).onkeydown = e => { if (e.key === "Enter") go(); }; $("#cdo", sc).onclick = go;
@@ -1744,7 +1746,7 @@ function pickPeople(o) {   // a picker for invitations: type a name, or pick fro
 }
 function invitePeople() { const r = R(S.cur);
   pickPeople({ title: "Invite to " + r.name, pool: Object.keys(U).filter(id => id !== "me" && engCan(r, id, "invite")), verb: n => n > 1 ? `Invite ${n} people` : "Invite",
-    empty: "Nobody you can add yet. Only people whose key this browser holds can be added: someone who opened your invite link, whose link you opened, or who is in a group with you.", link: engInviteDlg, done: ids => engInvite(r, ids) }); }
+    empty: "Nobody you can add yet. You can add people who opened your invite link, whose link you opened, or who share a group with you.", link: engInviteDlg, done: ids => engInvite(r, ids) }); }
 
 /* ---------- start a chat: a person by name, ID or link; a group; a room; a code ---------- */
 function newChat() {   // a search field, then what you can start, then the people this browser can reach. On a phone it fills the screen
@@ -1754,7 +1756,7 @@ function newChat() {   // a search field, then what you can start, then the peop
     sc.firstChild.classList.add("page"); const np = $("#np", sc);
     const draw = () => { const v = np.value.trim(), q = v.toLowerCase(), link = /#uc1\./.test(v); $("#npa", sc).hidden = !!v;
       const ids = Object.keys(U).filter(id => id !== "me" && engKnown(id) && U[id].n.toLowerCase().includes(q)).sort(byName);
-      $("#npr", sc).innerHTML = link ? `<button class="o" data-code>${av("?")}<span class="grow">An invite link<small>Opening it lets this browser reach the person who made it</small></span></button>` : ids.length ? ids.map(id => personRow(id)).join("") : `<div class="empty">${q ? "Nobody matches. Paste an invite link to reach someone new." : "Nobody yet. Invite someone, or open an invite someone sent you."}</div>`; };
+      $("#npr", sc).innerHTML = link ? `<button class="o" data-code>${av("?")}<span class="grow">Open this invite link</span></button>` : ids.length ? ids.map(id => personRow(id)).join("") : `<div class="empty">${q ? "Nobody matches. Paste an invite link to reach someone new." : "Nobody yet. Invite someone, or open an invite someone sent you."}</div>`; };
     np.oninput = draw; draw(); np.onkeydown = e => { const f = $("#npr button", sc); if (e.key === "Enter" && f && np.value.trim()) f.click(); };
     sc.addEventListener("click", e => { if (e.target.closest("[data-code]")) { closeOverlay(); engLinkOpen(np.value.trim()); } });
     if (!touch) np.focus();
@@ -1762,10 +1764,10 @@ function newChat() {   // a search field, then what you can start, then the peop
 }
 function createRoom() {   // a new group: its name, description and picture go to the engine, then the people are invited. Invite only: a person not invited cannot obtain a room yet (uor-comms item 8)
   let pic = null;
-  dialog(`<header><h3>New group</h3>${CLOSE}</header><div class="c"><div class="set"><div style="flex:none" id="cp"></div><div class="grow"><button class="btn small" id="cpb">Choose a picture</button><small>Optional. An image up to 300 KB.</small></div></div>
+  dialog(`<header><h3>New group</h3>${CLOSE}</header><div class="c"><div class="set"><div style="flex:none" id="cp"></div><div class="grow"><button class="btn small" id="cpb">Choose a picture</button><small>Optional, up to 300 KB.</small></div></div>
     <label>Name<input type="text" id="cn" maxlength="60" data-was="" autocomplete="off" autofocus></label><div id="cm" class="kitmsg bad" aria-live="polite"></div>
     <label>Description<input type="text" id="ct" maxlength="140" data-was="" placeholder="Optional" autocomplete="off"></label>
-    <small>Invite only: you add the people next. The name, description and picture reach each member's browser through the engine.</small></div>
+    <small>Invite only: you add people next.</small></div>
     <footer><button class="btn" data-close>Cancel</button><button class="btn primary" id="cc">Create group</button></footer>`, sc => {
     const cn = $("#cn", sc), bad = () => { const n = cn.value.trim().toLowerCase(); return !n ? "Give the group a name." : S.rooms.some(r => !r.dm && !r.invite && r.rname.toLowerCase() === n) ? "You already have a group with this name." : ""; };
     const face = () => { $("#cp", sc).innerHTML = pic ? `<img class="meimg l" src="${pic}" alt="">` : av(cn.value.trim() || "?", "l"); };
@@ -1787,7 +1789,7 @@ function previewRoom(id, st = "invite") {   // an invitation: join or decline th
   else { dialog(`${top}<p id="pw" style="margin:0" aria-live="polite">${st === "joining" ? "Joining…" : "Declining…"}</p></div><footer><button class="btn" data-close>Cancel</button></footer>`);
     setTimeout(() => { if (!$("#pw") || !R(id)) return;   // closing the dialog cancels
       if (st === "joining") return engAct("joining", () => EN.me.engine.join(r.room)).then(ok => { if (ok) { closeOverlay(); openRoom(r.id); } });   // a join, or a leave to decline
-      r.left = 1; engAct("declining", () => EN.me.engine.leave(r.room)).then(ok => { if (!ok) return; closeOverlay(); toastMsg("Invitation declined", `${r.name} is gone from your list. The engine recorded that you left.`, [], 5000); }); }, 300); }
+      r.left = 1; engAct("declining", () => EN.me.engine.leave(r.room)).then(ok => { if (!ok) return; closeOverlay(); toastMsg("Invitation declined", `${r.name} is gone from your list.`, [], 5000); }); }, 300); }
 }
 
 /* ---------- messages: reactions, the reply chain, deleting, info, forwarding ---------- */
@@ -1803,8 +1805,8 @@ function chainDlg(ev, at) { const r = R(S.cur); let h = "";   // a reply with th
   for (let p = ev, n = 0; p && n < 6; n++, p = p.reply && r.ev.find(x => x.id === p.reply)) h = `<button class="o" data-goto="${p.id}">${av(U[p.from].n)}<span class="grow" style="min-width:0"><b>${esc(p.from === "me" ? "You" : first(p.from))}</b><span style="display:block;overflow-wrap:anywhere;white-space:pre-wrap">${esc(p.gone ? "Message deleted" : p.body)}</span></span></button>` + h;
   choose("Reply chain", h, null, at); }
 function deleteDlg(r, l) { l = [].concat(l); const n = l.length;   // engine.redact for what the engine holds; a message it refused was never sent, and just goes from this page
-  if (!l.some(ev => ev.addr)) return confirmDlg(`Remove ${n > 1 ? n + " unsent messages" : "this unsent message"}?`, explain("The engine refused it, so nobody else ever had it.", "", "It goes from this page."), "Remove", "danger", () => { for (const ev of l) { ev.del = true; r.delN = (r.delN || 0) + 1; } drawTimeline(); drawList(); drawBanner(); });
-  confirmDlg(`Delete ${n > 1 ? n + " messages" : "this message"}?`, explain(`${n > 1 ? "They are" : "It is"} removed for everyone in ${esc(r.name)}: each browser shows "Message deleted" in ${n > 1 ? "their" : "its"} place, and the engine stops passing the text on.`, "Each browser in the chat deletes its copy of the text when the deletion reaches it; one that is offline does so when it comes back. Nothing is encrypted yet.", "Deleting cannot be undone."), "Delete", "danger", async () => {
+  if (!l.some(ev => ev.addr)) return confirmDlg(`Remove ${n > 1 ? n + " unsent messages" : "this unsent message"}?`, explain("It was never sent, so nobody else has it.", "", ""), "Remove", "danger", () => { for (const ev of l) { ev.del = true; r.delN = (r.delN || 0) + 1; } drawTimeline(); drawList(); drawBanner(); });
+  confirmDlg(`Delete ${n > 1 ? n + " messages" : "this message"}?`, explain(`${n > 1 ? "They are" : "It is"} removed for everyone in ${esc(r.name)} and shown as "Message deleted".`, "Each browser deletes its copy when the deletion reaches it. Nothing is encrypted yet, so anyone who had it may have read it.", "This cannot be undone."), "Delete", "danger", async () => {
     for (const ev of l) { if (!ev.addr) { ev.del = true; r.delN = (r.delN || 0) + 1; continue; } if (S.edit === ev.id) startEdit(null); if (!(await engAct("deleting the message", () => EN.me.engine.redact(r.room, EN.lib.ev.unhex(ev.addr))))) break; }   // engine.redact: the engine decides, and a refusal says why
     drawTimeline(); drawList(); drawPanel(); });
 }
@@ -1812,13 +1814,13 @@ function deleteDlg(r, l) { l = [].concat(l); const n = l.length;   // engine.red
 function retry(ev) { const r = R(S.cur); ev._k = null; if (!ev.ewhy) return; ev.del = true; r.delN = (r.delN || 0) + 1; engSend(r, ev.body, { reply: ev.reply, fwd: ev.fwd }); drawTimeline(); drawList(); drawBanner(); }   // refused by the engine: asked again, as a new send
 function rmFail(ev) { const r = R(S.cur); ev.del = true; r.delN = (r.delN || 0) + 1; drawTimeline(); drawList(); drawBanner(); }
 function whyDlg(ev, mode) { const r = R(S.cur), lock = mode === "lock" || !ev, info = mode === "info", own = !lock && ev.from === "me", f = own && ev.status === "failed";   // who has read it is never listed: the engine cannot know
-  const enc = explain("Encryption is planned, and is not on yet.", `This engine version does not encrypt. Once the engine does, only the people in ${esc(r.name)} will hold the keys.`, "Until then messages travel and are kept as they are, readable. Send nothing sensitive.");
-  const sent = ["Sent", explain("One tick: the uor-comms engine signed it, stored it and announced it, and a browser of someone in this chat holds it or was sent it over an open connection. Each browser checks it before taking it.", "That does not confirm the person's browser kept it. A browser that was not connected gets it when it next meets one that has it.", "Two ticks once someone has read it, since a message someone has read was delivered to them; the read colour once everyone else in the chat has. The engine reports no delivery of its own, so until then one tick stays. Who has read it is listed below.")];
-  const st = !own ? null : { failed: ["Not sent", explain(`${esc(engSay(ev.ecrash ? { message: ev.ewhy } : { reason: ev.ewhy })[0])}. The engine's word: “${esc(ev.ewhy || "")}”.`, "Try again, or remove it.", "It was not announced; it is kept only on this page.")],
-    waiting: ["Sent, waiting for a browser to take it", explain("One tick: the engine signed it, stored it and announced it. No browser of anyone in this chat holds it yet: none was connected, or none has said it has it since this page loaded.", "It goes out by itself when one connects while this page is open. Try again announces it once more to the browsers connected now.", "It does not mean the person saw it; two ticks show only once someone has read it.")],
-    sending: ["Sending", explain("The engine is signing and storing it.", "", "One tick shows once it is announced.")], sent }[ev.status === "sent" && ev.wait ? "waiting" : ev.status], g = (t, x) => `<div class="grp"><h4>${t}</h4>${x}</div>`;
+  const enc = explain("Encryption is planned but not on yet.", `Once it is, only the people in ${esc(r.name)} will hold the keys.`, "Until then messages travel and are stored readable, so send nothing sensitive.");
+  const sent = ["Sent", explain("One tick: it was sent to a browser in this chat, which checks it before taking it.", "A browser that was offline gets it when it next meets one that has it.", "Two ticks once someone has read it, the read colour once everyone has. Delivery alone is not reported, so one tick stays until then.")];
+  const st = !own ? null : { failed: ["Not sent", explain(`${esc(engSay(ev.ecrash ? { message: ev.ewhy } : { reason: ev.ewhy })[0])}. The engine's word: “${esc(ev.ewhy || "")}”.`, "Try again, or remove it.", "Until then it stays only on this page.")],
+    waiting: ["Sent, waiting for a browser to take it", explain("No browser in this chat has taken it yet: none was connected, or none has said so since this page loaded.", "It goes out by itself when one connects while this page is open; Try again sends it once more now.", "")],
+    sending: ["Sending", explain("It is being signed and stored.", "", "One tick shows once it is sent.")], sent }[ev.status === "sent" && ev.wait ? "waiting" : ev.status], g = (t, x) => `<div class="grp"><h4>${t}</h4>${x}</div>`;
   const rd = own && ev.addr ? (() => { try { return EN.me.engine.readers(r.room, EN.lib.ev.unhex(ev.addr)).map(engPerson); } catch (er) { return []; } })() : null;   // engine.readers: whose marker is at or past it, by the names you gave; the engine gives no time
-  const body = lock ? enc : !info ? st[1] : `<div class="set"><div class="grow">${own ? "You" : esc(U[ev.from].n)}<small>${dayText(ev.ts)}, ${clock(ev.ts)}${ev.edited ? " · edited" : ""}</small></div></div>${st ? g(st[0], st[1]) : ""}${rd ? g("Read by", (rd.map(id => `<div class="mem">${av(U[id].n)}<span class="grow">${esc(U[id].n)}</span></div>`).join("") || "<div>Nobody yet.</div>") + "<div>As their browsers report it. The engine does not say when.</div>") : ""}${g("Not encrypted yet", enc)}`;
+  const body = lock ? enc : !info ? st[1] : `<div class="set"><div class="grow">${own ? "You" : esc(U[ev.from].n)}<small>${dayText(ev.ts)}, ${clock(ev.ts)}${ev.edited ? " · edited" : ""}</small></div></div>${st ? g(st[0], st[1]) : ""}${rd ? g("Read by", (rd.map(id => `<div class="mem">${av(U[id].n)}<span class="grow">${esc(U[id].n)}</span></div>`).join("") || "<div>Nobody yet.</div>") + "<small>As their browsers report it. The engine does not say when.</small>") : ""}`;
   const wait = own && ev.status === "sent" && ev.wait && ev.addr;   // engine.retry(address): announced once more, behind the same Try again
   dialog(`<header><h3>${lock ? "Not encrypted yet" : info ? "Message info" : st[0]}</h3>${CLOSE}</header><div class="c">${body}</div>${f ? '<footer><button class="btn danger" id="wr">Remove</button><button class="btn primary" id="wt" autofocus>Try again</button></footer>' : wait ? '<footer><button class="btn" data-close>Close</button><button class="btn primary" id="wt" autofocus>Try again</button></footer>' : ""}`,
     sc => { if (wait) $("#wt", sc).onclick = () => { closeOverlay(); engOp(() => EN.me.engine.retry(EN.lib.ev.unhex(ev.addr))).then(() => engSched(), er => engAct("sending it again", () => { throw er; })); };
@@ -1831,9 +1833,9 @@ function fwdDlg(l, at) { l = [].concat(l).filter(ev => ev.body && !ev.gone); con
 /* ---------- reading a picture code; signing out; no connection ---------- */
 /* ---------- reading a picture code with the camera, where the browser has a code reader. Where it cannot, the true reason shows and the text is typed ---------- */
 function scanCode(sc, box, onText) {
-  const say = t => { box.innerHTML = `<div class="note">${I.info.replace("<svg", '<svg style="color:var(--ink3)"')}<span>${t} Type or paste the text instead.</span></div>`; }; let tm = 0;
-  if (!("BarcodeDetector" in window)) return say("The camera is not used: this browser has no reader for picture codes.");
-  if (!navigator.mediaDevices) return say("The camera is not used: this page cannot reach one here.");
+  const say = t => { box.innerHTML = `<div class="note">${I.info.replace("<svg", '<svg style="color:var(--ink3)"')}<span>${t} Paste the link instead.</span></div>`; }; let tm = 0;
+  if (!("BarcodeDetector" in window)) return say("This browser cannot read codes with the camera.");
+  if (!navigator.mediaDevices) return say("No camera is available here.");
   box.textContent = "Asking for the camera…";
   navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }).then(st => { const stop = () => { clearInterval(tm); st.getTracks().forEach(t => t.stop()); }; if (!sc.isConnected) return stop();
     box.innerHTML = '<video autoplay muted playsinline style="display:block;margin:0 auto;max-width:100%;max-height:34vh;border-radius:8px"></video>'; const v = box.firstChild, det = new BarcodeDetector({ formats: ["qr_code"] }); v.srcObject = st;
@@ -1841,12 +1843,12 @@ function scanCode(sc, box, onText) {
   }).catch(() => say("The camera could not be used: the browser did not allow it, or no camera was found."));
 }
 function signOut() {   // everything this page and the engine keep in this browser goes. The identity cannot be brought back: its device key never leaves this browser
-  confirmDlg("Sign out and delete everything here?", explain("Your identity lives in this browser only: its device key cannot be read out, and there is no recovery kit yet.", "Everything is deleted: your identity and device key, the keys you hold for others, every chat and message the engine keeps here, the names you gave, and your settings.", "This cannot be undone. The people you know can no longer reach this browser; a new start makes a new identity."),
+  confirmDlg("Sign out and delete everything here?", explain("Your identity lives only in this browser and cannot be backed up.", "Signing out deletes it, with every chat, key, name and setting kept here.", "This cannot be undone: people can no longer reach you here, and a new start makes a new identity."),
     "Delete and sign out", "danger", () => { try { Object.keys(localStorage).forEach(k => { if (k.startsWith("hm-")) localStorage.removeItem(k); }); } catch (e) {} engWipe().finally(() => location.reload()); });   // every key this page writes starts with hm-
 }
 function netDlg(tried) { const v = offlineDialog(S.offline ? 0 : 1, tried ? 1 : 0);   // Timeline.offlineDialog: closed once connected; while offline the causes, and after a try the answer to it
-  if (!v) { closeOverlay(); if (tried) toastMsg("Back online", "What waited goes out when someone in its chat is connected too.", [], 4000); return; }
-  dialog(`<header><h3>No connection</h3>${CLOSE}</header><div class="c">${explain("No server sits in between, so a message leaves only when this browser can reach a browser of someone in the chat.", `Check Wi-Fi or mobile data: the browser reports ${navigator.onLine ? "online" : "offline"}. The other person must be online too.`, "What you send waits in this browser and goes out, in order, when you are both connected.")}
+  if (!v) { closeOverlay(); if (tried) toastMsg("Back online", "Waiting messages go out when someone in the chat is connected.", [], 4000); return; }
+  dialog(`<header><h3>No connection</h3>${CLOSE}</header><div class="c">${explain("No server sits in between, so messages leave only when you can reach someone in the chat.", `Check Wi-Fi or mobile data (the browser reports ${navigator.onLine ? "online" : "offline"}); the other person must be online too.`, "Your messages wait here and go out in order when you are both connected.")}
     ${v === 2 ? `<p style="margin:0;color:var(--ink)" role="status">Tried again at ${new Date().toLocaleTimeString()}: this browser is still offline.</p>` : ""}</div>
     <footer><button class="btn primary" id="nt" autofocus>Try again</button></footer>`, sc => { $("#nt", sc).onclick = () => { netReal(); netDlg(1); }; });
 }
@@ -1935,7 +1937,7 @@ function openDm(id) { engOpenDm(id);   // a direct room through the engine: find
 }
 function startDm(id) {   // a new chat is confirmed by name before it exists
   if (S.rooms.some(x => x.dm === id && !x.invite)) return openDm(id);
-  confirmDlg(`Start a chat with ${U[id].n}?`, explain("A new chat starts only once you confirm it.", "", `A direct chat is created on the uor-comms engine, and reaches ${esc(U[id].n)} while both of you are online. It is not encrypted yet.`), "Start chat", "primary", () => openDm(id));
+  confirmDlg(`Start a chat with ${U[id].n}?`, explain(`It reaches ${esc(U[id].n)} whenever you are both online.`, "", ""), "Start chat", "primary", () => openDm(id));
 }
 function openHash() {   // an invite link that was opened. Any other address after # is left alone
   if (/^#uc1\./.test(location.hash) && !$("#lock")) return engLinkOpen(location.href);
@@ -1962,20 +1964,20 @@ function resizeList(grow) {   // Layout.listAfterResize: collapsed, 240, 320, 38
 
 /* ---------- first run: welcome, your identity, your name, what is real; then the chats. Each step shows until it is done, also after a reload ---------- */
 const acts = (...b) => `<div class="acts">${b.map(([a, t], i) => `<button class="btn${i ? "" : " primary"}" data-o="${a}">${t}</button>`).join("")}</div>`;   // the buttons of a first-run screen: the first is the one filled button, at the bottom on a phone
-const FIRSTRUN = ["Holo Messenger sends real messages between real browsers, and no server keeps them. It is early: nothing is encrypted yet, so send nothing sensitive.",
-  "Connection setup goes through ntfy.sh, a public server; the people you connect to and a public STUN server (Google's) see your network address. Both people must be online at the same time.",
-  "Two people on different networks can reach each other through a member's device that passes messages on, such as a computer left open on this page. That is one step, both ends must be online through that device, and it is not encrypted yet. Invite someone with your link, or open an invite someone sent you."];
+const FIRSTRUN = ["Messages go between real browsers, and no server keeps them. Nothing is encrypted yet, so send nothing sensitive.",
+  "Browsers find each other through ntfy.sh, a public server, and the people you connect to and a public Google server see your network address. Both people must be online at the same time.",
+  "On different networks, messages go through a member's device that passes messages on: one step, with both of you online through it."];
 const PASSON = ["People in your chats who cannot reach each other directly can still get messages through your device.",   // the setting Pass messages on, said the same way in Privacy and in the one offer (Comms.Reach::mayForward needs this consent)
-  "As a member, this device already shares the messages it holds with the others in your chats. With this on, while the page is open, it also fetches text it has not opened for someone who cannot reach the sender, one step, and keeps no copy of it.",
-  "Until encryption, the text passes through readably, as it does for any member. Turn it off any time in You, Privacy."];
+  "Your device already shares the messages it holds; with this on, while the page is open, it also fetches messages it has not opened for someone who cannot reach the sender, one step, and keeps no copy.",
+  "Until encryption, the text passes through readably, as it does for any member."];
 function passOffer() {   // once, on a computer, after the first chat exists: an offer to pass messages on. Never turned on without the person's tap
   if (touch || S.set.passOn || S.set.passAsked || !EN.ready || $("#onb") || !S.rooms.some(r => !r.invite)) return;
   S.set.passAsked = true; applySet();
-  toastMsg("Pass messages on for your chats, even ones this device has not opened?", PASSON.join(" "), [["Turn on", () => { S.set.passOn = true; applySet(); drawYou(1); }], ["Not now", () => {}]], 0);
+  toastMsg("Pass messages on for your chats?", PASSON.join(" ") + " You can change it in Privacy.", [["Turn on", () => { S.set.passOn = true; applySet(); drawYou(1); }], ["Not now", () => {}]], 0);
 }
 function welcome() {   // the first screen of a browser with no identity
-  const o = stage(`<h2>Welcome to Holo Messenger</h2><p>Messages between real people, browser to browser. No account and no password: your identity is a key made in this browser, and it stays here.</p>${EN.link ? "<p>You opened an invite link. Once your identity is made you can start a chat with the person who sent it.</p>" : ""}${acts(["create", "Create my identity"])}`);
-  o.onclick = e => { if (!e.target.closest("[data-o]")) return; stage(`<h2>Creating your identity…</h2><p>Making your identity and device key in this browser, then starting the uor-comms engine.</p><progress style="width:100%" aria-label="Creating your identity"></progress>`); engineStart(); };
+  const o = stage(`<h2>Welcome to Holo Messenger</h2><p>Chat browser to browser, with no account and no password. Your identity is a key made in this browser, and it stays here.</p>${EN.link ? "<p>You opened an invite link. You can chat with its sender once your identity is made.</p>" : ""}${acts(["create", "Create my identity"])}`);
+  o.onclick = e => { if (!e.target.closest("[data-o]")) return; stage(`<h2>Creating your identity…</h2><p>Making your key in this browser.</p><progress style="width:100%" aria-label="Creating your identity"></progress>`); engineStart(); };
 }
 function firstRun() {   // once the engine runs: the steps not yet done, then the chats, then a link that was opened
   if (!EN.meta.has("myname")) return askName();
@@ -1984,7 +1986,7 @@ function firstRun() {   // once the engine runs: the steps not yet done, then th
   if (EN.link) { const l = EN.link; EN.link = null; engLinkOpen(l); }
 }
 function askName() {
-  const o = stage(`<div class="steps"><i class="on"></i><i></i></div><h2>Your name</h2><p>Kept on this device. Until profiles exist, other people do not see it: each person names their contacts on their own device.</p><input id="nm" type="text" aria-label="Your name" maxlength="40" autocomplete="off">${acts(["go", "Continue"])}`);
+  const o = stage(`<div class="steps"><i class="on"></i><i></i></div><h2>Your name</h2><p>Kept on this device; other people do not see it. Each person names their own contacts.</p><input id="nm" type="text" aria-label="Your name" maxlength="40" autocomplete="off">${acts(["go", "Continue"])}`);
   const go = () => { const v = $("#nm").value.trim(); if (!v) return $("#nm").focus(); setName("me", v); firstRun(); };
   o.onclick = e => { if (e.target.closest("[data-o]")) go(); }; o.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); go(); } };   // the Enter that saves the name must not also press the next screen's button
 }
@@ -1995,7 +1997,7 @@ function notice() {   // what is real, on one screen, before the chats
 /* ---------- browser storage that does not keep data ---------- */
 const storageOk = () => { try { localStorage.setItem("hm-t", "1"); localStorage.removeItem("hm-t"); return true; } catch (e) { return false; } };
 function noStorage() {
-  const o = stage(`<h2>This browser is not keeping data</h2>${explain("Storage for this page is turned off or full, or this is a private window.", "Allow this page to store data, or leave the private window. Then try again.", "If you carry on, your identity, its key and your chats are gone when this tab closes.")}${acts(["retry", "Try again"], ["go", "Carry on without saving"])}`);
+  const o = stage(`<h2>This browser is not keeping data</h2>${explain("Storage is off or full, or this is a private window.", "Allow this page to store data, or leave the private window, then try again.", "If you carry on, your identity and chats are gone when this tab closes.")}${acts(["retry", "Try again"], ["go", "Carry on without saving"])}`);
   o.onclick = e => { const b = e.target.closest("[data-o]"); if (!b) return; if (b.dataset.o === "retry") location.reload(); else welcome(); };
 }
 
@@ -2012,7 +2014,6 @@ document.addEventListener("click", e => {   // before the base handlers: unsaved
   if (q("#scrim [data-close]") && !q("#gbar") && guardLeave(e, closeTop)) return;
   if ((b = q("[data-accept]"))) { stop(); previewRoom(b.dataset.accept, "joining"); }
   else if ((b = q("[data-decline]"))) { stop(); previewRoom(b.dataset.decline, "declining"); }
-  else if (q("[data-engabout]")) { stop(); settings("about"); }
 }, true);
 document.addEventListener("mousedown", e => { if (e.target.id === "scrim") guardLeave(e, closeTop); }, true);
 document.addEventListener("click", e => {
@@ -2065,7 +2066,7 @@ document.addEventListener("click", e => {
   const q = s => e.target.closest(s); let b;
   if (q("#toEnd")) drawTimeline(true);
   else if ((b = q("a[data-ask]"))) { e.preventDefault(); const url = b.getAttribute("href"); let host = url; try { host = new URL(url).host; } catch (x) {}
-    dialog(`<header><h3>Open this link?</h3></header><div class="c">${explain("The text shown is not the address it goes to.", `It says “${esc(b.textContent)}”.`, `It opens ${esc(host)} in a new tab.`)}<div class="addr">${esc(url)}</div></div>
+    dialog(`<header><h3>Open this link?</h3></header><div class="c">${explain(`The link says “${esc(b.textContent)}” but goes to ${esc(host)}.`, "", "It opens in a new tab.")}<div class="addr">${esc(url)}</div></div>
       <footer><button class="btn" data-close autofocus>Cancel</button><a class="btn primary" style="display:grid;place-items:center;text-decoration:none" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-close>Open</a></footer>`); }
 });
 document.addEventListener("click", e => {
