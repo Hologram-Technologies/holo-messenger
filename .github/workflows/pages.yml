@@ -201,6 +201,9 @@ jobs:
             const made = JSON.parse(readFileSync("site/messenger/frame/current.json", "utf8")).sha256;
             if (made !== lock.published) throw new Error(`frame/publish.mjs made frame ${made}; the page pins ${lock.published}`);
           '
+          # The minifier has done its work; its node_modules would otherwise shadow the
+          # Playwright the window-size step installs, whose browser it downloads.
+          rm -rf node_modules
           # The page says where this holo's provenance is: the signed statement
           # GitHub keeps for the build that made it.
           node -e '
