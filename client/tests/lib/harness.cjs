@@ -21,9 +21,22 @@ async function site() {
   return CACHE;
 }
 
+/** The Prism frame as pages.yml publishes it at /messenger/frame/: frame/publish.mjs run on the locked files client/prism-frame.lock lists, for the host it names, with the terser package-lock.json pins
+ *  (installed once by npm ci in <OS temp>/holo-messenger-frame, never in the repository). Kept by the frame's SHA-256 */
+async function frameSite() {
+  const lock = JSON.parse(fs.readFileSync(path.join(REPO, 'client', 'prism-frame.lock'), 'utf8')), base = path.join(os.tmpdir(), 'holo-messenger-frame'), out = path.join(base, lock.published);
+  if (fs.existsSync(path.join(out, 'current.json'))) return { dir: out, lock };
+  const tools = path.join(base, 'tools'), src = path.join(tools, 'src'); fs.mkdirSync(tools, { recursive: true });
+  if (!fs.existsSync(path.join(tools, 'node_modules', 'terser'))) { for (const f of ['package.json', 'package-lock.json']) fs.copyFileSync(path.join(REPO, f), path.join(tools, f)); execSync('npm ci --ignore-scripts --no-audit --no-fund', { cwd: tools, stdio: 'ignore' }); }
+  fs.rmSync(src, { recursive: true, force: true });
+  for (const f of [...lock.files.map(f => f.path), ...fs.readdirSync(path.join(REPO, 'frame', 'backdrops')).map(f => 'frame/backdrops/' + f)]) { fs.mkdirSync(path.dirname(path.join(src, f)), { recursive: true }); fs.copyFileSync(path.join(REPO, f), path.join(src, f)); }
+  execSync(`node "${path.join(src, 'frame', 'publish.mjs')}" "${out}" test`, { env: { ...process.env, PRISM_FRAME_HOST: lock.host }, stdio: 'ignore' });
+  return { dir: out, lock };
+}
+
 /** engine: 'pinned' (the page's pin, downloaded and checked), a folder, or null for the published files. realNtfy: the real ntfy.sh, not the local subset */
-exports.start = async ({ engine = 'pinned', realNtfy = false } = {}) => {
-  const cache = await site(), FE = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'fetch-engine.mjs')).href);
+exports.start = async ({ engine = 'pinned', realNtfy = false, frame = false } = {}) => {
+  const FR = frame ? await frameSite() : null, cache = await site(), FE = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'fetch-engine.mjs')).href);
   const engineDir = engine === 'pinned' ? await FE.fetchEngine((await FE.pinned()).version) : engine;
   const streams = new Map(), blocked = new Set(); let posts = 0;
   const srv = http.createServer(async (q, s) => {
@@ -34,8 +47,8 @@ exports.start = async ({ engine = 'pinned', realNtfy = false } = {}) => {
       return s.writeHead(200, { 'content-type': 'application/json' }).end('{}'); }
     if (nt && nt[2]) { s.who = who; s.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' }); s.write(`data: ${JSON.stringify({ event: 'open', topic: nt[1] })}\n\n`);
       for (const t of nt[1].split(',')) { const set = streams.get(t) || new Set(); set.add(s); streams.set(t, set); q.on('close', () => set.delete(s)); } return; }
-    const emo = path.join(REPO, 'client', 'emoji'), f = p === '/messenger/' || p === '/messenger/index.html' ? PAGE : p.startsWith('/messenger/emoji/') ? path.join(emo, p.slice(17)) : path.join(cache, p);   // the emoji graphics are served beside the page, as pages.yml publishes them
-    if (f !== PAGE && !path.resolve(f).startsWith(path.resolve(f.startsWith(emo) ? emo : cache))) { s.writeHead(403); return s.end(); }
+    const emo = path.join(REPO, 'client', 'emoji'), fr = FR ? FR.dir : emo, f = p === '/messenger/' || p === '/messenger/index.html' ? PAGE : p.startsWith('/messenger/emoji/') ? path.join(emo, p.slice(17)) : FR && p.startsWith('/messenger/frame/') ? path.join(fr, p.slice(17)) : path.join(cache, p);   // the emoji graphics and the Prism frame are served beside the page, as pages.yml publishes them
+    if (f !== PAGE && !path.resolve(f).startsWith(path.resolve(f.startsWith(emo) ? emo : f.startsWith(fr) ? fr : cache))) { s.writeHead(403); return s.end(); }
     fs.readFile(f, (e, b) => { if (e) { s.writeHead(404); return s.end('nf'); } s.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); s.end(b); }); });
   await new Promise(f => srv.listen(0, '127.0.0.1', f));
   const ORIGIN = `http://127.0.0.1:${srv.address().port}`, URL = ORIGIN + '/messenger/', browser = await playwright().chromium.launch(); let seq = 0;
@@ -45,6 +58,9 @@ exports.start = async ({ engine = 'pinned', realNtfy = false } = {}) => {
     if (P.engineDir) await ctx.route('https://uor-foundation.github.io/uor-comms/engine/**', route => { const n = route.request().url().split('/').pop(); let b; try { b = fs.readFileSync(path.join(P.engineDir, n)); } catch (e) { return route.fulfill({ status: 404, body: 'nf' }); }
       if (o.tamper === n) { b = Buffer.from(b); b[n === 'manifest.json' ? b.indexOf('"commit"') + 2 : 200] ^= 1; }   // one byte flipped: the loader must refuse it
       route.fulfill({ status: 200, body: b, headers: { 'access-control-allow-origin': '*', 'content-type': n.endsWith('.json') ? 'application/json' : 'application/octet-stream' } }); });
+    if (FR) await ctx.route(FR.lock.host + '**', route => { const f = path.join(FR.dir, route.request().url().slice(FR.lock.host.length).split('?')[0]); if (!path.resolve(f).startsWith(path.resolve(FR.dir)) || !fs.existsSync(f)) return route.fulfill({ status: 404, body: 'nf' });   // the frame's own host, as published
+      route.fulfill({ status: 200, body: fs.readFileSync(f), headers: { 'access-control-allow-origin': '*', 'content-type': MIME[path.extname(f)] || 'application/octet-stream' } }); });
+    if (FR && !realNtfy) await ctx.routeWebSocket(/^wss:\/\/ntfy\.sh\//, ws => ws.close());   // the frame's relay socket goes nowhere: a Prism id here talks to no other device
     if (!realNtfy) await ctx.addInitScript(([base, who]) => { const F = window.fetch, to = u => String(u).startsWith('https://ntfy.sh/') ? base + String(u).slice(16) + (String(u).includes('?') ? '&' : '?') + 'who=' + who : u;
       window.fetch = (u, x) => F(to(u), x); const ES = window.EventSource; window.EventSource = class extends ES { constructor(u, x) { super(to(u), x); } }; }, [ORIGIN + '/ntfy/', o.label || '']);
     await ctx.addInitScript(offer => { try { const s = JSON.parse(localStorage.getItem('hm-set') || '{}'); if (!('promptOff' in s)) { s.promptOff = true; s.passAsked = !offer; localStorage.setItem('hm-set', JSON.stringify(s)); } } catch (e) {} }, !!o.offer);   // no notification or pass-on offer unless a test asks for it
@@ -61,7 +77,7 @@ exports.start = async ({ engine = 'pinned', realNtfy = false } = {}) => {
       await page.waitForSelector('#onb [data-o="ok"]', { timeout: 20000 }); await page.click('#onb [data-o="ok"]'); await page.waitForFunction(() => EN.ready === 1 && !document.querySelector('#onb'), null, { timeout: 60000 }); };
     if (o.hash !== null) { await page.goto(URL + (o.hash || '')); if (!o.fresh) { await page.waitForSelector('#onb [data-o="create"]', { timeout: 20000 }); await P.onboard(); } }
     return P; };
-  return { open, URL, ORIGIN, engineDir, setPage: f => { PAGE = f || path.join(REPO, 'client', 'index.html'); }, posts: () => posts, block: (a, b) => { blocked.add(a + '|' + b); blocked.add(b + '|' + a); }, unblock: () => blocked.clear(),
+  return { open, URL, ORIGIN, engineDir, frame: FR, setPage: f => { PAGE = f || path.join(REPO, 'client', 'index.html'); }, posts: () => posts, block: (a, b) => { blocked.add(a + '|' + b); blocked.add(b + '|' + a); }, unblock: () => blocked.clear(),
     stop: async () => { await browser.close(); for (const set of streams.values()) for (const r of set) r.end(); srv.close(); } };
 };
 exports.sleep = sleep;

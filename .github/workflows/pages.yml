@@ -156,6 +156,8 @@ jobs:
           "$RUNNER_TEMP/draw/bin/pip" install --quiet --no-deps --only-binary :all: --require-hashes -r bootstrap/draw-requirements.txt
           "$RUNNER_TEMP/draw/bin/python" -I bootstrap/og.py
           "$RUNNER_TEMP/draw/bin/python" -I bootstrap/icons.py
+      - name: Install the frame's minifier, the exact version package-lock.json pins
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Assemble the page
         shell: bash
         env:
@@ -176,6 +178,29 @@ jobs:
           # by its BLAKE3. The page fetches them only when an emoji is shown.
           mkdir site/messenger/emoji
           cp -r client/emoji/v*/ site/messenger/emoji/
+          # The Prism frame the messenger runs (uor-comms docs/DESIGN.md, decision 24), published
+          # beside it from this repository's locked frame/ and identity/ as the template publishes
+          # its own, for this site's address. client/prism-frame.lock names the uor-comms commit
+          # those files came from, each one's SHA-256, and the frame's SHA-256 the page pins:
+          # a file that differs, or a frame the page does not pin, stops the publish.
+          node -e '
+            const { createHash } = require("node:crypto"), { readFileSync } = require("node:fs");
+            const lock = JSON.parse(readFileSync("client/prism-frame.lock", "utf8"));
+            for (const f of lock.files) {
+              const got = createHash("sha256").update(readFileSync(f.path)).digest("hex");
+              if (got !== f.sha256) throw new Error(`${f.path} is ${got}; client/prism-frame.lock says ${f.sha256}`);
+            }
+            const pin = /const PRFRAME = "([0-9a-f]{64})"/.exec(readFileSync("client/index.html", "utf8"))?.[1];
+            if (pin !== lock.published) throw new Error(`the page pins frame ${pin}; client/prism-frame.lock says ${lock.published}`);
+            process.stdout.write(lock.host);
+          ' >"$RUNNER_TEMP/frame-host"
+          PRISM_FRAME_HOST="$(cat "$RUNNER_TEMP/frame-host")" node frame/publish.mjs site/messenger/frame "$GITHUB_SHA"
+          node -e '
+            const { readFileSync } = require("node:fs");
+            const lock = JSON.parse(readFileSync("client/prism-frame.lock", "utf8"));
+            const made = JSON.parse(readFileSync("site/messenger/frame/current.json", "utf8")).sha256;
+            if (made !== lock.published) throw new Error(`frame/publish.mjs made frame ${made}; the page pins ${lock.published}`);
+          '
           # The page says where this holo's provenance is: the signed statement
           # GitHub keeps for the build that made it.
           node -e '

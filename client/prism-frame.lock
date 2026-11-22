@@ -1,0 +1,16 @@
+{
+  "spec": "holo-messenger/prism-frame/1",
+  "source": { "repository": "UOR-Foundation/uor-comms", "commit": "1b8818750be23e40cb9de103583dd18b1d7ba122", "path": "frame/" },
+  "host": "https://hologram-technologies.github.io/holo-messenger/messenger/frame/",
+  "published": "9dc2d87334821dc739e34545b4a845ffd25987b702987503d1282761a47e5813",
+  "terser": "5.51.2",
+  "files": [
+    { "path": "frame/frame.mjs", "sha256": "742ac476182099bcc4d93b142fdbd89ba2ce28085a24ab199d23a8f9698b2018" },
+    { "path": "frame/frame.css", "sha256": "ac8c9cfe2f1e7fe0c7c3725c840e0296fae76314521860d7840ce66876f65869" },
+    { "path": "frame/panels.mjs", "sha256": "d818b1d511508ff46ad57224779aae00323309dc6aba766a61ecbfbe8f6dfdef" },
+    { "path": "frame/panels.css", "sha256": "c6faa6a4ddf50444ca887a60e18530390ed52adf38a9d69fb257d3ed7254eb7d" },
+    { "path": "frame/publish.mjs", "sha256": "faaaca350d15e0a0fb90311f810f1cf322ec790d6e0739c90489caa5cd857dd9" },
+    { "path": "identity/prism-id.mjs", "sha256": "68482230e97b35a042295ec003687e745b34ba92275f0fc6a671bc1510f6d0d0" },
+    { "path": "site/brand/hologram-warm.css", "sha256": "86297939f26618556c560542f105cf1be1f0a718180aed7617d6e3018bf0339a" }
+  ]
+}

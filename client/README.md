@@ -28,6 +28,14 @@ Every emoji the page shows, in messages, reactions, the picker, the quick reacti
 
 `emoji/v17.0.3/` holds the 4,009 SVG files packed by `emoji/pack.mjs` into 61 shards and an index, each named by its BLAKE3; the page pins the index's BLAKE3. The page fetches the index and one shard only when an emoji in it is first shown, from its own site (`pages.yml` publishes the folder at `messenger/emoji/`), checks each shard and file against its BLAKE3, and shows the system's emoji for a graphic that is missing or fails its check. Copy, search, the message's bytes and screen readers keep the Unicode text: each picture carries its emoji as `alt` and `aria-label`. `docs/emoji.md` holds the requirements.
 
+## Prism ID
+
+Prepared behind one switch, `PRISM` in the page, false in every committed page (a test refuses it true), so the page runs as described above. It goes on with the pin of the uor-comms engine version that signs through Prism ID (uor-comms #46, decisions 24 to 26 in its docs/DESIGN.md).
+
+With it on, the page runs the Prism frame, `<prism-frame>`, mounted out of sight as Foundry mounts it: the frame makes the Prism id and links, lists, removes and recovers its devices, and You, Devices opens its own panel. Events are signed with `frame.sign`; the sender is the Prism id and the device the Prism device. The welcome makes the Prism ID; your name stays a step of the page, since the frame gives none. An invite link carries only the Prism id, `#p1.` and the 64 hex digits after `sha256:` in its κ, and opening it calls `transport.reach` with those 32 bytes; a group's link adds the room's address (`#pg1.<id>.<room>`). A uc1 or ug1 link says it is from an older version. A browser with an identity or chats from before Prism ID is told once that they cannot be kept, then they are cleared and it starts again. Until the engine is pinned, a stand-in signer of #46's shape, `prismSignerStub`, signs through the frame; two browsers do not connect on it.
+
+The frame is the repository's own `frame/` and `identity/`, which `frame.lock` binds to the template and which are byte for byte uor-comms `frame/` at the commit `prism-frame.lock` names. `pages.yml` publishes it with `frame/publish.mjs` at `messenger/frame/`, for this site's address, after checking every file against `prism-frame.lock`, and stops if the frame it makes is not the one the page pins. The page fetches it from there, checks its SHA-256 and runs only those bytes; the frame checks its panels and Prism id the same way. The page sets no Content-Security-Policy, so nothing was changed for the frame's relay (ntfy.sh, https and wss).
+
 ## Why this folder is exempt from the gate
 
 The gate refuses non-Prism code everywhere else in this repository. A browser page cannot be written in LexLean, so files under `client/` are not counted. The exemption is in `xtask/src/audit.rs` and covers this folder only.
