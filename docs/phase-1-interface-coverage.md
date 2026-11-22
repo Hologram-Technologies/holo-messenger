@@ -1,5 +1,9 @@
 # Phase 1 interface coverage
 
+2026-11-22: the page draws every emoji from the pinned Twemoji 17.0.3 graphics (HM-CAP-228, `docs/emoji.md`); HM-FEA-098 and HM-SUR-104 were judged again against the page and emoji.cjs, and neither verdict changed.
+
+2026-11-22, later: HM-SUR-317 (typing bubble) was decided by Ilya not to be drawn, so it left Phase 1 (drop in the inventory) and its row here; the counts were taken again from the rows: 227 items, one fewer not built.
+
 2026-11-21, last: pinned engine 48641293 (uor-comms cbf6184, #41 read receipts and #42 reachability); the receipt, tick, unread and Mark read rows were judged again against the page and receipts.cjs. Later the same day, by Ilya's ruling that read implies delivered, the tick shows two ticks once someone has read a message and the read colour once everyone has; the rows held back by the tick were judged again (two moved to built).
 
 2026-11-21, later still: pinned engine def97d51 (uor-comms 909cba3, #40, the member relay); no verdict changed, since no row waited on the relay alone.
@@ -10,7 +14,7 @@
 
 The page, `client/index.html`, has no sample people, rooms or messages. Every chat is a room on the uor-comms engine (pinned version 48641293…, commit cbf6184), between real browsers that reach each other through invite links. Nothing is encrypted yet, and the page never shows a message as delivered, read, encrypted or verified, or a person as online.
 
-Scope: the 228 Phase 1 items (226 judged on 2026-11-19, and two added on 2026-11-20 by the wa-ui pass, `docs/wa-ui-gap.md`) a person can see or use (features, journeys and surfaces; capabilities are left out), judged against `client/index.html` as it stood on 2026-11-21.
+Scope: the 227 Phase 1 items (226 judged on 2026-11-19, two added on 2026-11-20 by the wa-ui pass, `docs/wa-ui-gap.md`, and HM-SUR-317 removed on 2026-11-22) a person can see or use (features, journeys and surfaces; capabilities are left out), judged against `client/index.html` as it stood on 2026-11-21.
 
 How it was judged: on 2026-11-21 every row was read again against the page's code, against the acceptance check its inventory row names, and given the lower verdict when torn. This pass read code only; it drove nothing in a browser. Items marked adapt in the inventory were judged on their adapted intent. Where an item needs something the engine does not have yet, the row names it. The engine's limits that recur below: a person not invited cannot obtain a room (uor-comms item 8), so groups are invite only; people on different networks meet only through a member's device that passes messages on, one step; there is no encryption, no delivery report (receipts say who has read), no profiles and no Prism ID.
 
@@ -28,13 +32,13 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | encryption and verification | 15 | 1 | 0 | 14 |
 | moderation | 2 | 1 | 1 | 0 |
 | timeline and events | 35 | 28 | 5 | 2 |
-| composer | 25 | 17 | 6 | 2 |
+| composer | 24 | 17 | 6 | 1 |
 | media and attachments | 16 | 1 | 1 | 14 |
 | search | 12 | 9 | 0 | 3 |
 | notifications | 11 | 10 | 1 | 0 |
 | settings | 18 | 14 | 3 | 1 |
 | navigation and layout | 41 | 39 | 1 | 1 |
-| Total | 228 | 154 | 32 | 42 |
+| Total | 227 | 154 | 32 | 41 |
 
 | HM ID | domain | name | verdict | where in the page | absent |
 |---|---|---|---|---|---|
@@ -146,7 +150,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-FEA-095 | composer | Message editing | partly | doAct "edit" runs startEdit(); #send then saveEdit() sends engEdit(); "edited" shows from messages() | the edited mark opens no history: removed with sample mode (messages() gives the last edit only) |
 | HM-FEA-096 | composer | Typing notifications | built | adapted, as WhatsApp: transport.typingIn() names typists under the chat name (drawSub, headerLine) and in the chat's list row; myTyping() sends transport.typing | - |
 | HM-FEA-097 | composer | Mentions and pills | built | engMentions() sends mentions by identity; rich() pills (mentionPill); mentionsMe() reads e.ment from messages() | - |
-| HM-FEA-098 | composer | Emoji picker | partly | picker(): search, Recent (hm-emoji), four ECAT groups, skin tone for hands (toneApplied) | emoji are drawn by the system font, not the pinned graphics (HM-CAP-228); picking for text closes the picker |
+| HM-FEA-098 | composer | Emoji picker | partly | picker(): search, Recent (hm-emoji), four ECAT groups, skin tone for hands (toneApplied); each emoji drawn from the pinned Twemoji graphics (HM-CAP-228, emoji.cjs) | picking for text closes the picker |
 | HM-FEA-099 | composer | Formatting | built | #fbar over a selection calls fmt(); rich() renders bold, italic, strike, code, quote, list, link | - |
 | HM-FEA-105 | composer | Setting: modifier+Enter to send | built | "Send with Ctrl Enter" switch (modSend); enterWith() in keydown | - |
 | HM-FEA-110 | composer | Setting: typing notifications | built | Privacy: "Send typing notices" (tySend) stops myTyping(); "Show typing notices" (tyShow) hides the line | - |
@@ -158,7 +162,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-SUR-099 | composer | Plain composer editor | built | #pre preview of pills and formatting (grow), suggest(), #fbar | - |
 | HM-SUR-101 | composer | Edit composer | built | #ta holds the text, #ctx says "Editing" (drawCtx), #send shows Save (grow), data-cancel | - |
 | HM-SUR-102 | composer | Autocomplete popup | built | suggest() People, Everyone, Rooms, Commands, Emoji; drawPop() group headers; arrows | - |
-| HM-SUR-104 | composer | Emoji picker | partly | picker(): search, categories, recents, skin tone, #ep preview line; 8 columns of 36 px cells (.emo) | 296 px wide with 24 px emoji drawn by the system font, where the check asks 340 px, 22 px and the pinned graphics (HM-CAP-228) |
+| HM-SUR-104 | composer | Emoji picker | partly | picker(): search, categories, recents, skin tone, #ep preview line; 8 columns of 36 px cells (.emo) | 296 px wide where the check asks 340 px; the emoji are 22 px pinned graphics (HM-CAP-228), as it asks |
 | HM-SUR-106 | composer | Shortcut: send and new line | built | keydown Enter uses enterWith(); Shift+Enter adds a line | - |
 | HM-SUR-107 | composer | Shortcut: formatting | partly | keydown in #ta: Ctrl+B, I, E, and Ctrl+Shift+> for a quote, via fmt() | no link shortcut: Ctrl+Shift+L hides the chat list (listPanelKey); a link comes from the format bar |
 | HM-SUR-108 | composer | Shortcut: undo and redo | built | ins() uses execCommand insertText, so formatting and completions undo | - |
@@ -167,7 +171,6 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-SUR-111 | composer | Shortcut: edit previous or next message | built | Up in an empty #ta edits the last of ownMsgs(); Up and Down step while editing | - |
 | HM-SUR-114 | composer | Shortcut: autocomplete | built | keydown: Enter and Tab complete(), arrows move, Escape closes #pop | - |
 | HM-SUR-116 | composer | Attachment menu | not built | - | removed with sample mode: pictures, files and the camera wait on uor-comms encryption; message content version 1 holds text only |
-| HM-SUR-317 | composer | Typing bubble | not built | - | page work with no engine need: typing shows under the chat name, not as a bubble in the timeline |
 | HM-FEA-138 | media and attachments | File and media sharing | not built | - | removed with sample mode: attachments wait on uor-comms encryption; message content version 1 holds text only |
 | HM-FEA-139 | media and attachments | Image viewer | not built | - | removed with sample mode: no pictures in messages yet (uor-comms encryption) |
 | HM-FEA-145 | media and attachments | Attach photo or video from library | not built | - | removed with sample mode: attachments wait on uor-comms encryption |

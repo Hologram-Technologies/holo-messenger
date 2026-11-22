@@ -171,6 +171,11 @@ jobs:
           # holo and runtime the page verifies. Its README stays in the repository.
           mkdir site/messenger
           cp client/index.html site/messenger/index.html
+          # Its emoji graphics are served beside it from this site, never from another
+          # server (docs/emoji.md, E-01): one folder per Twemoji release, each file named
+          # by its BLAKE3. The page fetches them only when an emoji is shown.
+          mkdir site/messenger/emoji
+          cp -r client/emoji/v*/ site/messenger/emoji/
           # The page says where this holo's provenance is: the signed statement
           # GitHub keeps for the build that made it.
           node -e '

@@ -34,8 +34,8 @@ exports.start = async ({ engine = 'pinned', realNtfy = false } = {}) => {
       return s.writeHead(200, { 'content-type': 'application/json' }).end('{}'); }
     if (nt && nt[2]) { s.who = who; s.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' }); s.write(`data: ${JSON.stringify({ event: 'open', topic: nt[1] })}\n\n`);
       for (const t of nt[1].split(',')) { const set = streams.get(t) || new Set(); set.add(s); streams.set(t, set); q.on('close', () => set.delete(s)); } return; }
-    const f = p === '/messenger/' || p === '/messenger/index.html' ? PAGE : path.join(cache, p);
-    if (f !== PAGE && !path.resolve(f).startsWith(path.resolve(cache))) { s.writeHead(403); return s.end(); }
+    const emo = path.join(REPO, 'client', 'emoji'), f = p === '/messenger/' || p === '/messenger/index.html' ? PAGE : p.startsWith('/messenger/emoji/') ? path.join(emo, p.slice(17)) : path.join(cache, p);   // the emoji graphics are served beside the page, as pages.yml publishes them
+    if (f !== PAGE && !path.resolve(f).startsWith(path.resolve(f.startsWith(emo) ? emo : cache))) { s.writeHead(403); return s.end(); }
     fs.readFile(f, (e, b) => { if (e) { s.writeHead(404); return s.end('nf'); } s.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); s.end(b); }); });
   await new Promise(f => srv.listen(0, '127.0.0.1', f));
   const ORIGIN = `http://127.0.0.1:${srv.address().port}`, URL = ORIGIN + '/messenger/', browser = await playwright().chromium.launch(); let seq = 0;

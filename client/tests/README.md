@@ -32,7 +32,7 @@ Each suite can also be run alone with `node <file>`. It prints `PASS` or `FAIL` 
 | File | What it checks |
 |---|---|
 | `fetch-engine.mjs` | Downloads a pinned engine version and checks every file's BLAKE3 against the manifest, and the version against the file list, as the page does. |
-| `lib/harness.cjs` | The local server for the page, the rules holo and its loader. A local ntfy subset that can carry nothing between two labelled browsers, standing in for no direct path. Browser contexts whose engine comes from a checked local copy or from the published site, with first-run onboarding as a person does it. |
+| `lib/harness.cjs` | The local server for the page, the rules holo and its loader. The emoji graphics from `client/emoji/` at `/messenger/emoji/`, as `pages.yml` publishes them. A local ntfy subset that can carry nothing between two labelled browsers, standing in for no direct path. Browser contexts whose engine comes from a checked local copy or from the published site, with first-run onboarding as a person does it. |
 | `lib/check.cjs` | Counting checks, waiting on the page, linking two people, making a group. |
 | `lib/engines.mjs` | Real engines and kernels in Node for the unit checks. |
 | `compare-model.mjs` | Every built-in rule copy in the page against its definition parsed from `app/src/Messenger/*.lex.tex`, over every input in range, plus the key codes. `--plant` changes one copy and passes only if the difference is caught. |
@@ -47,6 +47,7 @@ Each suite can also be run alone with `node <file>`. It prints `PASS` or `FAIL` 
 | `paging.cjs` | A chat read in windows: 320 messages, paging back without jumps, a late message, search. |
 | `content.cjs` | Message text fetched when its event arrives, and a gap healed once a holder is back. |
 | `groups.cjs` | Introductions, invitations, content limits, sending while someone is away, removal and ban. |
+| `emoji.cjs` | The Twemoji graphics in message text, emoji-only messages at 32 px, the reaction pill, the quick reactions, the picker, previews and names, each at its size; the message box plain text; nothing fetched before an emoji is shown and nothing from another site; a tampered shard and a missing graphic shown as the system's emoji; copy, search, the bytes and the accessibility tree keep the text. |
 | `receipts.cjs` | Read receipts and reachability between three browsers, and a store from engine def97d51 upgraded. |
 | `real-ntfy.cjs` | Two browsers over the real ntfy.sh with the published engine. It runs only with `--real-ntfy`. |
 | `run.cjs` | Runs the suites in turn. |

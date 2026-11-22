@@ -68,7 +68,7 @@ Client-only work first, so what can be finished is finished; then the items that
 | 7 | Unsupported messages | A placeholder with the time for a message of an unknown kind, hidden for a state change of an unknown kind (`Timeline.unsupportedShown`) | N-2 (HM-CAP-082, HM-SUR-067): pass an unreadable content on, not refuse it | 1 |
 | 8 | Media viewer | Arrows and "n / m" only with several items, wrapping (`Render.viewerNext`, `Render.viewerPreviousWraps`, `Render.viewerArrowsShown`) | N-1 for real media (HM-CAP-121, HM-CAP-122) | 1 |
 | 9 | Pictures, videos, files | Time on the picture without a caption (`Timeline.timeOnMedia`); 336 by 330 px; albums of up to four cells with "+n" (`Timeline.albumCells`, `Timeline.albumMoreShown`, HM-SUR-158 in Phase 2) | N-1 (HM-CAP-121, HM-CAP-122, HM-CAP-130, HM-CAP-131, HM-FEA-138) | 1 (albums 2) |
-| 10 | Typing | The dots bubble at the foot of the chat (HM-SUR-317, `Timeline.typingBubble`) beside the line under the name (HM-SUR-097, `Layout.headerLine`) and the list row | N-3 (HM-CAP-087, HM-FEA-096, HM-FEA-110) | 1 |
+| 10 | Typing | The line under the name (HM-SUR-097, `Layout.headerLine`) and the list row; no dots bubble (HM-SUR-317 dropped, decision 8 in section 4) | N-3 (HM-CAP-087, HM-FEA-096, HM-FEA-110) | 1 |
 | 11 | Ticks past one | Two ticks and the accent once the engine reports delivery and read (`Timeline.tickShown`, unchanged) | N-4 (HM-CAP-064, HM-FEA-057, HM-FEA-072, HM-FEA-073) | 1 |
 | 12 | Online | The online line and dot (`Layout.onlineShown`) | N-5 (HM-CAP-018, HM-FEA-004) | 2 |
 | 13 | Forwarding label | "Forwarded" above a forwarded copy | N-7 (HM-CAP-075, HM-FEA-061) | 2 |
@@ -97,23 +97,18 @@ These are what the client needs. uor-comms decides whether and how; its answer o
 
 ## 4. Decisions for Ilya
 
-Followed as recommended while building Phase 1 in `client/index.html` (2026-11-20), each reversible, pending Ilya:
+Decided by Ilya on 2026-11-22. Each follows this specification's recommendation; the page follows every one.
 
-- One reaction per person per message (`Menu.reactionAfterPick`), in sample mode; engine mode keeps what the engine counts until N-6. Reversible, pending Ilya.
-- No typing bubble (decision 8): the line under the chat name stays alone. Reversible, pending Ilya.
-- The list column keeps its widths (decision 9): 240, 320 and 384 px. Reversible, pending Ilya.
-- The tail stays on the first bubble of a run (decision 6, `Timeline.tailShown`). Reversible, pending Ilya.
-- Not followed: no viewer wrap (decision 7). `Render.viewerNext` and `Render.viewerPreviousWraps` take no setting that turns wrapping off, so the page follows the rules and wraps at both ends; stopping at the ends needs a change to those rules first. Pending Ilya.
-- Not touched: the 32 px emoji-only size (decision 2), which belongs to the emoji item, left as it was.
+1. Emoji set: jdecked/twemoji v17.0.3 (Emoji 17.0; graphics CC-BY 4.0, code MIT), served from this site and checked by BLAKE3 (`docs/emoji.md`). Decided by Ilya on 2026-11-22.
+2. A message of one to three emoji and nothing else is drawn at 32 px (`Budget.emojiOnlySize`, `Render.emojiOnlyLarge`). Decided by Ilya on 2026-11-22.
+3. No emoji graphics inside the message box: it stays a plain text field on the system's emoji, so no rich editor (HM-CAP-090). Decided by Ilya on 2026-11-22.
+4. Stickers stay dropped (HM-CAP-127, HM-FEA-137, HM-SUR-143, HM-SUR-149). Decided by Ilya on 2026-11-22.
+5. Contact cards (Phase 2) carry the person's own invite link, which fits the ruling that device keys travel in invite links until Prism ID. Decided by Ilya on 2026-11-22.
+6. The bubble tail sits on the first message of a run (`Timeline.tailShown`), from the phone screenshot. Decided by Ilya on 2026-11-22.
+7. The media viewer wraps at both ends, as `Render.viewerNext` and `Render.viewerPreviousWraps` state. Decided by Ilya on 2026-11-22.
+8. No typing bubble (HM-SUR-317 is not drawn): the line under the chat name alone says who is typing, as the 2026-11-19 call placed it. Decided by Ilya on 2026-11-22.
+9. The list column keeps its widths: the resize steps 240, 320 and 384 px are unchanged. Decided by Ilya on 2026-11-22.
+10. One reaction per person per message (`Menu.reactionAfterPick`): another pick replaces it, the same pick takes it back. Decided by Ilya on 2026-11-22.
 
-The standing rulings were kept: calls Phase 3, status and updates dropped, verifying another person and room-key recovery Phase 2, direct chats of exactly two, X-Wing, device keys in invite links until Prism ID. Feature complete in WhatsApp's sense needs no change to any of them except, possibly, the last (5).
+The standing rulings were kept: calls Phase 3, status and updates dropped, verifying another person and room-key recovery Phase 2, direct chats of exactly two, X-Wing, device keys in invite links until Prism ID.
 
-1. Which emoji set to pin: jdecked/twemoji v17.0.3 (recommended, Emoji 17.0) or twitter/twemoji v14.0.2 (the original, Emoji 14.0). `docs/emoji.md`.
-2. The emoji-only size, 32 px, is this specification's value, not a measurement.
-3. Whether the composer field should draw emoji graphics, which needs a rich editor; left on the system's emoji.
-4. Stickers stay dropped (HM-CAP-127, HM-FEA-137, HM-SUR-143, HM-SUR-149). A daily WhatsApp user sends them; showing received ones at 160 px with no bubble (wa-ui `sticker-bubble.tsx`) would be the smallest step, and it waits on N-1.
-5. Contact cards carry a way to reach a person. Under the ruling that device keys travel in invite links until Prism ID, a card can either hold the person's own invite link, wait for Prism ID, or pass a key as a group introduction does; this specification does not choose.
-6. The tail stays on the first bubble of a run, from the phone screenshot; wa-ui puts it on the last. Confirm.
-7. The viewer wraps at both ends, as wa-ui does; WhatsApp's own behaviour is not verified.
-8. The typing bubble (HM-SUR-317) is shown in addition to the line under the chat name, which the 2026-11-19 call placed there; confirm both.
-9. The wide list column: wa-ui's CSS says 440 px (at least 340), its `DESIGN.md` 360 px; the page's resize steps (240, 320, 384 px) are unchanged here.

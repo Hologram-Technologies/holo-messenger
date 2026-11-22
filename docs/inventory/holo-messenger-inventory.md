@@ -15,14 +15,14 @@ Engine standing follows `matrix-to-uor-comms-map.md` as read on 2026-11-18, a sn
 ## Summary
 
 1121 source rows became 885 items: 232 merged groups absorbed 468 rows; the other 653 items each come from one source row. The wa-ui pass of 2026-11-20 (`docs/wa-ui-gap.md`) added 5 items with no Element source, so the inventory holds 890.
-Totals: keep 327, adapt 297, drop 266.
+Totals: keep 327, adapt 296, drop 267.
 
 | Kind | items | keep | adapt | drop |
 |---|---|---|---|---|
 | Capability | 228 | 81 | 82 | 65 |
 | Feature | 268 | 104 | 59 | 105 |
 | Journey | 75 | 18 | 43 | 14 |
-| Surface | 319 | 124 | 113 | 82 |
+| Surface | 319 | 124 | 112 | 83 |
 
 | Domain | items | keep | adapt | drop |
 |---|---|---|---|---|
@@ -30,7 +30,7 @@ Totals: keep 327, adapt 297, drop 266.
 | onboarding and recovery | 54 | 3 | 26 | 25 |
 | rooms and membership | 95 | 31 | 28 | 36 |
 | timeline and events | 107 | 70 | 12 | 25 |
-| composer | 62 | 37 | 9 | 16 |
+| composer | 62 | 37 | 8 | 17 |
 | encryption and verification | 70 | 20 | 33 | 17 |
 | media and attachments | 64 | 23 | 28 | 13 |
 | spaces | 35 | 21 | 12 | 2 |
@@ -44,7 +44,7 @@ Totals: keep 327, adapt 297, drop 266.
 
 | Phase | keep | adapt | total |
 |---|---|---|---|
-| 1 | 168 | 144 | 312 |
+| 1 | 168 | 143 | 311 |
 | 2 | 139 | 128 | 267 |
 | 3 | 20 | 25 | 45 |
 
@@ -52,7 +52,7 @@ Totals: keep 327, adapt 297, drop 266.
 |---|---|---|---|
 | proved rule | 78 | 68 | 33 |
 | different shape | 55 | 47 | 19 |
-| missing | 240 | 193 | 86 |
+| missing | 240 | 192 | 85 |
 | undecided | 141 | 98 | 34 |
 | not needed | 376 | 218 | 140 |
 
@@ -60,7 +60,7 @@ Prism ID remap: 69 source rows moved from "missing" to "different shape".
 
 ## Open for Ilya
 
-The wa-ui pass (2026-11-20, `docs/wa-ui-gap.md`) changed no phase and no parity call of an existing row. It added five rows: HM-CAP-228 (emoji drawn as pinned graphics, adapt, Phase 1), HM-SUR-317 (typing bubble, adapt, Phase 1), HM-SUR-318 (reaction button beside a message, keep, Phase 1), HM-FEA-268 (share a contact, adapt, Phase 2) and HM-SUR-319 (contact card body, adapt, Phase 2). Phase 1 grows from 309 to 312 kept or adapted items and Phase 2 from 265 to 267. It rewrote the acceptance checks of HM-CAP-063, HM-CAP-070, HM-SUR-067, HM-SUR-073, HM-FEA-098, HM-SUR-104, HM-SUR-098, HM-SUR-285, HM-SUR-290, HM-FEA-004, HM-SUR-154, HM-SUR-157, HM-SUR-158, HM-SUR-142, HM-SUR-144 and HM-FEA-061, and the reason of HM-SUR-144, to the wa-ui behaviour; each names the rule that decides it. Three calls are left for Ilya and are not made here: stickers stay dropped (HM-CAP-127, HM-FEA-137, HM-SUR-143, HM-SUR-149), though a daily WhatsApp user sends them; the emoji set to pin (jdecked/twemoji v17.0.3 or twitter/twemoji v14.0.2, `docs/emoji.md`); and the 32 px emoji-only size, which is this pass's own value, not a measurement.
+The wa-ui pass (2026-11-20, `docs/wa-ui-gap.md`) changed no phase and no parity call of an existing row. It added five rows: HM-CAP-228 (emoji drawn as pinned graphics, adapt, Phase 1), HM-SUR-317 (typing bubble, adapt, Phase 1), HM-SUR-318 (reaction button beside a message, keep, Phase 1), HM-FEA-268 (share a contact, adapt, Phase 2) and HM-SUR-319 (contact card body, adapt, Phase 2). Phase 1 grows from 309 to 312 kept or adapted items and Phase 2 from 265 to 267. It rewrote the acceptance checks of HM-CAP-063, HM-CAP-070, HM-SUR-067, HM-SUR-073, HM-FEA-098, HM-SUR-104, HM-SUR-098, HM-SUR-285, HM-SUR-290, HM-FEA-004, HM-SUR-154, HM-SUR-157, HM-SUR-158, HM-SUR-142, HM-SUR-144 and HM-FEA-061, and the reason of HM-SUR-144, to the wa-ui behaviour; each names the rule that decides it. Decided by Ilya on 2026-11-22, each as recommended (`docs/wa-ui-gap.md`, section 4): the emoji set is jdecked/twemoji v17.0.3 (HM-CAP-228, `docs/emoji.md`); a message of one to three emoji is drawn at 32 px; the message box keeps plain text and the system's emoji; stickers stay dropped (HM-CAP-127, HM-FEA-137, HM-SUR-143, HM-SUR-149); contact cards (HM-FEA-268, HM-SUR-319, Phase 2) carry the person's own invite link; the bubble tail sits on the first message of a run; the media viewer wraps as `Render.viewerPreviousWraps` states; there is no typing bubble (HM-SUR-317 is not drawn; the line under the chat name says who types); the list column keeps its widths; and each person gives one reaction per message. The rows follow: HM-SUR-317 is now drop with no phase, so Phase 1 holds 311 kept or adapted items and the totals are keep 327, adapt 296, drop 267; HM-FEA-268 and HM-SUR-319 describe the card as carrying the person's invite link, with acceptance checks to match.
 
 Verifying another person was split on 2026-11-19 (Ilya, taking the recommended path). Phase 1 verifies your own devices only, which Prism ID supplies through its device link; verifying another person, the verified badge on contacts and messages, and the per-user verification card are Phase 2, since uor-comms has not designed confirming that a contact's Prism ID is theirs. Rows changed: HM-CAP-109 and HM-SUR-119 to Phase 2; HM-FEA-122, HM-SUR-129, HM-SUR-130 and HM-SUR-132 scoped to own devices; HM-SUR-005, HM-FEA-047 and HM-SUR-138 no longer wait on verifying another person.
 
@@ -573,7 +573,7 @@ Same phase, one side keep and the other adapt: adapt wins and its reason is carr
 | HM-SUR-114 | Surface | Shortcut: autocomplete | Enter completes, Tab forces completion, Up and Down move, Escape cancels | W-SUR-219 | web: accessibility/KeyboardShortcuts.ts; KeyBindingsDefaults.ts | none | not needed | keep | - | 1 | Enter, Tab, arrows and Escape drive suggestions |
 | HM-SUR-115 | Surface | Formatting toolbar | Row of format toggles replacing the action row when rich text is on. | X-SUR-064 | x: ios:Screens/RoomScreen/ComposerToolbar/View/FormattingToolbar.swift; and:libraries/textcomposer | none | not needed | keep | - | 2 | The toolbar toggles each format on the selection |
 | HM-SUR-116 | Surface | Attachment menu | Sheet: photo/video library, camera (photo, video), file, location, poll, text formatting. | X-SUR-066 | x: ios:Screens/RoomScreen/ComposerToolbar/View/RoomAttachmentPicker.swift; and:features/messages/impl …/messagecomposer (AttachmentsBottomSheet) | none | not needed | adapt | entries appear with their phase | 1 | The attach menu lists media, camera and file in Phase 1 |
-| HM-SUR-317 | Surface | Typing bubble | Three bouncing dots in a received bubble at the foot of the chat while someone types, with the typist's name above it in a group when only one person types | wa-ui (froggy1014/wa-ui 77518bab) | - | Typing (relay) | missing | adapt | Shown beside the line under the chat name (HM-SUR-097), never in place of it | 1 | While one person types in a group, the bubble names them; in a direct chat it never names anyone; with typing notices off it never shows (Timeline.typingBubble) |
+| HM-SUR-317 | Surface | Typing bubble | Three bouncing dots in a received bubble at the foot of the chat while someone types, with the typist's name above it in a group when only one person types | wa-ui (froggy1014/wa-ui 77518bab) | - | Typing (relay) | missing | drop | Decided by Ilya 2026-11-22: typing shows under the chat name only | - | - |
 
 ### encryption and verification
 
@@ -716,8 +716,8 @@ Same phase, one side keep and the other adapt: adapt wins and its reason is carr
 | HM-SUR-160 | Surface | Media details sheet | Sender, date, file name, type, size; actions view in timeline, share, save, forward, delete (with confirm sheet). | X-SUR-084 | x: ios:Screens/FilePreviewScreen/View (TimelineMediaPreviewDetailsView); and:libraries/mediaviewer/impl …/details | Media repository | missing | keep | - | 2 | The details sheet shows sender, date, size, save, share and delete |
 | HM-SUR-161 | Surface | Avatar preview | Full-screen view of a room or user avatar. | X-SUR-086 | x: ios:Screens/RoomDetailsScreen (displayAvatar); and:features/roomdetails/impl (AvatarPreview) | Media repository | missing | keep | - | 1 | Tapping an avatar shows it full size |
 | HM-SUR-162 | Surface | Share-in room picker | Room list presented over the app when content arrives from another app. | X-SUR-147 | x: ios:FlowCoordinators/ChatsTabFlowCoordinatorStateMachine.swift (shareExtensionRoomList); and:features/share/impl | none | not needed | adapt | Web Share Target | 2 | The room picker opens when content is shared in |
-| HM-FEA-268 | Feature | Share a contact | Send a person you know into a chat as a card the receiver can message or add | wa-ui (froggy1014/wa-ui 77518bab) | - | Content kind: contact card (an identity and device key, admitted as an introduction) | missing | adapt | A card names a Prism ID, not a phone number | 2 | A shared card reaches the other side, and Message there starts a direct chat with that person |
-| HM-SUR-319 | Surface | Contact card body | A 280 px bubble with the person's picture, name and the start of their identity, and Message and Add buttons split by a line | wa-ui (froggy1014/wa-ui 77518bab) | - | Content kind: contact card (an identity and device key, admitted as an introduction) | missing | adapt | No phone number or company lines | 2 | The card shows picture, name and identity; Message and Add each work; a card naming someone whose key cannot be learned says why |
+| HM-FEA-268 | Feature | Share a contact | Send a person you know into a chat as a card that carries their own invite link, which the receiver can open to message or add them | wa-ui (froggy1014/wa-ui 77518bab) | - | Content kind: contact card (the person's invite link) | missing | adapt | Decided by Ilya 2026-11-22: the card carries the person's invite link, as device keys travel in invite links until Prism ID; it names a Prism ID, not a phone number | 2 | A shared card reaches the other side carrying the person's invite link; Message there opens that link and starts a direct chat with that person |
+| HM-SUR-319 | Surface | Contact card body | A 280 px bubble with the person's picture, name and the start of their identity, and Message and Add buttons split by a line; the card holds the person's invite link | wa-ui (froggy1014/wa-ui 77518bab) | - | Content kind: contact card (the person's invite link) | missing | adapt | No phone number or company lines; decided by Ilya 2026-11-22: the card carries the person's invite link | 2 | The card shows picture, name and identity; Message and Add each open the person's invite link and work; a card whose invite link cannot be opened says why |
 
 ### spaces
 

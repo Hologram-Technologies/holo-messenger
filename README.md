@@ -75,7 +75,7 @@ The tests live in `client/tests` (see its README); on 2026-11-21 with pin `48641
 |---|---|
 | `app/src/Messenger/` | Sixteen rule modules and their sixteen `Proofs` modules: Phase 1 client rules that need no engine |
 | `app/src/MessengerRules.lex.tex` | The application: one request in, one answer out, with 63 acceptance vectors |
-| `client/` | The interface: one static page with no dependencies. See `client/README.md` |
+| `client/` | The interface: one static page with no dependencies, and under `client/emoji/` the Twemoji graphics it draws. See `client/README.md` |
 | `features/suites/rules.feature` | The pinned statements for `MR-01` to `MR-08` |
 | `docs/phase-1-client-coverage.md` | Which inventory items each definition covers (163 of 173), and why the other ten have no rule |
 | `docs/inventory/holo-messenger-inventory.md` | 890 items: 885 from Element Web, Element X and Element Call and 5 from the wa-ui pass, each with keep, adapt or drop, a phase and an acceptance check |
@@ -172,6 +172,10 @@ A gate is evidence only after a planted defect shows it can fail (`AGENTS.md`). 
 
 Not planted: a defect against `prismpm verify` (a false theorem, a wrong acceptance vector), which runs only in the SDK image on GitHub. `VERIFICATION.md` is bound by `template.lock`, so this record is kept here.
 
+
+## Emoji graphics
+
+The emoji in the interface are Twemoji 17.0.3 (jdecked/twemoji), copyright 2022 to present Jason Sofonia and Justine De Caires, and 2014 to 2021 Twitter, licensed under CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/). They are served unchanged from `client/emoji/v17.0.3/`, packed into shards named by their BLAKE3 (`docs/emoji.md`). No Twemoji code is used.
 
 ## Open decisions
 

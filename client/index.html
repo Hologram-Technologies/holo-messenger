@@ -144,7 +144,8 @@ button.rw:hover,.inv:hover{background:var(--hover)} .ri.on,.ri.sel{background:va
 .nm{display:block;font-weight:600;font-size:.8125rem;margin-bottom:2px;text-align:left} .nm:hover{text-decoration:underline}
 .fw{font-size:var(--meta);color:var(--ink3);font-style:italic;margin-bottom:2px}
 .body{font-size:var(--message);line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap;display:flow-root}
-.body.big{font-size:2.5rem;line-height:1.2} .body.nt{color:var(--ink2);font-size:.875rem}
+.body.big{font-size:2rem;line-height:1.2}   /* Budget.emojiOnlySize 32 */ img.em{width:1em;height:1em;margin:0 .05em;vertical-align:-.125em}   /* an emoji at the size of the text it sits in (docs/emoji.md) */
+ .body.nt{color:var(--ink2);font-size:.875rem}
 .body code{font:.9em var(--mono);background:color-mix(in srgb,var(--ink) 10%,transparent);padding:1px 4px;border-radius:4px}
 .body a{color:var(--accent);text-underline-offset:2px}
 .pill{background:var(--sel);color:var(--accent);border-radius:4px;padding:0 4px;font-weight:600} .own .pill{background:color-mix(in srgb,var(--accent) 24%,transparent)}
@@ -186,7 +187,8 @@ button.rw:hover,.inv:hover{background:var(--hover)} .ri.on,.ri.sel{background:va
 .pop .o.on,.pop .o:hover{background:var(--sel)}
 #fbar{display:flex;width:auto;max-width:calc(100% - 16px);left:auto;right:8px} #app #fbar .icon{width:40px;height:40px}
 .emo{display:grid;grid-template-columns:repeat(8,1fr);gap:2px}
-.emo button{height:36px;border-radius:8px;font-size:1.5rem} .emo button:hover{background:var(--hover)}
+.emo button{height:36px;border-radius:8px;font-size:1.375rem}   /* Budget.pickerEmojiSize 22 */
+ .emo button:hover{background:var(--hover)}
 .sheet .emo{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))} .sheet .emo button{height:44px}
 #picker{position:fixed;z-index:95;width:296px;max-height:min(376px,calc(100% - 16px));overflow:auto;background:var(--raise);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:8px}
 .pk input{margin-bottom:4px} .pk .sect{padding:4px 0 2px} #ep{position:sticky;bottom:-8px;background:var(--raise)}
@@ -286,6 +288,7 @@ button.mem:hover{background:var(--hover)}
 .bq,.li{display:block} .bq{border-left:2px solid var(--ink3);padding-left:8px;color:var(--ink2)} .li{padding-left:12px}
 .spoil{background:var(--ink3);color:transparent;border-radius:4px} .spoil.on{background:none;color:inherit}
 .full{width:100%;height:100%;max-height:none;border-radius:0} #scrim:has(.full){padding:0} .full .c{flex:1;align-items:center;justify-content:center}
+#menu .emo button{font-size:1.5rem}   /* Budget.quickReactionSize 24 */
 #menu .emo button,#menu .tabs button{justify-content:center;padding:0;width:auto;min-height:40px} #menu .tabs button{padding:0 12px} #menu .tabs{padding:0 8px} #menu .o .grow{flex:1} #menu .sect{padding-top:4px}
 progress{width:88px;accent-color:var(--accent)}
 
@@ -540,11 +543,13 @@ let previewTicks = (lastIsOwn, unread) => lastIsOwn === 0 ? 0 : unread >= 1 ? 0 
 let viewerNext = (index, count) => index + 1 < count ? index + 1 : 0;                                                                       // Render.viewerNext
 let viewerPreviousWraps = index => index === 0 ? 1 : 0;                                                                                     // Render.viewerPreviousWraps
 let viewerArrowsShown = count => count >= 2 ? 1 : 0;                                                                                        // Render.viewerArrowsShown
+let emojiOnlyLarge = (emojiCount, otherCharacters) => otherCharacters >= 1 ? 0 : emojiCount === 0 ? 0 : emojiCount <= 3 ? 1 : 0;           // Render.emojiOnlyLarge: one to three emoji and nothing else
+let emojiForm = (selector, presentation, graphic, hashOk) => graphic === 0 ? 0 : hashOk === 0 ? 0 : selector === 1 ? 0 : selector === 2 ? 1 : presentation >= 1 ? 1 : 0;   // Render.emojiForm: 1 the checked graphic, 0 the system's text
 const TICK = ["none", "clock", "one", "two", "accent"], STATE = { queued: 1, sending: 1, sent: 2, read: 4 };
 const tick = e => { const rd = e.status === "sent" && !!e.rd && e.rd.length > 0, t = e.from === "me" && !e.gone ? tickShown(rd ? e.rdAll ? 4 : 3 : STATE[e.status] || 0, rd ? true : KNOWS.delivery, KNOWS.read) : 0;   // the one mark of a message you sent: in a chat row now, in a bubble next. Never two ticks while the engine cannot know
   const i = [I.clock, I.check, I.read, I.read][t - 1]; return i ? mark(i, [e.status === "sending" ? "Sending" : "Waiting to send", e.wait ? "Sent; no browser in this chat has taken it yet" : "Sent", "Delivered", "Read"][t - 1], t > 3 ? "tk hi" : "tk") : ""; };
 /* ---------- rules from the verified holo ---------- */
-const COPIES = ["the line under a chat's name", "the reminder over the chats", "the sentence for a change to a room", "mention pills", "which formatting marks apply", "the emoji picker's sections, recents and skin tone", "the offline dialog", "what a failure shows", "the keys for the chat list's width", "the chat list's width steps", "the keys in menus and lists", "which settings rows show and where Back goes", "the side panel's body, Back and Close", "the chip restored after a reload", "the space between bubbles", "when a reaction count shows", "the placeholder for a message that cannot be drawn", "the time on a picture", "the six quick reactions", "one reaction per person", "the Enter key by input method and screen", "how many lines the field grows to", "the unread number and its plus", "ticks on a chat row", "the viewer's next, previous and arrows"].join(", ");   // the 14 newer rules held as built-in copies: Layout.headerLine, Session.homeBanner, Timeline.systemLine, Render.mentionPill, Render.formatApplied, Composer.pickerSection, Timeline.offlineDialog, Session.failureView, Keys.listPanelKey, Layout.listAfterResize, Keys.controlKey, Settings.rowShown, Layout.panelShows, RoomList.restoredChip; and the wa-ui rules: Timeline.gapAfter, Timeline.reactionCountShown, Timeline.unsupportedShown, Timeline.timeOnMedia, Menu.quickReactions, Menu.reactionAfterPick, Composer.enterWith, Composer.composerRows, RoomList.badgeNumber, RoomList.badgePlus, RoomList.previewTicks, Render.viewerNext, Render.viewerPreviousWraps, Render.viewerArrowsShown
+const COPIES = ["the line under a chat's name", "the reminder over the chats", "the sentence for a change to a room", "mention pills", "which formatting marks apply", "the emoji picker's sections, recents and skin tone", "the offline dialog", "what a failure shows", "the keys for the chat list's width", "the chat list's width steps", "the keys in menus and lists", "which settings rows show and where Back goes", "the side panel's body, Back and Close", "the chip restored after a reload", "the space between bubbles", "when a reaction count shows", "the placeholder for a message that cannot be drawn", "the time on a picture", "the six quick reactions", "one reaction per person", "the Enter key by input method and screen", "how many lines the field grows to", "the unread number and its plus", "ticks on a chat row", "the viewer's next, previous and arrows", "when a message of emoji is drawn large", "when an emoji is drawn as its graphic"].join(", ");   // the 14 newer rules held as built-in copies: Layout.headerLine, Session.homeBanner, Timeline.systemLine, Render.mentionPill, Render.formatApplied, Composer.pickerSection, Timeline.offlineDialog, Session.failureView, Keys.listPanelKey, Layout.listAfterResize, Keys.controlKey, Settings.rowShown, Layout.panelShows, RoomList.restoredChip; and the wa-ui rules: Timeline.gapAfter, Timeline.reactionCountShown, Timeline.unsupportedShown, Timeline.timeOnMedia, Menu.quickReactions, Menu.reactionAfterPick, Composer.enterWith, Composer.composerRows, RoomList.badgeNumber, RoomList.badgePlus, RoomList.previewTicks, Render.viewerNext, Render.viewerPreviousWraps, Render.viewerArrowsShown, Render.emojiOnlyLarge, Render.emojiForm
 const RULES = { source: "the built-in copy", asked: 0, fresh: 0, newQ: 0, got: [], differ: [], note: "the holo has not been asked yet" };   // asked: answers compared for the first questions; fresh and newQ: answers compared, and questions answered, of the four newer ones
 const schemeClass = u => /^https:/i.test(u) ? 0 : /^http:/i.test(u) ? 1 : /^mailto:/i.test(u) ? 2 : /^javascript:/i.test(u) ? 3 : /^data:/i.test(u) ? 4 : 5;
 async function loadRules() {
@@ -1024,7 +1029,35 @@ function rich(text, r) {
     .replace(/(^|\s)#([\p{L}\d_]+)/gu, (all, sp, n) => { const x = S.rooms.find(x => !x.dm && x.name.replace(/\s+/g, "_") === n); return x ? `${sp}<button class="pill" data-room="${x.id}">#${esc(x.name)}</button>` : all; });
   return h.replace(/\u0002(\d+)\u0003/g, (all, i) => { const [label, url] = links[+i]; return schemeAllowed(url) ? `<a href="${esc(url)}" data-ask="1" target="_blank" rel="noopener noreferrer">${esc(label)}</a>` : esc(label); });
 }
-const emojiOnly = t => /^(\p{Extended_Pictographic}|️|‍|\s){1,12}$/u.test(t) && /\p{Extended_Pictographic}/u.test(t);
+/* ---------- emoji as the pinned Twemoji graphics (docs/emoji.md): from this site only, each shard and file checked by BLAKE3 before use, the system's emoji when a graphic is missing or fails.
+   The text stays text: a picture is drawn over nothing but a finished text node, and carries its emoji as alt and aria-label ---------- */
+const RGI = (() => { try { return new RegExp("\\p{RGI_Emoji}", "gv"); } catch (e) { return null; } })(), EMX = RGI || /\p{Extended_Pictographic}/gu;   // the browser's own emoji sequences (E-06); a browser without them keeps the system's emoji
+const emojiOnly = t => emojiOnlyLarge((t.match(EMX) || []).length, t.replace(EMX, "").replace(/\s/g, "").length) === 1;   // Render.emojiOnlyLarge
+const EMOJI_AT = "emoji/v17.0.3/", EMOJI_INDEX = "13036952145be334fe9c521f76580a11f7af4ab9ffce92ce58129aab04265786";   // jdecked/twemoji v17.0.3, packed unchanged by client/emoji/pack.mjs: the BLAKE3 of its index
+const EM = { files: new Map(), shards: {} };   // a file name to its blob URL; 0 when the set has none, -1 when its bytes failed their check, null while its shard is on the way
+const emName = s => { const c = [...s].map(x => x.codePointAt(0).toString(16)); return (s.includes("\u200d") ? c : c.filter(x => x !== "fe0f")).join("-"); };   // as the release names its files: 2764 for a red heart
+const emGet = async h => { const { blake3Hex } = await import(new URL("../worker-runtime/index.mjs", document.baseURI).href), b = new Uint8Array(await (await fetch(EMOJI_AT + h + ".json", { cache: "force-cache" })).arrayBuffer());
+  if (blake3Hex(b) !== h) throw new Error("emoji " + h + " failed its BLAKE3"); return [JSON.parse(new TextDecoder().decode(b)), blake3Hex]; };   // named by its BLAKE3, so the browser's cache never needs to ask again
+let emT = 0; const emSoon = () => { clearTimeout(emT); emT = setTimeout(() => emPaint(document.body)); };
+function emFile(n) {   // fetches the index, then the one shard that holds the name, the first time an emoji is shown
+  if (EM.files.has(n)) return EM.files.get(n); EM.files.set(n, null);
+  const done = v => { EM.files.set(n, v); if (v !== 0) emSoon(); };
+  (EM.idx ||= emGet(EMOJI_INDEX).catch(() => null)).then(ix => { const sh = ix && ix[0].shards.findLast(([f]) => f <= n); if (!ix) return done(-1); if (!sh) return done(0);
+    (EM.shards[sh[1]] ||= emGet(sh[1]).catch(() => null)).then(r => { const f = r && r[0][n]; done(!r ? -1 : !f ? 0 : r[1](new TextEncoder().encode(f[1])) !== f[0] ? -1 : URL.createObjectURL(new Blob([f[1]], { type: "image/svg+xml" }))); }); });   // a failed check is not retried
+  return null;
+}
+function emPaint(root) {   // every text node under root: each emoji sequence Render.emojiForm draws becomes its picture
+  if (!RGI || !root.isConnected) return; const nodes = []; if (root.nodeType === 3) nodes.push(root); else if (root.nodeType === 1) for (let w = document.createTreeWalker(root, 4), n; (n = w.nextNode());) nodes.push(n);
+  for (const t of nodes) { const p = t.parentElement, s = t.data; if (!p || p.closest("textarea,input,select,option,script,style,svg,[contenteditable]")) continue; let out = null, at = 0;   // the message box stays plain text
+    for (const m of s.matchAll(RGI)) { const k = m[0], i = m.index, n = emName(k); let f = emFile(n); if (f === 0 && n.includes("-fe0f")) f = emFile(n.replace(/-fe0f/g, "")); if (f == null) continue;   // a few joined sequences are filed without U+FE0F (1f441-200d-1f5e8)
+      const sel = s[i + k.length] === "\ufe0e" ? 1 : k.includes("\ufe0f") ? 2 : 0, pres = [...k].length > 1 || /\p{Emoji_Presentation}/u.test(k) ? 1 : 0;
+      if (emojiForm(sel, pres, f === 0 ? 0 : 1, typeof f === "string" ? 1 : 0) !== 1) continue;
+      const img = Object.assign(new Image(), { className: "em", alt: k, src: f, draggable: false }); img.setAttribute("aria-label", k);
+      (out ||= document.createDocumentFragment()).append(...(i > at ? [s.slice(at, i)] : []), img); at = i + k.length; }
+    if (out) { if (at < s.length) out.append(s.slice(at)); t.replaceWith(out); } }
+}
+document.addEventListener("error", e => { const t = e.target; if (t.className === "em") { EM.files.set(emName(t.alt), -1); t.replaceWith(t.alt); } }, true);   // a graphic that fails to load: the system's emoji
+if (RGI) { new MutationObserver(rs => { for (const r of rs) if (r.type === "characterData") emPaint(r.target); else r.addedNodes.forEach(n => n.className !== "em" && emPaint(n)); }).observe(document.body, { childList: true, subtree: true, characterData: true }); emPaint(document.body); }
 const preview = r => { const e = last(r); if (!e) return ""; if (e.t === "s") return esc(sysText(e, r));   // RoomList.previewKind: the row names what the newest message is: its text, or a note that it was deleted or cannot be shown. Message content version 1 holds text only
   const own = e.from === "me", t = esc(e.body.replace(/\s+/g, " ")), g = e.gone ? "Message deleted" : e.unk ? "Message cannot be shown" : "";
   return (previewTicks(own ? 1 : 0, unread(r) > 0 ? 1 : 0) ? tick(e) : "") + esc(r.dm ? "" : own ? "You: " : first(e.from) + ": ") + (g ? `<i>${g}</i>` : t); };
@@ -1483,7 +1516,7 @@ function youSub(t) {   // one settings screen. Every setting sits under the head
     Every other rule is a built-in copy of the model's definition, not an answer from the holo: ${["tabs", "send button", "ticks", "day labels"].filter(x => !RULES.got.includes(x)).map(x => x + ", ").join("")}bubble side, tail, grouping, which surface an overlay takes, ${COPIES}, and the chat list's chips, row mark, time accent, order and menu entries.` : `Every rule is answered by the built-in copy of the model's definitions, among them ${COPIES}. The holo is not in use: ${esc(RULES.note)}.`}</p>
     ${engAbout()}
     ${S.perf.open != null ? `${P0}Measured on this device, script time: last chat opened in ${S.perf.open.toFixed(1)} ms; last timeline update ${S.perf.draw.toFixed(1)} ms, building ${S.perf.built} of ${S.perf.rows} rows shown from ${S.perf.total} messages${S.perf.send != null ? `; last send ${S.perf.send.toFixed(1)} ms` : ""}${S.perf.list != null ? `; last chat list update ${S.perf.list.toFixed(1)} ms, building ${S.perf.lb} of ${S.perf.ln} rows` : ""}.</p>` : ""}
-    ${P0}This page loads itself, plus the rules holo and its loader from the same site, and the uor-comms engine from uor-foundation.github.io; it reaches ntfy.sh, Google's STUN server and the browsers of the people you know. There is no account and no server that keeps your messages.</p>
+    ${P0}This page loads itself, plus the rules holo and its loader from the same site, the uor-comms engine from uor-foundation.github.io, and, when an emoji is first shown, the Twemoji 17.0.3 graphics from this site (CC-BY 4.0, unchanged; Licences names their authors); it reaches ntfy.sh, Google's STUN server and the browsers of the people you know. There is no account and no server that keeps your messages.</p>
     <div class="grp"><h4>This build: the sha256 of this page as it was served</h4><div class="addr" id="ba">Working it out…</div></div></div>${irow('data-legal="lic"', fileIcon, "Licences")}${irow('data-legal=""', I.lock, "Privacy")}`;
 }
 const readAll = () => { S.rooms.forEach(r => { if (!r.invite) { r.lastRead = Date.now(); engMarkRead(r, 1); } }); drawList(); };
@@ -1621,7 +1654,7 @@ function searchDlg(q0 = "") {
 /* ---------- settings, licences and privacy ---------- */
 function legal(k) {   // opened over Settings, and closes back to it
   const g = (t, x) => `<div class="grp"><h4>${t}</h4><div>${x}</div></div>`;
-  dialog(k ? `<header><h3>Licences</h3>${CLOSE}</header><div class="c">${g("Holo Messenger", "MIT or Apache 2.0, your choice.")}${g("Code from others", "None. This page holds only its own code.")}${g("MIT licence", `<div class="addr" style="white-space:pre-wrap">${MIT}</div>`)}${g("Apache licence 2.0", `Too long to show here. Its full text is kept by the Apache Software Foundation and opens in a new tab: <span class="body" style="font-size:inherit">${rich("https://www.apache.org/licenses/LICENSE-2.0", { members: [] })}</span>`)}</div>`
+  dialog(k ? `<header><h3>Licences</h3>${CLOSE}</header><div class="c">${g("Holo Messenger", "MIT or Apache 2.0, your choice.")}${g("Code from others", "None. This page holds only its own code.")}${g("Emoji graphics", `Twemoji 17.0.3 (jdecked/twemoji), copyright 2022 to present Jason Sofonia and Justine De Caires, and 2014 to 2021 Twitter. Licensed under Creative Commons Attribution 4.0 International (CC-BY 4.0): <span class="body" style="font-size:inherit">${rich("https://creativecommons.org/licenses/by/4.0/", { members: [] })}</span>. Drawn unchanged, served by this site, and fetched only when an emoji is shown.`)}${g("MIT licence", `<div class="addr" style="white-space:pre-wrap">${MIT}</div>`)}${g("Apache licence 2.0", `Too long to show here. Its full text is kept by the Apache Software Foundation and opens in a new tab: <span class="body" style="font-size:inherit">${rich("https://www.apache.org/licenses/LICENSE-2.0", { members: [] })}</span>`)}</div>`
     : `<header><h3>Privacy</h3>${CLOSE}</header><div class="c">${privacyText()}</div>`, null, true);
 }
 const privacyText = () => { const g = (t, x) => `<div class="grp"><h4>${t}</h4><div>${x}</div></div>`;   // what this browser keeps and what leaves it: the Privacy screen and the Privacy dialog
