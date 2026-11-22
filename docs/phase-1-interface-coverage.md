@@ -1,6 +1,8 @@
 # Phase 1 interface coverage
 
-2026-11-22, last: pinned engine d25ea604 (uor-comms 3d0f4f2: #43 group link previews and open groups, #44 soft-fail, #45 link joiners reach every member and one reaction per member). HM-SUR-036 was judged again against the page and preview.cjs and moved to built; groups anyone with the link can join are offered. Reactions (HM-FEA-055) and the timeline rows were judged again against messages.cjs and softfail.cjs: changing a reaction replaces it on every browser, and a message written as its sender was banned shows nowhere and is not counted unread; no verdict changed. The counts were taken again from the rows.
+2026-11-22, last: pinned engine ff6bb9be (uor-comms d54a44a: #46 Prism ID, on #45 and #44). Prism ID is the page's only identity: the rows of identity, onboarding, recovery and own devices were read again against the page and moved where the Prism frame's panel now holds what they name; those screens are the frame's, so they are partly at most. This pass read code only; the client suites were not run on it. The counts were taken again from the rows.
+
+2026-11-22: pinned engine d25ea604 (uor-comms 3d0f4f2: #43 group link previews and open groups, #44 soft-fail, #45 link joiners reach every member and one reaction per member). HM-SUR-036 was judged again against the page and preview.cjs and moved to built; groups anyone with the link can join are offered. Reactions (HM-FEA-055) and the timeline rows were judged again against messages.cjs and softfail.cjs: changing a reaction replaces it on every browser, and a message written as its sender was banned shows nowhere and is not counted unread; no verdict changed. The counts were taken again from the rows.
 
 2026-11-22: the page draws every emoji from the pinned Twemoji 17.0.3 graphics (HM-CAP-228, `docs/emoji.md`); HM-FEA-098 and HM-SUR-104 were judged again against the page and emoji.cjs, and neither verdict changed.
 
@@ -14,7 +16,7 @@
 
 2026-11-21: sample mode was removed; the page runs only on the uor-comms engine with real people, and this coverage now counts real people only.
 
-The page, `client/index.html`, has no sample people, rooms or messages. Every chat is a room on the uor-comms engine (pinned version d25ea604…, commit 3d0f4f2), between real browsers that reach each other through invite links. Nothing is encrypted yet, and the page never shows a message as delivered, read, encrypted or verified, or a person as online.
+The page, `client/index.html`, has no sample people, rooms or messages. Every chat is a room on the uor-comms engine (pinned version ff6bb9be…, commit d54a44a), between real browsers that reach each other through invite links carrying a Prism ID. Nothing is encrypted yet, and the page never shows a message as delivered, read, encrypted or verified, or a person as online.
 
 Scope: the 227 Phase 1 items (226 judged on 2026-11-19, two added on 2026-11-20 by the wa-ui pass, `docs/wa-ui-gap.md`, and HM-SUR-317 removed on 2026-11-22) a person can see or use (features, journeys and surfaces; capabilities are left out), judged against `client/index.html` as it stood on 2026-11-21.
 
@@ -29,9 +31,9 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | Domain | items | built | partly | not built |
 |---|---|---|---|---|
 | identity and devices | 10 | 5 | 5 | 0 |
-| onboarding and recovery | 15 | 8 | 2 | 5 |
+| onboarding and recovery | 15 | 8 | 5 | 2 |
 | rooms and membership | 28 | 22 | 6 | 0 |
-| encryption and verification | 15 | 1 | 0 | 14 |
+| encryption and verification | 15 | 1 | 5 | 9 |
 | moderation | 2 | 1 | 1 | 0 |
 | timeline and events | 35 | 28 | 5 | 2 |
 | composer | 24 | 17 | 6 | 1 |
@@ -40,40 +42,40 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | notifications | 11 | 10 | 1 | 0 |
 | settings | 18 | 14 | 3 | 1 |
 | navigation and layout | 41 | 39 | 1 | 1 |
-| Total | 227 | 155 | 31 | 41 |
+| Total | 227 | 155 | 39 | 33 |
 
 | HM ID | domain | name | verdict | where in the page | absent |
 |---|---|---|---|---|---|
 | HM-FEA-011 | identity and devices | User profile | partly | profile(id) opened by data-user from memList(), a bubble's name or picture, and personRow()'s info button: the name you gave, Holo ID (personRows), Message, Mention | no link opens a person's card (share-contact links removed with sample mode); the card shows the name you gave, never one they chose: uor-comms has no profiles |
 | HM-FEA-012 | identity and devices | Edit profile | partly | nameDlg("me") from data-acname and askName(); setName("me") keeps it in the page's database (engMeta "myname") | others never see your name, and there is no picture of your own (myFace is your initial): both wait on profiles, which uor-comms does not have |
-| HM-JRN-001 | identity and devices | Sign out | built | signOut() confirmDlg "Sign out and delete everything here?": says there is no recovery kit, then deletes the hm- keys and engWipe() | - |
+| HM-JRN-001 | identity and devices | Sign out | built | signOut() confirmDlg "Sign out and delete everything here?": your Prism ID stays on your devices and Devices removes this one, then deletes the hm- keys and engWipe() | - |
 | HM-JRN-003 | identity and devices | Session opened in another tab | built | lockScreen("ask"/"moved") over BroadcastChannel "hm-lock", Use it here (data-take) | - |
 | HM-SUR-002 | identity and devices | Session lock screens | built | lockScreen() shows the take-over and moved-tab screens | - |
 | HM-SUR-005 | identity and devices | User info card | partly | profile(): Message, Mention, Name only you see, Holo ID, Invite to a group (personRows, inviteRooms); Make admin, Make moderator, Dismiss, Remove from group, Ban, Lift the ban only where offered() allows (engCan, engCanLv, personAct) | no ignore or block: removed with sample mode, uor-comms has no ignore list |
-| HM-SUR-009 | identity and devices | Sign-out dialog | built | signOut(): the dialog says the identity lives in this browser only and there is no recovery kit, and that it cannot be undone | - |
+| HM-SUR-009 | identity and devices | Sign-out dialog | built | signOut(): the dialog says every chat, name and setting here is deleted, the Prism ID stays on your devices, and it cannot be undone | - |
 | HM-SUR-011 | identity and devices | Clear data confirm dialog | built | signOut() asks before deleting; Delete and sign out (danger) | - |
 | HM-SUR-012 | identity and devices | User info sub-views | partly | profile(): picture, name, role line, personRows(), Message, Mention, the moderation rows | no ignore: removed with sample mode, uor-comms has no ignore list |
 | HM-SUR-013 | identity and devices | Edit profile screen | partly | nameDlg("me"): #cn2 marked data-was, guardLeave() asks before leaving changes, Save (data-acsave) | no picture field: a picture of your own waits on profiles; the name is seen only in this browser |
-| HM-FEA-018 | onboarding and recovery | Recovery prompts | not built | - | removed with sample mode: there is no recovery kit, since the device key cannot leave the browser |
+| HM-FEA-018 | onboarding and recovery | Recovery prompts | partly | the Prism frame's panel, opened from You, Devices: the recovery kit waits there (Save recovery kit) until saved | the page asks nothing itself: the frame asks for no kit, by its design (uor-comms identity/README.md) |
 | HM-JRN-008 | onboarding and recovery | First launch | built | start-up: storageOk() else noStorage() with Try again or Carry on; a new browser gets welcome(), a returning one engineStart(true) | - |
-| HM-JRN-009 | onboarding and recovery | Register | built | welcome() Create my identity, engineStart() makes the identity and a non-extractable device key, askName(), notice(), then the chat list with Invite someone and Open an invite | - |
-| HM-JRN-010 | onboarding and recovery | First-time encryption setup after register | not built | - | removed with sample mode: no recovery kit, since the device key cannot leave the browser; encryption waits on uor-comms |
-| HM-JRN-011 | onboarding and recovery | Sign in with password | not built | - | removed with sample mode: no recovery kit to restore from, since the device key cannot leave the browser |
-| HM-JRN-016 | onboarding and recovery | Set up recovery | not built | - | removed with sample mode: no recovery kit, since the device key cannot leave the browser |
+| HM-JRN-009 | onboarding and recovery | Register | built | welcome() Create my Prism ID, engineStart() has the frame make the Prism id and opens the engine on the prismSigner, askName(), notice(), then the chat list with Invite someone and Open an invite | - |
+| HM-JRN-010 | onboarding and recovery | First-time encryption setup after register | not built | - | encryption is not published in the pinned engine (uor-comms #47) |
+| HM-JRN-011 | onboarding and recovery | Sign in with password | not built | - | there is no password: another device joins the Prism ID by the frame's link and six digits, or a recovery kit brings it back, in the Prism frame's panel, opened from You, Devices |
+| HM-JRN-016 | onboarding and recovery | Set up recovery | partly | the Prism frame's panel, opened from You, Devices: Save recovery kit, Add a guardian | the frame's screens, not the page's; not driven by the client tests |
 | HM-JRN-023 | onboarding and recovery | Post-login onboarding | partly | firstRun(): askName() then notice(), each shown until done (EN.meta "myname", "noticed"), also after a reload | the name step cannot be skipped; the notifications offer comes as a toast on the first message that arrives, not as a step |
-| HM-JRN-024 | onboarding and recovery | Verify by recovery key | not built | - | removed with sample mode: no recovery kit, since the device key cannot leave the browser |
+| HM-JRN-024 | onboarding and recovery | Verify by recovery key | partly | the Prism frame's panel, opened from You, Devices: Use a recovery kit | the frame's screen, not the page's; not driven by the client tests |
 | HM-SUR-015 | onboarding and recovery | Loading and splash screens | built | #boot "Loading…" removed on DOMContentLoaded; busy("Restoring…") after 300 ms on a resume; bootOut() offers Reload or Sign out after 5 s | - |
 | HM-SUR-016 | onboarding and recovery | Fatal error page | built | "This browser is too old" page with Try again; engFailed() when the engine cannot be loaded and checked, with Try again | - |
-| HM-SUR-017 | onboarding and recovery | Welcome page | partly | welcome(): Create my identity; says when an invite link was opened | no restore route: removed with sample mode, there is no recovery kit |
+| HM-SUR-017 | onboarding and recovery | Welcome page | partly | welcome(): Create my Prism ID, which other devices can join; says when an invite link was opened | no route to join an existing Prism ID before one is made: that is in the Prism frame's panel, opened from You, Devices, and the chats made first are then met by Start fresh |
 | HM-SUR-018 | onboarding and recovery | Auth page frame | built | stage() frame shared by welcome(), askName(), notice(), noStorage(), engLost(), engFailed() | - |
-| HM-SUR-024 | onboarding and recovery | Encryption setup after registration | built | adapted to identity setup: welcome() shows "Creating your identity…" with a progress bar while engineStart() runs; a failure opens engFailed() with Try again | - |
+| HM-SUR-024 | onboarding and recovery | Encryption setup after registration | built | adapted to identity setup: welcome() shows "Creating your Prism ID…" with a progress bar while engineStart() runs; a failure opens engFailed() with Try again | - |
 | HM-SUR-028 | onboarding and recovery | Session restore error dialog | built | engLost("keys") and engLost("older"): says what was found, shows nothing partial, Start fresh (engWipe, engineStart) | - |
 | HM-SUR-029 | onboarding and recovery | Storage evicted dialog | built | engLost("evicted") when browserStore reports evicted: "The chats were cleared", Start fresh | - |
 | HM-FEA-021 | rooms and membership | Direct chats | partly | engOpenDm(): findDirect() reuses the one room per pair, else createDirect(); startDm() confirms first | not encrypted: waits on uor-comms encryption |
 | HM-FEA-037 | rooms and membership | Chat list | built | drawList() rows from engSyncNow(): picture, name, preview(), listTime(), rowMark() count, dot or @, unsent "!", pin and mute marks | - |
 | HM-FEA-038 | rooms and membership | Mark read / unread | partly | chatMenu() "Mark as read" by right-click, the row arrow (data-chev) or selAct; homeMenu Read all (readAll); both call engine.markRead through engMarkRead() | Mark as unread: a read marker only moves forward (uor-comms #41) |
 | HM-FEA-039 | rooms and membership | Invites in the list | built | drawList() Invitations section: "X invited you", Accept (data-accept), Decline (data-decline) | - |
-| HM-FEA-041 | rooms and membership | Start a chat | built | adapted, invite links in place of codes: newChat(): New group, Invite someone (engInviteDlg), Open an invite (openInviteDlg), People you can reach; a pasted uc1 link opens engLinkOpen() | - |
+| HM-FEA-041 | rooms and membership | Start a chat | built | adapted, invite links in place of codes: newChat(): New group, Invite someone (engInviteDlg), Open an invite (openInviteDlg), People you can reach; a pasted #p1 link opens engLinkOpen() | - |
 | HM-FEA-042 | rooms and membership | Create room | built | createRoom() then engMakeRoom(): createRoom on the engine, name, description and picture by changeSetting, then invitePeople() | - |
 | HM-FEA-044 | rooms and membership | Room details | built | drawPanel(): hero, Search, Mute, Links (data-files), members (memList), Notifications (data-levels), favourites, Roles and permissions, Leave where offered() names leave | - |
 | HM-FEA-045 | rooms and membership | Edit room details | built | editRoom(): pickPic() picture, name, description where mayChangeSetting allows (engMay); data-was and data-dirty with guardLeave(); each change one changeSetting | - |
@@ -90,7 +92,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-SUR-036 | rooms and membership | Room preview card | built | previewRoom(): picture, name, "X invited you · N people", description, Join; for a group link, engGroupLink(): transport.preview(room), the name, picture and member count only, "Anyone with the link can join and read this group's messages" for an open group, a name for the sender, Join (transport.hold then engine.join) or the refusal in plain words | - |
 | HM-SUR-040 | rooms and membership | Room info card | built | drawPanel(): hero, description (data-topic), member count, Links, settings pencil (data-editroom); says when the name has not reached this browser (r.setMiss) | - |
 | HM-SUR-041 | rooms and membership | Member list | built | memList(): #mc total, "n of m" when filtered, invited listed, "Nobody here matches" | - |
-| HM-SUR-042 | rooms and membership | Member tile | partly | memList() .rw.m row: picture, name or start of identity with Add name, role .tag, Invited | no trust icon: checking someone's identity waits on Prism ID (removed with sample mode) |
+| HM-SUR-042 | rooms and membership | Member tile | partly | memList() .rw.m row: picture, name or start of identity with Add name, role .tag, Invited | no trust icon: verifying other people is not built |
 | HM-SUR-047 | rooms and membership | Create room dialog | built | createRoom(): name required, duplicate refused, description, picture, Create group | - |
 | HM-SUR-048 | rooms and membership | Invite and new-chat dialog | built | pickPeople(): typing filters, picked people as removable chips (data-unpick), Invite by link (engInviteDlg) | - |
 | HM-SUR-049 | rooms and membership | Invite progress and invite-anyway dialogs | partly | engInvite(): "N people were not added" dialog for people with no key, refusals per person from engAct() | no progress, and no invite-anyway choice |
@@ -98,16 +100,16 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-SUR-054 | rooms and membership | Invite row and decline menu | built | drawList() .inv row with Accept and Decline | - |
 | HM-SUR-055 | rooms and membership | Start-DM confirmation sheet | built | startDm() confirmDlg "Start a chat with <name>?" | - |
 | HM-FEA-121 | encryption and verification | Encryption by default | not built | "Not encrypted yet" (data-why="lock") at the top of every chat and in drawPanel(), whyDlg() explains | waits on uor-comms encryption |
-| HM-FEA-122 | encryption and verification | Verification | not built | - | removed with sample mode: no other device can be linked, since the device key cannot leave the browser; verification waits on Prism ID |
-| HM-FEA-123 | encryption and verification | Recovery | not built | - | removed with sample mode: no recovery kit, since the device key cannot leave the browser |
-| HM-JRN-040 | encryption and verification | Verify own session by emoji | not built | - | removed with sample mode: no other device to verify; waits on Prism ID |
-| HM-JRN-041 | encryption and verification | Verify own session by QR | not built | - | removed with sample mode: no other device to verify; waits on Prism ID |
-| HM-JRN-046 | encryption and verification | Confirm identity on a new device | not built | - | removed with sample mode: the identity cannot move to a new device, since the device key cannot leave the browser |
-| HM-SUR-121 | encryption and verification | Recovery key entry dialog | not built | - | removed with sample mode: no recovery kit |
-| HM-SUR-122 | encryption and verification | Create recovery dialog | not built | - | removed with sample mode: no recovery kit |
-| HM-SUR-129 | encryption and verification | Verification request dialog and incoming verification | not built | - | removed with sample mode: no other device; waits on Prism ID |
-| HM-SUR-130 | encryption and verification | Emoji compare, complete and cancelled views | not built | - | removed with sample mode: no other device; waits on Prism ID |
-| HM-SUR-132 | encryption and verification | Toast: verification request | not built | - | removed with sample mode: no other device; waits on Prism ID |
+| HM-FEA-122 | encryption and verification | Verification | not built | - | verifying other people is not built; each event is checked against the sender's Prism ID log by the engine, with nothing to compare by hand |
+| HM-FEA-123 | encryption and verification | Recovery | partly | the Prism frame's panel, opened from You, Devices: Use a recovery kit brings the Prism ID back | the chats kept only in a lost browser are not brought back (uor-comms identity/README.md); not driven by the client tests |
+| HM-JRN-040 | encryption and verification | Verify own session by emoji | not built | - | a new device joins by the frame's link and six digits, not by emoji |
+| HM-JRN-041 | encryption and verification | Verify own session by QR | partly | the frame's Add a device or app shows the link as a QR code, confirmed by six digits | the frame's screen, not the page's |
+| HM-JRN-046 | encryption and verification | Confirm identity on a new device | partly | the Prism frame's panel, opened from You, Devices: the link offer and six digits; client/tests/prism.cjs links a second browser this way | the second browser's chats made before joining are met by Start fresh |
+| HM-SUR-121 | encryption and verification | Recovery key entry dialog | partly | the Prism frame's panel, opened from You, Devices: Use a recovery kit | the frame's screen, not the page's |
+| HM-SUR-122 | encryption and verification | Create recovery dialog | partly | the Prism frame's panel, opened from You, Devices: Save recovery kit | the frame's screen, not the page's |
+| HM-SUR-129 | encryption and verification | Verification request dialog and incoming verification | not built | - | verifying other people is not built; own devices join by the frame's link and six digits |
+| HM-SUR-130 | encryption and verification | Emoji compare, complete and cancelled views | not built | - | no emoji comparison: own devices join by six digits in the frame |
+| HM-SUR-132 | encryption and verification | Toast: verification request | not built | - | verifying other people is not built |
 | HM-SUR-133 | encryption and verification | Toast: encryption reminders | not built | - | removed with sample mode: neither reminder's condition can arise (no kit, no other device); Session.homeBanner is kept as a rule copy and not drawn |
 | HM-SUR-135 | encryption and verification | Identity confirmation screen | not built | - | removed with sample mode: no route to confirm an identity from another device or a kit |
 | HM-SUR-137 | encryption and verification | Identity confirmed screen | not built | - | removed with sample mode: nothing is restored, so nothing is confirmed |
@@ -215,7 +217,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-FEA-207 | settings | Themes and custom themes | built | Chats screen (youSub "chats"): System, Light, Dark (data-theme2) and High contrast (contrast) | - |
 | HM-FEA-211 | settings | Setting: font size and custom size | built | A− and A+ (data-font2) and #fz from 12 to 24 set --fz; sizes in rem | - |
 | HM-FEA-213 | settings | Setting: theme and match system | built | data-theme2; applySet() saves to hm-set; System follows the device | - |
-| HM-FEA-229 | settings | Settings home | partly | drawYou(): Profile, Account (Sign out), Privacy, Chats, Notifications, Storage and data, Keyboard shortcuts, Help and about | no devices and no recovery rows: removed with sample mode, since the device key cannot leave the browser |
+| HM-FEA-229 | settings | Settings home | partly | drawYou(): Profile, Account (Sign out), Privacy, Devices (the Prism frame's panel), Chats, Notifications, Storage and data, Keyboard shortcuts, Help and about | no recovery row of the page's own: the recovery kit is in the frame's panel |
 | HM-FEA-233 | settings | About and legal | built | Help and about: version 0.2.0, buildAddr() sha256 of the served page, engAbout() with the pinned engine, Licences and Privacy (data-legal) | - |
 | HM-SUR-223 | settings | User settings dialog | built | settings() opens the You column (drawYou): eight screens from youSub(), each with a back arrow (data-yback) to where it was opened from (settingsBack) | - |
 | HM-SUR-224 | settings | Settings tab: Account | partly | Profile screen: Your name (data-acname, nameDlg), Holo ID copy (personRows), Your invite link | no picture, and the name stays in this browser: both wait on profiles |
@@ -223,7 +225,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-SUR-227 | settings | Settings tab: Notifications | built | Notifications screen: master switch, default level, Mentions, sound | - |
 | HM-SUR-228 | settings | Settings tab: Preferences | built | Chats and Privacy screens: switches (data-sw2) and segments, saved to hm-set | - |
 | HM-SUR-229 | settings | Settings tab: Keyboard | built | Keyboard shortcuts screen (youSub "keys"): Chats, Messages, Writing, Panels, menus and dialogs; shown on wide screens only (rowShown) | - |
-| HM-SUR-233 | settings | Settings tab: Encryption | partly | Account screen: the identity lives in this browser and why it has no recovery kit; Profile shows the Holo ID | this device's key is not shown; encryption waits on uor-comms |
+| HM-SUR-233 | settings | Settings tab: Encryption | partly | Account screen: you chat as your Prism ID, your devices hold it and its recovery kit brings it back; Profile shows the Holo ID | this device's key is not shown; encryption is not published in the pinned engine |
 | HM-SUR-236 | settings | Settings tab: Help and about | built | Help and about: "Holo Messenger 0.2.0" and #ba sha256 address from buildAddr() | - |
 | HM-SUR-237 | settings | Room settings dialog | built | editRoom(): General and Notifications tabs; a direct chat has its name only you see and notifications | - |
 | HM-SUR-238 | settings | Room settings: General | built | editRoom() General: pickPic() picture, name, description where engMay() allows, Save (one changeSetting each), Leave | - |
@@ -269,5 +271,5 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-SUR-311 | navigation and layout | Right panel card frame | built | drawPanel() frames each card in CARDS (Links, Roles and permissions) with Back (data-pback, panelBack), title, Close (panelClose) | - |
 | HM-SUR-312 | navigation and layout | Small shared structures | built | pickPeople() #iq with chips, data-unpick, Backspace removes; one search field style (.search, .pin) | - |
 | HM-SUR-313 | navigation and layout | Home tab bar | built | #nav from tabsShown(): Chats and You, a bar under 768 px and a rail on wide screens (drawNav); Spaces waits on FEATURES.spaces | - |
-| HM-SUR-314 | navigation and layout | Home banners | not built | - | removed with sample mode: no recovery kit and no other device, so neither banner can show; Session.homeBanner is kept as a rule copy and not drawn |
+| HM-SUR-314 | navigation and layout | Home banners | not built | - | the page shows no recovery or new-device banner: the frame asks for no kit by its design; Session.homeBanner is kept as a rule copy and not drawn |
 | HM-SUR-316 | navigation and layout | Global indicators | built | busy() #boot overlay at start and on a resume; toastMsg(); confirmDlg() | - |

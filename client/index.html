@@ -488,7 +488,7 @@ let messageAction = (action, own, joined, moderator, failed) =>                 
   : action === "retry" ? false : action === "edit" ? own : action === "remove" ? own || moderator : true;
 
 /* ---------- what is built, and the rules of the shell and the chat list. A tab, a menu entry or a button exists only for a feature that is built ---------- */
-const FEATURES = { calls: false, spaces: false, status: false, voice: false, groups: true, devices: false, starred: false };   // devices: the device key cannot leave this browser, so no other device can be linked yet
+const FEATURES = { calls: false, spaces: false, status: false, voice: false, groups: true, devices: false, starred: false };   // devices: the page draws no device screens; the Prism frame's panel lists, links and removes them (You, Devices)
 const KNOWS = { delivery: false, read: true };   // what the engine reports of a message once it has left: who has read it (engine.readers, uor-comms #41), and no delivery of its own. transport.delivered (a peer holds it, or was sent it) does not confirm it was stored, so it drives only the outbox. A message someone has read was delivered to them: for that message only, delivery is known (tick, below)
 let tabsShown = (calls, spaces, status) => ["chats", status && "updates", spaces && "spaces", calls && "calls", "you"].filter(Boolean);   // Layout.tabShown
 let overflowItem = (item, groups, devices, starred, unreadCount) => !![groups, devices, starred, unreadCount > 0, true][item];             // Layout.overflowItem: 0 new group, 1 linked devices, 2 starred, 3 read all, 4 settings
@@ -599,8 +599,8 @@ async function loadRules() {
 
 /* ---------- the engine: real people between browsers on the uor-comms engine. uor-comms is the reference (host/README.md, docs/DESIGN.md); this adapter maps the page onto its calls
    and decides nothing. The page always runs on it: it keeps the chats in this browser and resumes after a reload.
-   Pinned: the version uor-comms published from commit 3d0f4f2 (#45: a link joiner reaches members who never met them, and one reaction per member, the newest; #44: soft-fail, timeline() marks an event written as its sender was banned softFailed and messages() and unread leave it out; with everything of 089673f, #43: group link previews, transport.preview and engine.preview, and joining an open room with transport.hold; with everything of cbf6184, #41: read receipts, signed markers that are never events, markRead, readers, unread over the whole room, sendReceipts; #42: transport.reachability per member; with everything of 909cba3, #40: the member relay, a consenting member fetching content one hop on, engine.mayForward and transport.forwarding; with everything of 4bcebfe, #38: a settings change's name, description and picture served to every member who may see the room, "needs power" below the settings power, mayChangeSetting storing nothing; with everything of bed745b: typing notices, newer content; and of 82dae7a: room settings as events, each action's own required power, #32 and #22 to #30), checked file by file and against the version on 2026-11-21 ---------- */
-const ENGV = { version: "d25ea604d725c04aaf34cbea288a31aea10f5bbd44d539691d06ee45d5bdb661", commit: "3d0f4f2711db33104e01564d1374ee25f20cf8ab", base: "https://uor-foundation.github.io/uor-comms/engine/" };
+   Pinned: the version uor-comms published from commit d54a44a (#46: Prism ID, events signed with frame.sign and checked with verifySession, a removed device refused once its removal is heard, prism.mjs; with everything of 3d0f4f2, #45: a link joiner reaches members who never met them, and one reaction per member, the newest; #44: soft-fail, timeline() marks an event written as its sender was banned softFailed and messages() and unread leave it out; with everything of 089673f, #43: group link previews, transport.preview and engine.preview, and joining an open room with transport.hold; with everything of cbf6184, #41: read receipts, signed markers that are never events, markRead, readers, unread over the whole room, sendReceipts; #42: transport.reachability per member; with everything of 909cba3, #40: the member relay, a consenting member fetching content one hop on, engine.mayForward and transport.forwarding; with everything of 4bcebfe, #38: a settings change's name, description and picture served to every member who may see the room, "needs power" below the settings power, mayChangeSetting storing nothing; with everything of bed745b: typing notices, newer content; and of 82dae7a: room settings as events, each action's own required power, #32 and #22 to #30), checked file by file and against the version on 2026-11-22. trust.mjs, the device book for pages without Prism ID, is in the manifest and checked by its version, never fetched or run ---------- */
+const ENGV = { version: "ff6bb9be0097c50e6a4bf424e8a5a18a30d2566d58f16f824be5c5d109953b52", commit: "d54a44aa1f891ff595e71ef542f9aa609c925bfd", base: "https://uor-foundation.github.io/uor-comms/engine/" };
 const engWhy = er => er && er.reason || String(er && er.message || er);
 const ENGSAY = {   // the one table from the engine's word to plain words: the kernel's reasons (Comms.Reason), then the host's own (host/README.md, "Refusals"). An older pin says only refused
   refused: "The room's rules do not allow this for you right now",
@@ -623,34 +623,32 @@ async function engineLoad() {   // host/README.md, "Loading it in a page": pin t
   const t0 = performance.now(), { blake3, blake3Hex, loadArchive } = await import(new URL("../worker-runtime/index.mjs", document.baseURI).href);
   const dir = ENGV.base + ENGV.version + "/", get = async n => { let r; try { r = await fetch(dir + n, { cache: "no-store" }); } catch (e) { throw `${n} could not be fetched (${engWhy(e)})`; } if (!r.ok) throw `${n}: the site answered ${r.status}`; return new Uint8Array(await r.arrayBuffer()); };
   let man; const raw = await get("manifest.json"); try { man = JSON.parse(new TextDecoder().decode(raw)); } catch (e) { throw "manifest.json is not JSON"; }
-  const names = Object.keys(man.files || {}).sort(), want = ["content.mjs", "engine.mjs", "event.mjs", "kernel.mjs", "room-kernel.holo", "store.mjs", "transport.mjs", "trust.mjs"];
+  const names = Object.keys(man.files || {}).sort(), want = ["content.mjs", "engine.mjs", "event.mjs", "kernel.mjs", "prism.mjs", "room-kernel.holo", "store.mjs", "transport.mjs", "trust.mjs"], used = want.filter(n => n !== "trust.mjs");
   if (man.version !== ENGV.version) throw `the manifest names version ${man.version}; this page pins ${ENGV.version}`;
   if (man.commit !== ENGV.commit) throw `the manifest names commit ${man.commit}; this page pins ${ENGV.commit}`;
-  if (names.join() !== want.join()) throw `the manifest lists ${names.join(", ")}, not the ${want.length} files this page loads`;
+  if (names.join() !== want.join()) throw `the manifest lists ${names.join(", ")}, not the ${want.length} files this page pins`;
   if (blake3Hex(new TextEncoder().encode(names.map(n => `${n} ${man.files[n]}\n`).join(""))) !== ENGV.version) throw "the pinned version is not the BLAKE3 of the manifest's file list";
   const b = {}; let size = raw.length;
-  for (const n of names) { b[n] = await get(n); size += b[n].length; const h = blake3Hex(b[n]); if (h !== man.files[n]) throw `${n} has BLAKE3 ${h}; the manifest says ${man.files[n]}`; }
+  for (const n of used) { b[n] = await get(n); size += b[n].length; const h = blake3Hex(b[n]); if (h !== man.files[n]) throw `${n} has BLAKE3 ${h}; the manifest says ${man.files[n]}`; }
   /* only the checked bytes run: each module is imported from a blob of its checked bytes, its relative imports of checked siblings pointed at their blobs. Any other import is refused */
-  const url = {}, dec = new TextDecoder("utf-8", { fatal: true }), mods = ["event.mjs", "content.mjs", "kernel.mjs", "store.mjs", "trust.mjs", "transport.mjs", "engine.mjs"];
+  const url = {}, dec = new TextDecoder("utf-8", { fatal: true }), mods = ["event.mjs", "content.mjs", "kernel.mjs", "store.mjs", "prism.mjs", "transport.mjs", "engine.mjs"];
   try { for (const n of mods) { const rest = [], src = dec.decode(b[n]).split("\n").map(line => {   // allowed: a whole line `import { names } from "./sibling.mjs";` naming a sibling already checked
         const x = line.match(/^import\s*\{[\w\s,]*\}\s*from\s*(["'])\.\/([a-z0-9-]+\.mjs)\1;\s*$/);
         if (!x) { rest.push(line); return line; } if (!url[x[2]]) throw `${n} imports ${x[2]}, which is not a checked sibling`; return line.replace(x[1] + "./" + x[2] + x[1], JSON.stringify(url[x[2]])); }).join("\n");
       if (/\bimport\b|\bexport\s*\*|\bexport\s*\{[^}]*\}\s*from|\bfrom\s*["'`]/.test(rest.join("\n"))) throw `${n} imports something this page does not check`;   // any other import, anywhere, even in a comment or a string, refuses the start
       url[n] = URL.createObjectURL(new Blob([src], { type: "text/javascript" })); }
-    const got = await Promise.all(mods.map(n => import(url[n]))), [ev, ct, kn, st] = got, en = got[got.length - 1], tr = got[4], tp = got[5];
+    const got = await Promise.all(mods.map(n => import(url[n]))), [ev, ct, kn, st, pr, tp, en] = got;
     const app = await loadArchive(b["room-kernel.holo"]); if (!app.identities || !app.identities.verified) throw "the room kernel holo did not verify";
     Object.assign(ENGV, { size, ms: performance.now() - t0 });
-    return { ev, ct, tr, tp, open: en.open, memoryStore: st.memoryStore, browserStore: st.browserStore, kernel: kn.kernel(q => app.dispatch(q)), hash: x => blake3(x) };
+    return { ev, ct, pr, tp, open: en.open, memoryStore: st.memoryStore, browserStore: st.browserStore, kernel: kn.kernel(q => app.dispatch(q)), hash: x => blake3(x) };
   } finally { for (const u of Object.values(url)) URL.revokeObjectURL(u); }
 }
 const engOp = fn => { const run = EN.q.then(() => fn()); EN.q = run.catch(() => {}); return run; };   // the page's own engine calls, one at a time in the order asked: a room is made before its invitations, and a send waits for restore. Admissions from the transport the engine itself takes one at a time (uor-comms #27)
 
-/* ---------- Prism ID (uor-comms docs/DESIGN.md, decisions 24 to 26). The page runs the Prism frame, which makes the Prism id and links, lists, removes and recovers its devices; the engine signs with frame.sign,
-   an event's sender is the Prism id and its device the Prism device. PRISM stays false until the page pins the engine version that signs this way (uor-comms #46): while it is false nothing below runs and the page
-   behaves as it did. client/tests/prism-prep.cjs refuses a committed page with PRISM true ---------- */
-const PRISM = false;
+/* ---------- Prism ID (uor-comms docs/DESIGN.md, decisions 24 to 26; host/README.md, "What the caller supplies"). The page runs the Prism frame, which makes the Prism id and links, lists, removes and recovers its devices;
+   the engine's prismSigner (prism.mjs) signs with frame.sign and checks a session with the frame's verifySession: an event's sender is the Prism id, its device the Prism device, and a device whose removal is heard is refused ---------- */
 const PRFRAME = "9dc2d87334821dc739e34545b4a845ffd25987b702987503d1282761a47e5813";   // the frame as frame/publish.mjs publishes it beside this page (pages.yml, from the locked frame/ and identity/; client/prism-frame.lock names its uor-comms commit). Only these bytes run
-const LINKRE = PRISM ? /#(p1|pg1|uc1|ug1)\./ : /#u[cg]1\./, prHex = b => [...b].map(x => x.toString(16).padStart(2, "0")).join(""), prBytes = h => Uint8Array.from(h.match(/../g), x => parseInt(x, 16));
+const LINKRE = /#(p1|pg1|u[cg]1)\./,prHex = b => [...b].map(x => x.toString(16).padStart(2, "0")).join(""), prBytes = h => Uint8Array.from(h.match(/../g), x => parseInt(x, 16));
 let prF = null;
 const prFrame = () => prF ??= (async () => {   // fetched from this site, checked against its SHA-256, run from a blob of the checked bytes; mounted out of sight, as Foundry does, so only its centred panel shows
   const b = await (await fetch(new URL(`frame/${PRFRAME}/prism-frame.mjs`, document.baseURI))).arrayBuffer(), h = prHex(new Uint8Array(await crypto.subtle.digest("SHA-256", b)));
@@ -662,34 +660,17 @@ const prFrame = () => prF ??= (async () => {   // fetched from this site, checke
     const n = new CSSStyleSheet(); n.replaceSync(r.map(x => x.cssText.replace(/^:root/, "prism-frame").replace(/^\.dark/, ".dark prism-frame")).join("\n")); return n; });
   return f; })().catch(e => { prF = null; throw e; });
 async function prVerify(f) { dispatchEvent(new Event("scroll")); return (await f.panels()).verifySession; }   // the frame's own panels module, so verifySession hears removals on the relay the frame uses. The frame loads it on a first move; this is one
-async function prSigner(L, store) {   // the Prism id, made by the frame or kept by it, then the signer the engine is opened with
+async function prSigner(L, store) {   // the Prism id, made by the frame or kept by it, then the signer the engine and the transport are opened with
   const f = await prFrame(); await f.viaAccount(a => a.reach()); if (!f.account) throw "the Prism ID could not be made in this browser";
-  return prismSignerStub({ frame: f, verifySession: await prVerify(f), hash: L.hash, store }).ready(); }
-/* prismSignerStub: a stand-in with the shape of uor-comms #46's prismSigner (host/prism.mjs), so the frame's flows run before that engine version is published. It signs with frame.sign and checks sessions with the
-   frame's verifySession as #46 does; it hears no removal and sends no session to peers, so two browsers do not connect on it. The engine's prismSigner replaces it with the pin */
-function prismSignerStub({ frame, verifySession, hash }) {
-  const known = new Map(), en = t => new TextEncoder().encode(t), kb = k => prBytes(k.slice(7)), u = t => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)); let own = null;
-  const learn = async t => { const a = hash(en(t)); if (known.has(prHex(a))) return a;
-    try { const s = JSON.parse(t), w = await verifySession(s, { fresh: 0, hear: false, now: s.envelope.body.at });
-      known.set(prHex(a), { t, id: kb(w.account), dev: kb(w.key), key: await crypto.subtle.importKey("raw", u(w.sessionKey), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]) }); return a; } catch (e) { return null; } };
-  const at = g => g instanceof Uint8Array && g.length === 96 && known.get(prHex(g.subarray(64))), me = () => known.get(prHex(own));
-  return { get identity() { return own && me().id; }, get device() { return own && me().dev; }, get session() { return own && me().t; },
-    async ready() { if (!own) await this.sign(en("uor-comms prism ready")); return this; },
-    async sign(b) { const { signature, delegation } = await frame.sign(b), a = await learn(JSON.stringify(delegation)); if (!a) throw new Error("the frame's session does not verify"); own = a;
-      const o = new Uint8Array(96); o.set(u(signature)); o.set(a, 64); return o; },
-    async verify(b, g, i, d) { const e = at(g); return !!e && prHex(e.id) === prHex(i) && prHex(e.dev) === prHex(d) && crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, e.key, g.subarray(0, 64), b); },
-    async verdict(i, d) { return [...known.values()].some(e => prHex(e.id) === prHex(i) && prHex(e.dev) === prHex(d)); },
-    learnSession: learn, sessionFor: g => (at(g) || {}).t || null, keysOf: h => [...known.values()].filter(e => prHex(e.id) === h).map(e => e.t),
-    async introduce(h, t) { const a = await learn(t); return !!a && prHex(known.get(prHex(a)).id) === h; } };
-}
-function prLink(t) {   // an invite: the Prism id, the 32 bytes after "sha256:" in its κ, as the κ writes them; a group's adds the room's address. A uc1 or ug1 link is from before Prism ID
+  return L.pr.prismSigner({ frame: f, verifySession: await prVerify(f), hash: L.hash, store }).ready(); }
+function prLink(t) {   // an invite: the Prism id, the 32 bytes after "sha256:" in its κ, as the κ writes them; a group's adds the room's address. A link from before Prism ID (#uc1, #ug1) says so
   const m = String(t).match(/#(p1|pg1)\.([0-9a-f]{64})(?:\.([0-9a-f]{64}))?$/);
   return m && (m[1] === "pg1") === !!m[3] ? { id: prBytes(m[2]), room: m[3] ? prBytes(m[3]) : null } : /#u[cg]1\./.test(t) ? { old: 1 } : null; }
 const prInvite = (base, id, room) => base.split("#")[0] + (room ? `#pg1.${prHex(id)}.${prHex(room)}` : `#p1.${prHex(id)}`);
-function prBook(s, L) {   // what the page asked of the device book, from the signer: whom it holds a session for, the invite, the link opened, and a person newly learned
+function prBook(s, L) {   // what the page asks of the signer: whom it holds a session for, the invite, and a person newly learned
   const heard = [], learn = s.learnSession;
   s.learnSession = async t => { let k = ""; try { k = JSON.parse(t).envelope.body.prism.slice(7); } catch (e) {} const n = s.keysOf(k).length, a = await learn(t); if (a && k && s.keysOf(k).length > n) for (const f of heard) f({ identity: k }); return a; };
-  return Object.assign(s, { devicesOf: t => s.keysOf(L.ev.hex(t)), invite: base => prInvite(base, s.identity), accept: link => (prLink(link) || {}).id || null, onLearn: f => heard.push(f) }); }
+  return Object.assign(s, { devicesOf: t => s.keysOf(L.ev.hex(t)), invite: base => prInvite(base, s.identity), onLearn: f => heard.push(f) }); }
 async function prOld() {   // a browser identity or its chats from before Prism ID (decision 26)
   let was = ""; try { was = localStorage.getItem(ENGON) || ""; } catch (e) {} if (/^real /.test(was)) return true;
   try { return (await indexedDB.databases()).some(d => ["holo-messenger-engine", "uor-comms:holo-messenger-device"].includes(d.name)); } catch (e) { return false; } }
@@ -700,10 +681,10 @@ function prFresh() {   // no migration: said once, then cleared, and the page st
 async function prDevices() {   // You, Devices: the frame's own panel, on its list of devices
   try { const f = await prFrame(); await f.viaAccount(a => a.reach()); const p = f.shadowRoot.getElementById("account-panel"); if (!p.matches(":popover-open")) p.showPopover();
     const d = f.shadowRoot.getElementById("account-devices"); if (d && !d.hidden) d.click(); } catch (e) { toastMsg("Devices could not be opened", "The Prism frame did not load. Check your connection and try again."); } }
-/* what the engine keeps in this browser: the engine's store, the host's browserStore, IndexedDB "uor-comms:holo-messenger-device" (with the store's own marker in localStorage);
-   this page's database "holo-messenger-engine": the identity and device key pair (CryptoKeys, not extractable), the book of keys, whom to look for, the edits and reactions seen,
-   your own name and the names you give people; and "hm-engine-on" in localStorage, so a reload resumes. Sign out deletes all of it, with the page's preferences (hm- keys) */
-const ENGDB = PRISM ? "holo-messenger-prism" : "holo-messenger-engine", ENGON = "hm-engine-on", engStoreName = id => "holo-messenger-" + id, ENGDEV = PRISM ? "prism" : "device";
+/* what the engine keeps in this browser: the engine's store, the host's browserStore, IndexedDB "uor-comms:holo-messenger-prism" (with the store's own marker in localStorage), with the sessions events name;
+   this page's database "holo-messenger-prism": the Prism id the chats are under, whom to look for, your own name and the names you give people; and "hm-engine-on" in localStorage, so a reload resumes.
+   The Prism id and its device keys are the frame's. Sign out deletes the page's part, with the page's preferences (hm- keys) */
+const ENGDB = "holo-messenger-prism", ENGON = "hm-engine-on", engStoreName = id => "holo-messenger-" + id, ENGDEV = "prism";
 const idbDo = q => new Promise((ok, no) => { q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
 const engDbOpen = () => new Promise((ok, no) => { let made = false; const q = indexedDB.open(ENGDB, 1);
   q.onupgradeneeded = () => { made = true; q.result.createObjectStore("people"); q.result.createObjectStore("meta"); }; q.onsuccess = () => ok({ db: q.result, made }); q.onerror = () => no(q.error); });
@@ -724,8 +705,8 @@ async function engWipe() {   // deletes every engine database in this browser an
   try { for (const k of Object.keys(localStorage)) if (k.startsWith("uor-comms:holo-messenger-")) localStorage.removeItem(k); localStorage.removeItem(ENGON); } catch (e) {}
 }
 function engLost(kind) {   // what restore found, said before anything is shown: never a partial set of chats as if it were all
-  const ev = kind === "evicted", old = kind === "older", why = old ? "The chats kept here come from an earlier test version and cannot continue between browsers." : ev ? "The browser cleared this page's data, as browsers do when storage runs low or site data is cleared." : "The key this browser signs with is gone, so the chats kept here cannot continue and nobody can reach you.";
-  stage(`<h2>${old ? "The chats are from an earlier version" : ev ? "The chats were cleared" : "The keys are missing"}</h2>${explain(why, "Start fresh deletes what is left and makes a new identity.", "What is left is not shown, so no chat looks complete when it is not, and it cannot be brought back.")}${acts(["fresh", "Start fresh"])}`)
+  const ev = kind === "evicted", old = kind === "older", why = old ? "The chats kept here come from an earlier test version and cannot continue between browsers." : ev ? "The browser cleared this page's data, as browsers do when storage runs low or site data is cleared." : "The chats kept here are under another Prism ID: this browser was removed from it, or joined another.";
+  stage(`<h2>${old ? "The chats are from an earlier version" : ev ? "The chats were cleared" : "The chats are under another Prism ID"}</h2>${explain(why, "Start fresh deletes what is left and starts again under the Prism ID this browser holds.", "What is left is not shown, so no chat looks complete when it is not, and it cannot be brought back.")}${acts(["fresh", "Start fresh"])}`)
     .onclick = e => { if (e.target.closest("[data-o]")) { unstage(); engWipe().then(() => engineStart()); } };
 }
 const engReset = () => { S.yt = null; S.rooms = []; S.cur = null; S.panel = false; S.mode = null; S.edit = null; HIST.length = 0; hpos = -1; REC = UI.rec || []; MSEL.clear(); SEL.clear(); $("#app").classList.remove("in-room"); };
@@ -889,12 +870,12 @@ async function engInvite(r, ids, kept) { if (!kept) closeOverlay(); const no = i
   if (no.length) confirmDlg(`${no.length > 1 ? no.length + " people were" : esc(U[no[0]].n) + " was"} not added`, explain("This browser has no key for them: keys arrive with invite links, or through a group you share.", "Swap invite links with them, then add them.", "Everyone else was invited."), "OK", "primary", () => {});
   drawPanel(); }
 
-/* ---------- real people (uor-comms host/README.md at #21: "Whose key is whose", "Connecting two browsers"):
-   one engine, this browser's own identity and device key, the device book as signer and verdict, and the WebRTC transport with ntfy.sh as its rendezvous. The book alone decides whose key is whose ---------- */
+/* ---------- real people (uor-comms host/README.md, "What the caller supplies", "Connecting two browsers"):
+   one engine, the Prism id and this browser's Prism device, the prismSigner as signer and verdict, and the WebRTC transport with ntfy.sh as its rendezvous. The signer alone decides whose device is whose ---------- */
 const ENGHONEST = [   // what is real and what is not, in full: About. The first run says it short, and the strip says the one limit
   "Messages go straight between your browser and those of the people you invite; no server keeps or passes them on.",
-  "Browsers find each other through ntfy.sh, a public server, on topics made from room and identity addresses, so anyone who has seen a room's address can see when its members connect. A public Google STUN server and the people you connect to see your network address. Both people must be online at the same time. People on different networks can reach each other through a member's device that passes messages on: one step, with both online through it." + (PRISM ? "" : " Keys travel in invite links until Prism ID."),
-  "Nothing is encrypted yet, so send nothing sensitive; post-quantum encryption is planned. A message holds up to 4,096 bytes of text. " + (PRISM ? "The names you give and every chat stay in this browser until you sign out; your devices hold your Prism ID." : "Your identity, keys, the names you give and every chat stay in this browser until you sign out.")];
+  "Browsers find each other through ntfy.sh, a public server, on topics made from room and identity addresses, so anyone who has seen a room's address can see when its members connect. A public Google STUN server and the people you connect to see your network address. Both people must be online at the same time. People on different networks can reach each other through a member's device that passes messages on: one step, with both online through it.",
+  "Nothing is encrypted yet, so send nothing sensitive; post-quantum encryption is planned. A message holds up to 4,096 bytes of text. The names you give and every chat stay in this browser until you sign out; your devices hold your Prism ID."];
 const engStrip = () => `Not encrypted yet, so send nothing sensitive. ${engNetWord()}`;
 const engNetWord = () => { const s = EN.status, n = EN.me && EN.me.transport ? EN.me.transport.peers().length : 0; return s === "online" ? `Connected to ${n} browser${n === 1 ? "" : "s"}.` : s === "connecting" ? "Looking for the people you know." : "Offline."; };
 const engKnown = id => { const t = engId(id); return !!t && id !== "me" && !!EN.me && !!EN.me.book && EN.me.book.devicesOf(t).length > 0; };   // the book holds a key for this person: only they can be reached or added
@@ -907,20 +888,17 @@ function engMarkRead(r, any) {   // engine.markRead: when the chat's newest mess
   if (!any && (document.hidden || S.cur !== r.id || !tl || r.hi != null || tl.scrollHeight - tl.scrollTop - tl.clientHeight > 56)) return;
   const e = [...r.ev].reverse().find(x => x.addr && !x.pend); if (!e || r.mk === e.addr) return; r.mk = e.addr;
   EN.me.engine.markRead(r.room, EN.lib.ev.unhex(e.addr)).then(m => { if (m) engSched(); }).catch(er => { r.mk = null; engLog("marking read failed: " + engWhy(er)); }); }
-function engInviteDlg() {   // book.invite(base): this device's key and a fresh one-time token, as a link and its picture code
+function engInviteDlg() {   // the invite: your Prism id, as a link and its picture code
   const link = EN.me.book.invite(location.href.split("#")[0]);
-  dialog(`<header><h3>Invite someone</h3>${CLOSE}</header><div class="c">${(PRISM ? explain("This link lets people reach you.", "Send it, or let them scan the code: when they open it while you are both online, your browsers connect and either of you can start a chat.", "It carries only your Prism ID, so anyone who has it can reach you.") : explain("This link lets one person reach you.", "Send it, or let them scan the code: when they open it while you are both online, your browsers connect and either of you can start a chat.", "It works once, so make a new link for each person. Anyone who sees it learns your device key."))}<div class="addr">${esc(link)}</div>${qrPic(link, "Picture code of your invite link")}</div>
-    <footer><button class="btn" data-close>Close</button><button class="btn primary" id="shc" autofocus>Copy link</button></footer>`, sc => { $("#shc", sc).onclick = () => copyText(link, "Link copied", PRISM ? "Anyone who has it can reach you." : "It works once, for one person."); });
+  dialog(`<header><h3>Invite someone</h3>${CLOSE}</header><div class="c">${explain("This link lets people reach you.", "Send it, or let them scan the code: when they open it while you are both online, your browsers connect and either of you can start a chat.", "It carries only your Prism ID, so anyone who has it can reach you.")}<div class="addr">${esc(link)}</div>${qrPic(link, "Picture code of your invite link")}</div>
+    <footer><button class="btn" data-close>Close</button><button class="btn primary" id="shc" autofocus>Copy link</button></footer>`, sc => { $("#shc", sc).onclick = () => copyText(link, "Link copied", "Anyone who has it can reach you."); });
 }
-function engLinkOpen(link) {   // an invite link opened: transport.reach(book.accept(link)), then a chat is offered with the name you give them
+function engLinkOpen(link) {   // an invite link opened: transport.reach(the Prism id it carries), then a chat is offered with the name you give them
   try { history.replaceState(history.state, "", location.href.split("#")[0]); } catch (e) {}
   if (!EN.ready || $("#onb")) { EN.link = link; return; }   // the identity is made first; the link is taken once the first-run steps finish
-  const L = EN.lib, pl = PRISM && prLink(link), gl = !PRISM && String(link).match(/#ug1\.([0-9a-f]{64})\.(uc1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/);   // a group's link: #pg1.<Prism id>.<room> with Prism ID, else #ug1.<room>.<a person's invite>
+  const L = EN.lib, pl = prLink(link), who = pl && pl.id;   // #p1.<Prism id>, or a group's #pg1.<Prism id>.<room>
   if (pl && pl.old) return confirmDlg("This link is from an older version", explain("Links made before Prism ID cannot be opened.", "Ask for a new link.", ""), "OK", "primary", () => {});
-  if (gl) return engGroupLink(gl[1], link.split("#")[0] + "#" + gl[2]);
-  const who = EN.me.book.accept(link);
-  if (pl && pl.room && who && L.ev.hex(who) !== EN.me.hex) { EN.me.transport.reach(who); const g = EN.rooms.get(L.ev.hex(pl.room)); if (g && S.rooms.includes(g)) { closeOverlay(); return openRoom(g.id); }   // a group's link: its member is looked for, and the group shows once they invite you
-    return confirmDlg("You are not in this group yet", explain("The link names the group and one of its members.", "Your browser looks for that member; the group shows here once they invite you.", ""), "OK", "primary", () => {}); }
+  if (pl && pl.room) return engGroupLink(L.ev.hex(pl.room), who);
   if (!who || L.ev.hex(who) === EN.me.hex) return confirmDlg("That link did not work", explain(who ? "It is your own invite link." : "It is not a whole invite link.", who ? "Send it to someone else." : "Ask for the link again and open all of it.", ""), "OK", "primary", () => {});
   const h = L.ev.hex(who), id = engPerson(h); EN.me.transport.reach(who);
   if (!EN.reach.has(h)) { EN.reach.add(h); engMeta("reach", [...EN.reach]); }   // whom to look for after a reload, until a chat is shared
@@ -928,15 +906,15 @@ function engLinkOpen(link) {   // an invite link opened: transport.reach(book.ac
   dialog(`<header><h3>Start a chat</h3></header><div class="c">${explain("You opened their invite link.", "Start the chat, and it reaches them whenever you are both online.", "")}${nameField(id)}</div><footer><button class="btn" data-close>Not now</button><button class="btn primary" id="ok">Start chat</button></footer>`,
     sc => { $("#ok", sc).onclick = () => { setName(id, $("#cn2", sc).value); closeOverlay(); engOpenDm(id); }; $("#cn2", sc).onkeydown = e => { if (e.key === "Enter") $("#ok", sc).click(); }; });
 }
-/* group links (uor-comms decision 23): <page>#ug1.<room>.<a person's invite>. The opener accepts the person, asks a connected browser for transport.preview(room), which gives the name,
-   picture and number of members only, and joins an open room after transport.hold(room). With Prism ID a group's link is #pg1 (prInvite) */
-const engGroupLinkOf = r => { const base = location.href.split("#")[0], p = EN.me.book.invite(base); return base + "#ug1." + r.eng + "." + p.slice(p.indexOf("#") + 1); };
+/* group links (uor-comms decision 23): <page>#pg1.<the sender's Prism id>.<room>. The opener reaches the sender, asks a connected browser for transport.preview(room), which gives the name,
+   picture and number of members only, and joins an open room after transport.hold(room) */
+const engGroupLinkOf = r => prInvite(location.href, EN.me.identity, EN.lib.ev.unhex(r.eng));
 function engGroupLinkDlg(r) { const link = engGroupLinkOf(r);
-  dialog(`<header><h3>Group link</h3>${CLOSE}</header><div class="c">${explain("Whoever opens it can reach you and see the group's name, picture and number of members, never its messages or its members.", r.open ? "Anyone with the link may then join." : "The group is invite only, so someone in it has to invite them.", "It works for one person, so make a new one for each.")}<div class="addr">${esc(link)}</div>${qrPic(link, "Picture code of the group link")}</div>
-    <footer><button class="btn" data-close>Close</button><button class="btn primary" id="shc" autofocus>Copy link</button></footer>`, sc => { $("#shc", sc).onclick = () => copyText(link, "Link copied", "It works for one person."); }); }
+  dialog(`<header><h3>Group link</h3>${CLOSE}</header><div class="c">${explain("Whoever opens it can reach you and see the group's name, picture and number of members, never its messages or its members.", r.open ? "Anyone with the link may then join." : "The group is invite only, so someone in it has to invite them.", "It carries your Prism ID and the group's address, so anyone who has it can use it.")}<div class="addr">${esc(link)}</div>${qrPic(link, "Picture code of the group link")}</div>
+    <footer><button class="btn" data-close>Close</button><button class="btn primary" id="shc" autofocus>Copy link</button></footer>`, sc => { $("#shc", sc).onclick = () => copyText(link, "Link copied", "Anyone who has it can use it."); }); }
 const engWaitFor = async (f, ms) => { for (const t0 = Date.now(); Date.now() - t0 < ms; await new Promise(z => setTimeout(z, 300))) if (f()) return true; return false; };
-async function engGroupLink(rh, person) {   // a group link opened: the preview, then Join
-  const L = EN.lib, who = EN.me.book.accept(person), room = L.ev.unhex(rh), mine = EN.rooms.get(rh);
+async function engGroupLink(rh, who) {   // a group link opened: the preview, then Join
+  const L = EN.lib, room = L.ev.unhex(rh), mine = EN.rooms.get(rh);
   if (!who) return confirmDlg("That link did not work", explain("It is not a whole group link.", "Ask for the link again and open all of it.", ""), "OK", "primary", () => {});
   if (mine && S.rooms.includes(mine) && !mine.invite) { closeOverlay(); return openRoom(mine.id); }
   const h = L.ev.hex(who), id = engPerson(h); if (h !== EN.me.hex) { EN.me.transport.reach(who); if (!EN.reach.has(h)) { EN.reach.add(h); engMeta("reach", [...EN.reach]); } }
@@ -972,22 +950,21 @@ async function engineStart(resume) {   // resume: engine mode was on before this
   let lost = "";
   try { const L = EN.lib = await engineLoad(); Object.assign(EN, { hid: new Set(), reasked: new Set(), may: new Map(), mayStale: new Set(), side: new Set(), q: Promise.resolve(), sp: Promise.resolve(), who: new Map(), ids: new Map(), rooms: new Map(), ev: new Map(), pend: new Map(), meta: new Map(), log: [], off: new Map(), offStale: new Set(), smay: new Map(), sv: new Map(), reach: new Set(), asked: new Set(), names: new Map(), status: "offline" });
     let was = ""; try { was = localStorage.getItem(ENGON) || ""; } catch (e) {}
-    if (resume && !(PRISM ? /^prism / : /^real /).test(was)) lost = "older";   // the earlier in-tab engine mode, with made-up people in this tab: its chats cannot go on between browsers
+    if (resume && !/^prism /.test(was)) lost = "older";   // an earlier engine mode: its chats cannot go on under the Prism id
     if (!resume) await engWipe();
     const { db, made } = await engDbOpen(); EN.db = db; const recs = made ? new Map() : await engDbAll("people"), meta = made ? new Map() : await engDbAll("meta");
-    let own = recs.get("own"); const kept = await L.browserStore(L.hash, { name: engStoreName(ENGDEV) }), sig = PRISM && await prSigner(L, kept);
-    if (sig && own && L.ev.hex(own.identity) !== L.ev.hex(sig.identity)) lost = "keys";   // the frame holds another Prism id now (this device was removed, or the id was replaced): the chats kept here are not its
+    let own = recs.get("own"); const kept = await L.browserStore(L.hash, { name: engStoreName(ENGDEV) }), sig = await prSigner(L, kept);
+    if (own && L.ev.hex(own.identity) !== L.ev.hex(sig.identity)) lost = "keys";   // the frame holds another Prism id now (this device was removed, or joined another id): the chats kept here are not its
     if (resume && !lost && !own) lost = "keys"; if (resume && !lost && kept.evicted) lost = "evicted";
     EN.me = { kept };
     if (!lost) {
-      if (!own) { own = sig ? { identity: sig.identity } : { identity: crypto.getRandomValues(new Uint8Array(32)), ...(await L.tr.newDeviceKey()) }; await engDbPut("people", "own", own); }   // trust.mjs newDeviceKey: the private half cannot be exported; the raw public key is what the book and links carry
+      if (!own) { own = { identity: sig.identity }; await engDbPut("people", "own", own); }   // the Prism id the chats kept here are under
       for (const [k, v] of meta) if (/^[0-9a-f]{64}$/.test(k)) idbDo(EN.db.transaction("meta", "readwrite").objectStore("meta").delete(k)).catch(() => {}); else EN.meta.set(k, v);   // a room's name, description and picture an earlier version kept here: the engine holds them now, so the old records are deleted
       EN.side = new Set(EN.meta.get("side") || []); EN.names = new Map(Object.entries(EN.meta.get("names") || {})); U.me.n = EN.meta.get("myname") || "You";
-      const book = sig ? prBook(sig, L) : L.tr.deviceBook({ hash: L.hash, own, saved: EN.meta.get("book") || null, save: s => engMeta("book", s) });
-      const transport = L.tp.webrtcTransport({ rendezvous: L.tp.ntfyRendezvous(), signer: book, verdict: book.verdict, hash: L.hash, store: kept, forward: S.set.passOn === true });   // forward: the person's consent to pass content on (Privacy, Pass messages on), off unless given
-      const engine = L.open({ identity: own.identity, device: book.device, kernel: L.kernel, hash: L.hash, store: kept, signer: book, verdict: book.verdict, transport, receipts: S.set.rcSend !== false });
-      EN.me = { id: "me", identity: own.identity, hex: L.ev.hex(own.identity), engine, book, transport, kept, store: kept }; EN.who.set(EN.me.hex, "me");
-      for (const h of Object.keys((EN.meta.get("book") || {}).people || {})) if (h !== EN.me.hex) engPerson(h);   // the people this browser holds a key for
+      const book = prBook(sig, L), verdict = (i, d) => sig.verdict(i, d);   // host/README.md: the same signer to the engine and the transport
+      const transport = L.tp.webrtcTransport({ rendezvous: L.tp.ntfyRendezvous(), signer: sig, verdict, hash: L.hash, store: kept, forward: S.set.passOn === true });   // forward: the person's consent to pass content on (Privacy, Pass messages on), off unless given
+      const engine = L.open({ identity: sig.identity, device: sig.device, kernel: L.kernel, hash: L.hash, store: kept, signer: sig, verdict, transport, receipts: S.set.rcSend !== false });
+      EN.me = { id: "me", identity: sig.identity, hex: L.ev.hex(sig.identity), engine, book, transport, kept, store: kept }; EN.who.set(EN.me.hex, "me");
       const r0 = performance.now(); EN.restoring = 1;   // host/README.md: restore() once; it admits every kept event again, parents first
       const n = await engOp(async () => { await engine.restore(); return (await kept.events()).length; }); EN.restoring = 0; EN.restored = { ms: performance.now() - r0, events: n, all: performance.now() - t0 };
       for (const h of EN.meta.get("reach") || []) { EN.reach.add(h); transport.reach(L.ev.unhex(h)); }
@@ -1002,7 +979,7 @@ async function engineStart(resume) {   // resume: engine mode was on before this
   } catch (e) { clearTimeout(slow); EN.starting = 0; EN.restoring = 0; busy(); return engFailed(e); }
   if (lost) { clearTimeout(slow); EN.starting = 0; busy(); return engLost(lost); }
   closeOverlay(); EN.on = 1; engReset(); $("#demo").textContent = engStrip();
-  try { localStorage.setItem(ENGON, (PRISM ? "prism " : "real ") + ENGV.version); } catch (e) {}   // a reload resumes on the chats kept here, until Sign out
+  try { localStorage.setItem(ENGON, "prism " + ENGV.version); } catch (e) {}   // a reload resumes on the chats kept here, until Sign out
   await engSync(); EN.ready = 1; EN.starting = 0; clearTimeout(slow); busy(); drawAll(); drawRoom(); engNet();
   EN.tick = setInterval(() => { const k = EN.me.transport.peers().sort().join(); if (k !== EN.pk) { EN.pk = k; for (const [a, v] of EN.sv) if (v === null) EN.sv.delete(a); engNet(); engAgain(); engSched(); } }, 2000);   // who is connected, for the banner in each chat; a change of peers asks again for content nobody held
   setTimeout(() => engCatchUp().catch(er => engLog("the content catch-up failed: " + engWhy(er))), 0);   // after the chats show, never before
@@ -1031,9 +1008,9 @@ function engAbout() {
   const pin = `version <span class="addr">${ENGV.version}</span>, built from uor-comms commit <span class="addr">${ENGV.commit.slice(0, 12)}</span>`;
   if (!EN.on) return `${P0}The uor-comms engine, ${pin}, is not running in this tab yet. It is loaded from uor-foundation.github.io and runs only after every file matches the BLAKE3 this page pins.</p>${explain(...ENGHONEST)}`;
   return `${P0}<b>Every chat runs on the uor-comms engine</b>, ${pin}, loaded from uor-foundation.github.io and checked file by file against its BLAKE3 manifest before it ran (${ENGV.size.toLocaleString()} bytes, ${ENGV.ms.toFixed(0)} ms). ${esc(engNetWord())}</p>${explain(...ENGHONEST)}
-    ${P0}<b>Whose key is whose.</b> ${PRISM ? "Your identity is your Prism ID. Each event names it and the device that signed it, and is checked against the Prism ID's own record of its devices; an event from a device removed from it is refused once that removal is heard." : "Your identity is 32 random bytes made in this browser; its private key cannot be read out. Until Prism ID, a key is learned four ways only: you open someone's invite link; someone opens yours and shows its one-time token; a trusted device of theirs vouches for a new one; or a group member passes on the keys of the others in it, so you trust whoever let you in. Anyone else is refused."} The engine has no names: each person shows by the name you gave them, kept only here, else by the start of their identity.</p>
+    ${P0}<b>Whose key is whose.</b> Your identity is your Prism ID. Each event names it and the device that signed it, and is checked against the Prism ID's own record of its devices; an event from a device removed from it is refused once that removal is heard. The engine has no names: each person shows by the name you gave them, kept only here, else by the start of their identity.</p>
     ${P0}<b>Read in windows.</b> A chat opens on its newest 50 events and reads 50 more as you scroll up; a message that arrives late takes its place. Each message's text is fetched as soon as its event arrives, so it is kept here while its sender is offline; missing text is asked for again whenever a browser connects. Search reads each chat back to its start first, at most ${ENGPAGE.search.toLocaleString()} events, and says when it stopped short. Links lists the messages loaded so far.</p>
-    ${P0}<b>Kept in this browser.</b> The engine's store keeps every event and its text; this page keeps ${PRISM ? "the names you give" : "your identity, keys and the names you give"}. A reload admits every kept event again before anything shows${EN.restored ? ` (this load: ${EN.restored.events.toLocaleString()} events in ${EN.restored.ms.toFixed(0)} ms)` : ""}. ${PRISM ? "Your devices hold your Prism ID; Devices links, lists and removes them, and its recovery kit brings it back." : "Your device key cannot be read out, so this identity lives here only: there is no recovery kit and no other device yet."} Messages that were not sent are not kept.</p>
+    ${P0}<b>Kept in this browser.</b> The engine's store keeps every event and its text; this page keeps the names you give. A reload admits every kept event again before anything shows${EN.restored ? ` (this load: ${EN.restored.events.toLocaleString()} events in ${EN.restored.ms.toFixed(0)} ms)` : ""}. Your devices hold your Prism ID; Devices links, lists and removes them, and its recovery kit brings it back. Messages that were not sent are not kept.</p>
     ${P0}What you may do to a person, each role you may give and whether you may leave are the engine's answer (offered()); a refusal shows in plain words with the engine's own word. Only people whose key this browser holds can be added to a chat. Each new group is a room of its own, and its members pass on each other's keys, so everyone can check everyone's messages. An invitation reaches a connected person at once, with the room so far. Someone removed or banned keeps the chat, readable and closed, with the reason.</p>
     ${P0}<b>Room settings are the engine's.</b> Name, description, picture, who can join and the power each action needs are read from and changed through the engine; each change is an event every member sees as a line in the chat, and a control shows only where the engine would accept it. New groups are invite only unless you pick Anyone with the link: a group link then shows a person not in it the name, picture and number of members only, and lets them join. Anyone may send and invite; removing, banning, lifting a ban, changing roles, deleting other people's messages and changing settings need a moderator (power 50). Nobody can set a power above their own, and a direct chat changes only its name, description and picture.</p>
     ${P0}<b>Sending and reading.</b> A clock shows while a message is signed and stored, one tick once it is announced. Read receipts are signed markers, never events: a chat is marked read when its newest messages are on screen, and Message info lists who has read yours. A message someone has read was delivered to them, so it shows two ticks once one person has read it and the read colour once everyone has; until then one tick stays, since the engine reports no delivery of its own. Unread counts are the engine's, over the whole room, with a plus while some text has not arrived. With Send read receipts off, your markers stay on this device. The line over a chat says when some people are reachable only through other members, or nobody is connected. A message no browser in the chat holds yet says so in its info, and Try again announces it once more. A message holds up to ${ENGLIMIT.text.toLocaleString()} bytes of text and ${ENGLIMIT.mentions} mentions.</p>
@@ -1408,7 +1385,7 @@ function memList() {   // the people of a room: you first, then by role, then by
   const act = (attr, icon, t) => `<button class="rw m" ${attr}><span class="av ic">${icon}</span><span class="grow"><span class="n">${t}</span></span></button>`;
   const mem = r.members.filter(hit).sort((a, b) => (b === "me") - (a === "me") || lv(b) - lv(a) || byName(a, b));
   $("#mc").textContent = (q ? mem.length + " of " : "") + n + (n === 1 ? " person" : " people");
-  box.innerHTML = (q || !engCanAny(r, "invite") ? "" : act("data-invite", I.addp, "Add people") + act('data-nc="code"', I.qr, "Invite someone new by link")) + (!q && !PRISM && (r.open || myPower(r) >= ((r.est && r.est.power.invite) || 0)) ? act('data-glink', I.hash, "Group link") : "")   // a group link (uor-comms decision 23) for a member whose role may invite, or in an open group; with Prism ID a group is reached by its pg1 link
+  box.innerHTML = (q || !engCanAny(r, "invite") ? "" : act("data-invite", I.addp, "Add people") + act('data-nc="code"', I.qr, "Invite someone new by link")) + (!q && (r.open || myPower(r) >= ((r.est && r.est.power.invite) || 0)) ? act('data-glink', I.hash, "Group link") : "")   // a group's #pg1 link (uor-comms decision 23) for a member whose role may invite, or in an open group
     + (mem.map(id => row(id, role(lv(id)))).join("") + (r.invited || []).filter(hit).map(id => row(id, "Invited")).join("") + (myPower(r) >= 50 ? (r.banned || []).filter(hit).map(id => row(id, "Banned")).join("") : "") || `<div class="empty">Nobody here matches "${esc(q)}".</div>`);
 }
 const CARDS = {   // what each card holds: its title, how many items, their rows, and the words for when it holds none
@@ -1558,7 +1535,7 @@ function drawNav() {   // icon over label, a pill behind the one you are on, the
 function setTab(t) { const was = (document.activeElement || document.body).closest("#nav"); S.tab = t; if (S.find) { S.find = false; $("#filter").value = ""; } SEL.clear(); $("#app").classList.toggle("you", t === "you"); $("#you").hidden = t !== "you";
   if (t === "chats" && $("#app").classList.contains("nolist") && panes(innerWidth) > 1) noList(false); else drawList();
   if (was) $(`[data-nav="${t}"]`).focus(); }
-const YOU = { profile: "Profile", account: "Account", privacy: "Privacy", chats: "Chats", notify: "Notifications", storage: "Storage and data", keys: "Keyboard shortcuts", about: "Help and about" };   // no Linked devices: the device key cannot leave this browser
+const YOU = { profile: "Profile", account: "Account", privacy: "Privacy", chats: "Chats", notify: "Notifications", storage: "Storage and data", keys: "Keyboard shortcuts", about: "Help and about" };   // no Linked devices tab: You, Devices opens the Prism frame's panel
 const focusKey = el => { if (el.id) return "#" + el.id; const a = [...el.attributes].find(x => x.name.startsWith("data-")); return a ? `[${a.name}="${a.value}"]` : ""; };   // how to find a control again after its screen is redrawn
 const youBack = () => settingsBack(S.ysub ? 1 : 0, S.yfrom === "chats" ? 1 : 0);
 function drawYou(force) {   // your profile row, then one list of settings: an icon, a title and what it holds. A row opens its screen in this same column, with a back arrow
@@ -1566,7 +1543,7 @@ function drawYou(force) {   // your profile row, then one list of settings: an i
   const th = S.set.theme[0].toUpperCase() + S.set.theme.slice(1), P = panes(innerWidth), bk = youBack(), row = (n, html) => rowShown(n, P) ? html : "";   // Settings.rowShown and Settings.settingsBack
   const h = t ? `<div class="bar" style="padding:0 4px;gap:0">${bk ? `<button class="icon" data-yback aria-label="${["", "Back to You", "Back to Chats"][bk]}" title="Back">${I.back}</button>` : ""}<h1 class="grow" style="padding-left:12px">${YOU[t]}</h1></div><div class="ybody">${youSub(t)}</div>`
     : `<div class="bar"><h1 class="grow">You</h1></div><div class="ybody">${row(0, `<div class="pr"><button class="rw yr" data-tab="profile">${myFace()}<span class="grow"><span class="n" style="font-weight:600">${esc(U.me.n)}</span><span class="p">${EN.me && EN.me.hex ? "Holo ID " + esc(shortId(EN.me.hex)) : "Not made yet"}</span></span></button>${EN.ready ? `<button class="icon" data-nc="mine" aria-label="Your invite link" title="Your invite link">${I.qr}</button>` : ""}</div>`)}
-    <hr>${row(1, irow('data-tab="account"', I.key, "Account", "Your identity, sign out"))}${row(2, irow('data-tab="privacy"', I.lock, "Privacy", "Read receipts, typing, passing messages on"))}${PRISM ? row(3, irow("data-devices", I.dev, "Devices", "Link, list and remove your devices")) : ""}
+    <hr>${row(1, irow('data-tab="account"', I.key, "Account", "Your identity, sign out"))}${row(2, irow('data-tab="privacy"', I.lock, "Privacy", "Read receipts, typing, passing messages on"))}${row(3, irow("data-devices", I.dev, "Devices", "Link, list and remove your devices"))}
     ${row(4, irow('data-tab="chats"', I.chat, "Chats", `${th} theme, text size ${S.set.size}`))}${row(5, irow('data-tab="notify"', I.bell, "Notifications", S.set.notify ? "On" : "Off"))}${row(6, irow('data-tab="storage"', I.db, "Storage and data", "Kept in this browser"))}
     ${row(7, irow('data-tab="keys"', I.kb, "Keyboard shortcuts"))}${row(8, irow('data-tab="about"', I.info, "Help and about", "Version 0.2.0"))}</div>`;
   if (S.yk === h) return; const sb = $(".ybody", y), top = sb && S.yt === t ? sb.scrollTop : 0, f = y.contains(fe) && focusKey(fe);
@@ -1579,10 +1556,9 @@ function youSub(t) {   // one settings screen. Every setting sits under the head
   const seg = (n, a, opts, cur, d = "") => `<div class="set col" role="group" aria-label="${n}"><span>${n}${d ? `<small>${d}</small>` : ""}</span><div class="seg">${opts.map(([v, x]) => `<button data-${a}="${v}" aria-pressed="${cur === v}">${x}</button>`).join("")}</div></div>`;
   const act = (n, d, btn) => `<div class="set"><span class="grow">${n}<small>${d}</small></span>${btn}</div>`, head = x => `<div class="sect">${x}</div>`;
   if (t === "profile") return `<div class="hero"><button data-avbig="me" aria-label="Show picture full size">${av(U.me.n, "xl")}</button></div>
-    ${irow("data-acname", I.edit, "Your name", (U.me.n === "You" ? "Not set" : esc(U.me.n)) + " · only you see it")}${personRows("me")}${EN.ready ? irow('data-nc="mine"', I.qr, "Your invite link", "Lets one person reach you") : ""}`;
-  if (t === "account") return (PRISM ? act("You chat as your Prism ID", "Your devices hold it, and its recovery kit brings it back. Devices, in You, links, lists and removes them.", "")
-      : act("Your identity lives in this browser", "It cannot move to another device or be backed up yet. Signing out or clearing this site's data ends it for good.", ""))
-    + "<hr>" + irow("data-signout", I.out, "Sign out", PRISM ? "Deletes your chats and settings from this browser" : "Deletes your identity, chats and settings from this browser", " bad");
+    ${irow("data-acname", I.edit, "Your name", (U.me.n === "You" ? "Not set" : esc(U.me.n)) + " · only you see it")}${personRows("me")}${EN.ready ? irow('data-nc="mine"', I.qr, "Your invite link", "Lets people reach you") : ""}`;
+  if (t === "account") return act("You chat as your Prism ID", "Your devices hold it, and its recovery kit brings it back. Devices, in You, links, lists and removes them.", "")
+    + "<hr>" + irow("data-signout", I.out, "Sign out", "Deletes your chats and settings from this browser", " bad");
   if (t === "privacy") return sw("rcSend", "Send read receipts", "Off: this browser sends nobody your receipts. You still see theirs.") + sw("tySend", "Send typing notices", "Seen by people connected to you. Never stored.") + sw("tyShow", "Show typing notices")
     + sw("passOn", "Pass messages on for my chats") + `<div class="yp" style="padding-top:0;color:var(--ink3);font-size:var(--preview)">${explain(...PASSON)}</div>` + `<hr><div class="yp">${privacyText()}</div>`;
   if (t === "chats") return seg("Theme", "theme2", [["system", "System"], ["light", "Light"], ["dark", "Dark"]], S.set.theme) + sw("contrast", "High contrast")
@@ -1751,7 +1727,7 @@ function legal(k) {   // opened over Settings, and closes back to it
     : `<header><h3>Privacy</h3>${CLOSE}</header><div class="c">${privacyText()}</div>`, null, true);
 }
 const privacyText = () => { const g = (t, x) => `<div class="grp"><h4>${t}</h4><div>${x}</div></div>`;   // what this browser keeps and what leaves it: the Privacy screen and the Privacy dialog
-  return g("What is kept", (PRISM ? "In this browser only: every chat and message," : "In this browser only: your identity and keys, every chat and message,") + " your name and the names you give people, your settings, and each chat's marks, draft and how far you have read.")
+  return g("What is kept", "In this browser only: every chat and message, your name and the names you give people, your settings, and each chat's marks, draft and how far you have read.")
     + g("What is sent", "Your messages, edits, reactions, deletions and group changes, to the browsers in that chat. To find each other, browsers use ntfy.sh, a public server; the people you connect to and a public Google server see your network address. Never the names you give: they stay here.")
     + g("Not encrypted yet", "Messages travel and are stored readable, so send nothing sensitive.")
     + g("Deleted once", "Data kept by an earlier test version of this page, if any, was deleted on first load. Your chats were not touched.")
@@ -1935,8 +1911,8 @@ function scanCode(sc, box, onText) {
     tm = setInterval(() => { if (!sc.isConnected) return stop(); if (v.readyState > 1) det.detect(v).then(l => { if (l[0] && sc.isConnected && onText(l[0].rawValue) !== false) stop(); }).catch(() => {}); }, 300);   // the camera is let go when a code is read or the dialog closes
   }).catch(() => say("The camera could not be used: the browser did not allow it, or no camera was found."));
 }
-function signOut() {   // everything this page and the engine keep in this browser goes. The identity cannot be brought back: its device key never leaves this browser
-  confirmDlg("Sign out and delete everything here?", PRISM ? explain("Every chat, name and setting kept in this browser is deleted.", "Your Prism ID stays on your devices; Devices removes this one from it.", "This cannot be undone.") : explain("Your identity lives only in this browser and cannot be backed up.", "Signing out deletes it, with every chat, key, name and setting kept here.", "This cannot be undone: people can no longer reach you here, and a new start makes a new identity."),
+function signOut() {   // everything this page and the engine keep in this browser goes. The Prism id is the frame's and stays
+  confirmDlg("Sign out and delete everything here?", explain("Every chat, name and setting kept in this browser is deleted.", "Your Prism ID stays on your devices; Devices removes this one from it.", "This cannot be undone."),
     "Delete and sign out", "danger", () => { try { Object.keys(localStorage).forEach(k => { if (k.startsWith("hm-")) localStorage.removeItem(k); }); } catch (e) {} engWipe().finally(() => location.reload()); });   // every key this page writes starts with hm-
 }
 function netDlg(tried) { const v = offlineDialog(S.offline ? 0 : 1, tried ? 1 : 0);   // Timeline.offlineDialog: closed once connected; while offline the causes, and after a try the answer to it
@@ -2069,8 +2045,8 @@ function passOffer() {   // once, on a computer, after the first chat exists: an
   toastMsg("Pass messages on for your chats?", PASSON.join(" ") + " You can change it in Privacy.", [["Turn on", () => { S.set.passOn = true; applySet(); drawYou(1); }], ["Not now", () => {}]], 0);
 }
 function welcome() {   // the first screen of a browser with no identity
-  const o = stage(`<h2>Welcome to Holo Messenger</h2><p>${PRISM ? "Chat browser to browser, with no account and no password. You chat as your Prism ID, which your other devices can join." : "Chat browser to browser, with no account and no password. Your identity is a key made in this browser, and it stays here."}</p>${EN.link ? `<p>You opened an invite link. You can chat with its sender once your ${PRISM ? "Prism ID" : "identity"} is made.</p>` : ""}${acts(["create", PRISM ? "Create my Prism ID" : "Create my identity"])}`);
-  o.onclick = e => { if (!e.target.closest("[data-o]")) return; stage(PRISM ? `<h2>Creating your Prism ID…</h2><p>Making it in this browser.</p><progress style="width:100%" aria-label="Creating your Prism ID"></progress>` : `<h2>Creating your identity…</h2><p>Making your key in this browser.</p><progress style="width:100%" aria-label="Creating your identity"></progress>`); engineStart(); };
+  const o = stage(`<h2>Welcome to Holo Messenger</h2><p>Chat browser to browser, with no account and no password. You chat as your Prism ID, which your other devices can join.</p>${EN.link ? `<p>You opened an invite link. You can chat with its sender once your Prism ID is made.</p>` : ""}${acts(["create", "Create my Prism ID"])}`);
+  o.onclick = e => { if (!e.target.closest("[data-o]")) return; stage(`<h2>Creating your Prism ID…</h2><p>Making it in this browser.</p><progress style="width:100%" aria-label="Creating your Prism ID"></progress>`); engineStart(); };
 }
 function firstRun() {   // once the engine runs: the steps not yet done, then the chats, then a link that was opened
   if (!EN.meta.has("myname")) return askName();
@@ -2363,7 +2339,7 @@ const supported = !!(window.CSS && CSS.supports && CSS.supports("display", "grid
 if (!supported) stage(`<h2>This browser is too old</h2><p>Holo Messenger needs a current version of Chrome, Edge, Firefox or Safari.</p><div class="acts"><button class="btn primary" onclick="location.reload()">Try again</button></div>`);
 else { drawAll(); if (S.set.nolist) { $("#app").classList.add("nolist"); showBtn(); } netReal(); openHash();   // a link that was opened waits for the identity
   const was = (() => { try { return !!localStorage.getItem(ENGON); } catch (e) { return false; } })();
-  if (!storageOk()) noStorage(); else if (PRISM) prOld().then(o => o ? prFresh() : was ? engineStart(true) : welcome()); else if (was) engineStart(true); else welcome(); }   // a reload resumes on the chats kept in this browser; a first visit starts with the welcome
+  if (!storageOk()) noStorage(); else prOld().then(o => o ? prFresh() : was ? engineStart(true) : welcome()); }   // a reload resumes on the chats kept in this browser; a first visit starts with the welcome
 addEventListener("hashchange", openHash);
 (window.requestIdleCallback || setTimeout)(loadRules);
 if (supported) setTimeout(engOldGone, 0);   // the earlier in-tab engine mode's databases, if this browser has them

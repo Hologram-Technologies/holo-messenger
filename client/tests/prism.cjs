@@ -1,0 +1,124 @@
+// Prism ID, the page's only mode (uor-comms docs/DESIGN.md, decisions 24 to 26), on the engine's prismSigner (uor-comms #46, host/prism.mjs).
+// The frame client/prism-frame.lock names, as pages.yml publishes it: fetched by its SHA-256 and a changed byte refused, the Prism id made by the frame and the
+// engine signing as it, Devices opening the frame's panel, the wording, a reload; the start-fresh notice over a store the live page before Prism ID made;
+// two browsers on a #p1 invite, events naming the Prism id and device; a second device linked through the frame, then removed, and its later events refused
+// once the removal is heard. Usage: node prism.cjs
+const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep, connect } = require('./lib/check.cjs'), path = require('path'), fs = require('fs'), os = require('os'), crypto = require('crypto'), { execSync } = require('child_process');
+const REPO = path.join(__dirname, '..'), ROOT = path.join(REPO, '..'), src = fs.readFileSync(path.join(REPO, 'index.html'), 'utf8'), lock = JSON.parse(fs.readFileSync(path.join(REPO, 'prism-frame.lock'), 'utf8'));
+const sha = f => crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, f))).digest('hex');
+const OLD = { page: '4f53a68', engine: 'd25ea604d725c04aaf34cbea288a31aea10f5bbd44d539691d06ee45d5bdb661' };   // the live page before Prism ID and the engine it pinned
+(async () => { const C = counter(), { ok } = C;
+  ok('one mode: no PRISM switch and no stand-in signer in the page', !/\bconst PRISM\b|\bPRISM \?|!PRISM\b|prismSignerStub/.test(src));
+  ok('the page pins engine ff6bb9be from uor-comms d54a44a, loads prism.mjs and never fetches trust.mjs', /version: "ff6bb9be[0-9a-f]{56}", commit: "d54a44aa1f891ff595e71ef542f9aa609c925bfd"/.test(src) && /"prism\.mjs", "transport\.mjs", "engine\.mjs"\]/.test(src) && src.includes('used = want.filter(n => n !== "trust.mjs")'));
+  ok('the page pins the frame client/prism-frame.lock names', src.includes(`const PRFRAME = "${lock.published}";`), lock.published);
+  ok('client/prism-frame.lock names a uor-comms commit and the frame\'s host on this site', lock.source.repository === 'UOR-Foundation/uor-comms' && /^[0-9a-f]{40}$/.test(lock.source.commit) && lock.host.endsWith('/messenger/frame/'));
+  const fl = JSON.parse(fs.readFileSync(path.join(ROOT, 'frame.lock'), 'utf8')), bl = fs.readFileSync(path.join(ROOT, 'brand.lock'), 'utf8');
+  ok('every file the lock lists matches its SHA-256 on disk, and frame.lock or brand.lock says the same', lock.files.every(f => sha(f.path) === f.sha256 && ((fl.files.find(x => x.path === f.path) || {}).sha256 === f.sha256 || bl.includes(f.sha256))), lock.files.filter(f => sha(f.path) !== f.sha256).map(f => f.path));
+  const S0 = await H.start(), all = [];
+  ok('frame/publish.mjs, run on those files for that host, makes the frame the page pins', JSON.parse(fs.readFileSync(path.join(S0.frame.dir, 'current.json'), 'utf8')).sha256 === lock.published);
+  try {
+    // the frame loads, makes the Prism id, and the engine signs as it
+    { const p = await S0.open({ fresh: true, hash: null }), asked = []; p.page.on('request', q => { if (/\/frame\//.test(q.url())) asked.push(q.url().replace(/^.*\/frame\//, '')); });
+      try { await p.page.goto(S0.URL); await p.page.waitForSelector('#onb [data-o="create"]');
+        const w = await p.E(() => document.querySelector('#onb').innerText);
+        ok('the welcome offers a Prism ID that other devices can join', /Create my Prism ID/.test(w) && /other devices can join/.test(w), w);
+        await p.onboard('Ada');
+        ok('the frame is fetched from this site by the SHA-256 the page pins, then its panels and Prism id by the hashes it carries', asked[0] === `${lock.published}/prism-frame.mjs` && asked.some(a => /prism-panels\.mjs$/.test(a)) && asked.some(a => /prism-id\.mjs$/.test(a)), asked);
+        const id = await p.E(() => { const f = document.querySelector('prism-frame'); return { acc: f && f.account, me: EN.me.hex, dev: prHex(EN.me.book.device), session: typeof EN.me.book.session, n: document.querySelectorAll('prism-frame').length, pr: Object.keys(EN.lib.pr) }; });
+        ok('one <prism-frame>, and the engine runs as its Prism id and Prism device on the engine\'s prismSigner', id.n === 1 && id.acc && id.acc.id === 'sha256:' + id.me && id.acc.key === 'sha256:' + id.dev && id.session === 'string' && id.pr.includes('prismSigner'), id);
+        ok('the name step stays: the frame gives no display name', await p.E(() => U.me.n === 'Ada'));
+        ok('the page keeps its own colours: the brand tokens reach the frame only', await p.E(() => !getComputedStyle(document.documentElement).getPropertyValue('--background').trim() && !!getComputedStyle(document.querySelector('prism-frame')).getPropertyValue('--background').trim()));
+        const sent = await p.E(async () => { const g = await EN.me.engine.createRoom(); await EN.me.engine.send(g, EN.lib.ct.encodeContent({ text: 'Signed through the frame', sent: Date.now() })); return EN.me.engine.eventsOf(g).length; });
+        ok('a room made and a message sent, each event signed with frame.sign and admitted', sent === 2, sent);
+        ok('a signature is the session key\'s 64 bytes and the session\'s address; it verifies, and a changed byte does not', await p.E(async () => { const b = new TextEncoder().encode('x'), s = EN.me.book, g = await s.sign(b); return g.length === 96 && prHex(g.subarray(64)) === prHex(EN.lib.hash(new TextEncoder().encode(s.session))) && await s.verify(b, g, EN.me.identity, s.device) && !(await s.verify(new TextEncoder().encode('y'), g, EN.me.identity, s.device)); }));
+        await p.E(() => setTab('you')); await sleep(200);
+        ok('You has a Devices row', await p.E(() => /Devices/.test((document.querySelector('#you [data-devices]') || {}).innerText || '')));
+        await p.page.click('#you [data-devices]');
+        ok('Devices opens the frame\'s own panel on its list of devices', await W(p, () => { const r = document.querySelector('prism-frame').shadowRoot, panel = r.getElementById('account-panel'), v = r.getElementById('account-view-devices'); return panel.matches(':popover-open') && v && !v.hidden; }, null, 20000));
+        const box = await p.E(() => { const r = document.querySelector('prism-frame').shadowRoot.getElementById('account-panel').getBoundingClientRect(); return [r.left, r.top, r.width, r.height, innerWidth, innerHeight]; });
+        ok('the panel shows centred on the screen', box[2] > 200 && Math.abs(box[0] + box[2] / 2 - box[4] / 2) < 2, box);
+        await p.page.keyboard.press('Escape'); await p.E(() => settings('account')); await sleep(200);
+        const acct = await p.E(() => document.querySelector('#you').innerText);
+        ok('Account says the Prism ID moves and is recovered, nothing about it staying here', /Prism ID/.test(acct) && /recovery kit/.test(acct) && !/cannot move|backed up|lives in this browser/.test(acct), acct.slice(0, 300));
+        await p.E(() => settings('about')); await sleep(200);
+        const about = await p.E(() => document.querySelector('#you').innerText);
+        ok('About says nothing of the identity living here only', !/lives here only|no recovery kit|until Prism ID|Until Prism ID|one-time token/.test(about) && /Your identity is your Prism ID/.test(about));
+        await p.page.reload(); await W(p, () => EN.ready === 1, null, 60000);
+        ok('a reload resumes under the same Prism id, with the room and its message', await p.E(() => document.querySelector('prism-frame').account.id === 'sha256:' + EN.me.hex && EN.me.engine.rooms().length === 1 && EN.me.engine.eventsOf(EN.me.engine.rooms()[0]).length === 2));
+        ok('no console errors', !p.errors.length, p.errors);
+      } catch (e) { C.threw(e, 'frame: '); } finally { await p.ctx.close(); } }
+    // changed frame bytes never run
+    { const p = await S0.open({ fresh: true, hash: null });
+      try { await p.ctx.route(`**/messenger/frame/${lock.published}/prism-frame.mjs`, async r => { const b = Buffer.from(fs.readFileSync(path.join(S0.frame.dir, lock.published, 'prism-frame.mjs'))); b[100] ^= 1; r.fulfill({ status: 200, body: b, headers: { 'content-type': 'text/javascript' } }); });
+        await p.page.goto(S0.URL); await p.page.waitForSelector('#onb [data-o="create"]'); await p.page.click('#onb [data-o="create"]');
+        ok('a frame with one byte changed is refused, said, and not run', await W(p, () => /could not be started/.test((document.querySelector('#onb') || {}).innerText || ''), null, 30000) && /Prism frame has SHA-256/.test(await p.E(() => document.querySelector('#onb').innerText)) && await p.E(() => !customElements.get('prism-frame')));
+      } finally { await p.ctx.close(); } }
+    // start fresh: a store made by the live page before Prism ID, on the engine it pinned, then this page
+    { const FE = await import(require('url').pathToFileURL(path.join(__dirname, 'fetch-engine.mjs')).href), oldDir = await FE.fetchEngine(OLD.engine);
+      const oldPage = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'hm-old-')), 'index.html'); fs.writeFileSync(oldPage, execSync(`git show ${OLD.page}:client/index.html`, { cwd: ROOT }));
+      S0.setPage(oldPage); const p = await S0.open({ name: 'Old', engine: oldDir });
+      try { await p.E(async () => { const g = await EN.me.engine.createRoom(); await EN.me.engine.send(g, EN.lib.ct.encodeContent({ text: 'Before Prism ID', sent: Date.now() })); });
+        const before = await p.E(async () => ({ on: localStorage.getItem('hm-engine-on'), dbs: (await indexedDB.databases()).map(d => d.name) }));
+        ok('the live page made its store', /^real /.test(before.on) && before.dbs.includes('holo-messenger-engine') && before.dbs.includes('uor-comms:holo-messenger-device'), before);
+        await p.E(() => { S.set.theme = 'dark'; applySet(); }); S0.setPage(null); p.useEngine(S0.engineDir); await p.page.reload(); await p.page.waitForSelector('#onb [data-o="fresh"]', { timeout: 20000 });
+        const t = await p.E(() => document.querySelector('#onb').innerText);
+        ok('the notice: chats from before Prism ID cannot be kept, and you start again under your Prism ID', /Chats made before Prism ID cannot be kept/.test(t) && /start again under your Prism ID/.test(t) && (t.match(/\n/g) || []).length < 6, t);
+        ok('nothing is cleared before the notice is answered', await p.E(async () => (await indexedDB.databases()).some(d => d.name === 'holo-messenger-engine')));
+        await p.page.click('#onb [data-o="fresh"]'); await p.page.waitForSelector('#onb [data-o="create"]', { timeout: 20000 });
+        const after = await p.E(async () => ({ on: localStorage.getItem('hm-engine-on'), dbs: (await indexedDB.databases()).map(d => d.name), set: JSON.parse(localStorage.getItem('hm-set') || '{}'), keys: Object.keys(localStorage) }));
+        ok('the old identity and chats are cleared, then the welcome', !after.on && !after.dbs.some(n => ['holo-messenger-engine', 'uor-comms:holo-messenger-device'].includes(n)) && !after.keys.some(k => /^uor-comms:holo-messenger-device|^hm-local$|^hm-ui$/.test(k)), after);
+        ok('settings stay: the theme', after.set.theme === 'dark', after.set);
+        await p.onboard('New'); await p.page.reload(); await W(p, () => EN.ready === 1, null, 60000);
+        const re = await p.E(() => ({ onb: (document.querySelector('#onb') || {}).innerText || '', on: localStorage.getItem('hm-engine-on'), rooms: EN.me.engine.rooms().length, id: document.querySelector('prism-frame').account.id === 'sha256:' + EN.me.hex }));
+        ok('started under the Prism ID: a reload does not show the notice again, and nothing old came back', !/Prism ID cannot be kept/.test(re.onb) && /^prism /.test(re.on) && re.rooms === 0 && re.id, re);
+        ok('no console errors', !p.errors.length, p.errors);
+      } catch (e) { C.threw(e, 'start fresh: '); } finally { S0.setPage(null); await p.ctx.close(); fs.rmSync(path.dirname(oldPage), { recursive: true, force: true }); } }
+    // two browsers on a #p1 invite, and the links from before Prism ID
+    { const A = await S0.open({ name: 'Ada' }), B = await S0.open({ name: 'Ben' }); all.push(A, B);
+      try { const a = await A.E(() => ({ link: EN.me.book.invite(location.href.split('#')[0]), id: EN.me.hex, dev: prHex(EN.me.book.device), acc: document.querySelector('prism-frame').account.id }));
+        ok('an invite carries the Prism id only: the 32 bytes of its κ, as the κ writes them', a.link.endsWith('#p1.' + a.id) && a.acc === 'sha256:' + a.id && a.link.split('#')[1].length === 3 + 64, a.link);
+        await B.E(() => { window.reached = []; const t = EN.me.transport, r = t.reach.bind(t); t.reach = x => (reached.push(prHex(x)), r(x)); });
+        await connect(A, B, 'Ada', 'Ben');
+        ok('Ben opens the link: it reaches that Prism id, and the direct chat forms on both', await B.E(i => reached.includes(i), a.id) && await W(B, () => S.rooms.some(r => r.dm && !r.invite && r.name === 'Ada')));
+        await A.E(() => { openRoom(S.rooms.find(r => r.dm).id); document.querySelector('#ta').value = 'Hello under Prism ID'; send(); });
+        ok('Ada\'s message reaches Ben', await W(B, () => S.rooms.some(r => r.ev.some(e => e.body === 'Hello under Prism ID'))));
+        const f = await B.E(t => { const r = S.rooms.find(x => x.ev.some(e => e.body === t)), e = r.ev.find(x => x.body === t), d = EN.lib.ev.decode(EN.me.engine.eventOf(r.room, EN.lib.ev.unhex(e.addr)).bytes); return { sender: prHex(d.sender), device: prHex(d.device) }; }, 'Hello under Prism ID');
+        ok('on Ben\'s side the event names Ada\'s Prism id as sender and her Prism device as device', f.sender === a.id && f.device === a.dev, [f, a]);
+        await B.page.reload(); await W(B, () => EN.ready === 1, null, 60000);
+        ok('Ben reloads: the chat and its message are kept, and the two connect again', await B.E(() => S.rooms.some(r => r.ev.some(e => e.body === 'Hello under Prism ID'))) && await W(B, h => EN.me.transport.peers().includes(h), a.id, 40000));
+        await B.page.goto(B.page.url().split('#')[0] + '#uc1.AAAA.BBBB.CCCC'); await sleep(600);
+        ok('a uc1 link from before Prism ID: a plain message', /from an older version/.test(await dlg(B)), await dlg(B)); await B.E(() => closeOverlay());
+        await B.page.goto(B.page.url().split('#')[0] + '#ug1.' + 'a'.repeat(64) + '.uc1.AAAA.BBBB.CCCC'); await sleep(600);
+        ok('a ug1 group link from before Prism ID: the same message', /from an older version/.test(await dlg(B)), await dlg(B)); await B.E(() => closeOverlay());
+        ok('no console errors', !A.errors.length && !B.errors.length, [A.errors, B.errors]);
+      } catch (e) { C.threw(e, 'invites: '); } finally { for (const p of all.splice(0)) await p.ctx.close(); } }
+    // a second device of Ada's Prism id, linked through the frame, then removed: its later events are refused once Ben hears the removal (decision 25)
+    { const A1 = await S0.open({ name: 'Ada' }), A2 = await S0.open({ name: 'Ada two' }), B = await S0.open({ name: 'Ben' }); all.push(A1, A2, B);
+      const panel = P => P.E(() => { const r = document.querySelector('prism-frame').shadowRoot.getElementById('account-panel'); if (!r.matches(':popover-open')) r.showPopover(); });
+      try { const id = await A1.E(() => EN.me.hex);
+        await panel(A2); await A2.page.locator('#account-join').click();
+        await panel(A1); await A1.page.locator('#account-link').click(); await A1.page.locator('#account-offer').waitFor({ timeout: 15000 });
+        await A2.page.locator('#account-uri').fill(await A1.page.locator('#account-offer').textContent()); await A2.page.locator('#account-join-go').click();
+        await A2.page.locator('#account-join-code').waitFor({ timeout: 15000 }); const code = /(\d{6})/.exec(await A2.page.locator('#account-join-code').textContent())[1];
+        await A1.page.locator('#account-code').waitFor({ timeout: 15000 }); await A1.page.locator('#account-code').fill(code); await A1.page.locator('#account-accept').click();
+        ok('the second browser joins Ada\'s Prism id through the frame: a link, then the six digits', await W(A2, i => (document.querySelector('prism-frame').account || {}).id === 'sha256:' + i, id, 20000));
+        await A1.page.keyboard.press('Escape'); await A2.page.keyboard.press('Escape'); await A2.page.reload();
+        ok('its chats were under its own id: the page says so and offers Start fresh', await W(A2, () => /under another Prism ID/.test((document.querySelector('#onb') || {}).innerText || ''), null, 60000), await A2.E(() => (document.querySelector('#onb') || {}).innerText));
+        await A2.page.click('#onb [data-o="fresh"]'); await W(A2, () => (EN.ready === 1 && !document.querySelector('#onb')) || !!document.querySelector('#onb #nm'), null, 60000);
+        if (await A2.E(() => !!document.querySelector('#onb #nm'))) { await A2.page.fill('#nm', 'Ada two'); await A2.page.keyboard.press('Enter'); await A2.page.waitForSelector('#onb [data-o="ok"]', { timeout: 20000 }); await A2.page.click('#onb [data-o="ok"]'); }
+        ok('Start fresh: the second browser chats as Ada\'s Prism id with its own device', await W(A2, i => EN.ready === 1 && EN.me.hex === i, id, 60000) && await A2.E(() => prHex(EN.me.book.device)) !== await A1.E(() => prHex(EN.me.book.device)));
+        await connect(A1, B, 'Ada', 'Ben');
+        ok('Ada\'s second browser holds the direct chat with Ben, from her first', await W(A2, () => S.rooms.some(r => r.dm && !r.invite), null, 40000));
+        await A2.E(() => { openRoom(S.rooms.find(r => r.dm && !r.invite).id); document.querySelector('#ta').value = 'From the second device'; send(); });
+        ok('Ben receives a message from the second device', await W(B, () => S.rooms.some(r => r.ev.some(e => e.body === 'From the second device')), null, 40000));
+        await panel(A1); await A1.page.locator('#account-devices').click(); await A1.page.locator('#account-device-list li').first().waitFor({ timeout: 15000 });
+        await A1.page.locator('#account-device-list li', { hasText: 'Browser' }).filter({ hasNotText: '(this one)' }).getByRole('button', { name: 'Remove' }).click();
+        ok('Ada removes the second device in the frame\'s Devices list', await W(A1, () => document.querySelector('prism-frame').shadowRoot.querySelectorAll('#account-device-list li').length === 2, null, 15000)); await A1.page.keyboard.press('Escape');
+        await B.E(() => { window.refused = []; const e = EN.me.engine, r = e.receive.bind(e); e.receive = async m => { const x = await r(m); if (!x.admitted && !x.held) refused.push(x.reason); return x; }; const d = Date.now; Date.now = () => d() + 6 * 60000; });   // past the signer's five minutes, so Ben asks the relay again
+        await A2.E(() => { document.querySelector('#ta').value = 'After the removal'; send(); });
+        ok('the removed device\'s later message is refused by Ben, for its device', await W(B, () => refused.includes('device'), null, 40000), await B.E(() => refused));
+        await sleep(3000);
+        ok('Ben never shows it, and keeps the message the device sent before', await B.E(() => !S.rooms.some(r => r.ev.some(e => e.body === 'After the removal')) && S.rooms.some(r => r.ev.some(e => e.body === 'From the second device'))));
+        ok('no console errors on Ada\'s first browser and Ben\'s', !A1.errors.length && !B.errors.length, [A1.errors, B.errors]);
+      } catch (e) { C.threw(e, 'devices: '); } finally { for (const p of all.splice(0)) await p.ctx.close(); } }
+  } catch (e) { C.threw(e); } finally { for (const p of all) await p.ctx.close().catch(() => {}); await S0.stop(); C.done(); } })();

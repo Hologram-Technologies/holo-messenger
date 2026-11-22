@@ -35,16 +35,18 @@ async function frameSite() {
 }
 
 /** engine: 'pinned' (the page's pin, downloaded and checked), a folder, or null for the published files. realNtfy: the real ntfy.sh, not the local subset */
-exports.start = async ({ engine = 'pinned', realNtfy = false, frame = false } = {}) => {
-  const FR = frame ? await frameSite() : null, cache = await site(), FE = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'fetch-engine.mjs')).href);
+exports.start = async ({ engine = 'pinned', realNtfy = false } = {}) => {   // the page always runs the Prism frame
+  const FR = await frameSite(), cache = await site(), FE = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'fetch-engine.mjs')).href);
   const engineDir = engine === 'pinned' ? await FE.fetchEngine((await FE.pinned()).version) : engine;
-  const streams = new Map(), blocked = new Set(); let posts = 0;
+  const streams = new Map(), blocked = new Set(), held = new Map(), sockets = new Map(); let posts = 0;   // held and sockets: the frame's relay, ntfy's GET <topic>/json?poll=1 and wss <topic>/ws, so a Prism id's devices meet
   const srv = http.createServer(async (q, s) => {
-    const [p0, qs] = q.url.split('?'), p = decodeURIComponent(p0), who = new URLSearchParams(qs || '').get('who') || '', nt = p.match(/^\/ntfy\/([A-Za-z0-9_,-]{1,4000})(\/sse)?$/);
+    const [p0, qs] = q.url.split('?'), p = decodeURIComponent(p0), who = new URLSearchParams(qs || '').get('who') || '', nt = p.match(/^\/ntfy\/([A-Za-z0-9_,-]{1,4000})(\/sse|\/json)?$/);
     if (nt && q.method === 'POST') { let body = ''; for await (const c of q) body += c; posts++;
       const ev = JSON.stringify({ id: String(Date.now()), time: 0, event: 'message', topic: nt[1], message: body });
       for (const r of streams.get(nt[1]) || []) if (!blocked.has(who + '|' + r.who)) r.write(`data: ${ev}\n\n`);
+      const h = held.get(nt[1]) || []; h.push(ev); if (h.length > 200) h.shift(); held.set(nt[1], h); for (const ws of sockets.get(nt[1]) || []) ws.send(ev);
       return s.writeHead(200, { 'content-type': 'application/json' }).end('{}'); }
+    if (nt && nt[2] === '/json') return s.writeHead(200, { 'content-type': 'application/x-ndjson', 'access-control-allow-origin': '*' }).end((held.get(nt[1]) || []).join('\n'));
     if (nt && nt[2]) { s.who = who; s.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' }); s.write(`data: ${JSON.stringify({ event: 'open', topic: nt[1] })}\n\n`);
       for (const t of nt[1].split(',')) { const set = streams.get(t) || new Set(); set.add(s); streams.set(t, set); q.on('close', () => set.delete(s)); } return; }
     const emo = path.join(REPO, 'client', 'emoji'), fr = FR ? FR.dir : emo, f = p === '/messenger/' || p === '/messenger/index.html' ? PAGE : p.startsWith('/messenger/emoji/') ? path.join(emo, p.slice(17)) : FR && p.startsWith('/messenger/frame/') ? path.join(fr, p.slice(17)) : path.join(cache, p);   // the emoji graphics and the Prism frame are served beside the page, as pages.yml publishes them
@@ -60,7 +62,7 @@ exports.start = async ({ engine = 'pinned', realNtfy = false, frame = false } = 
       route.fulfill({ status: 200, body: b, headers: { 'access-control-allow-origin': '*', 'content-type': n.endsWith('.json') ? 'application/json' : 'application/octet-stream' } }); });
     if (FR) await ctx.route(FR.lock.host + '**', route => { const f = path.join(FR.dir, route.request().url().slice(FR.lock.host.length).split('?')[0]); if (!path.resolve(f).startsWith(path.resolve(FR.dir)) || !fs.existsSync(f)) return route.fulfill({ status: 404, body: 'nf' });   // the frame's own host, as published
       route.fulfill({ status: 200, body: fs.readFileSync(f), headers: { 'access-control-allow-origin': '*', 'content-type': MIME[path.extname(f)] || 'application/octet-stream' } }); });
-    if (FR && !realNtfy) await ctx.routeWebSocket(/^wss:\/\/ntfy\.sh\//, ws => ws.close());   // the frame's relay socket goes nowhere: a Prism id here talks to no other device
+    if (!realNtfy) await ctx.routeWebSocket(/^wss:\/\/ntfy\.sh\//, ws => { const t = new globalThis.URL(ws.url()).pathname.split('/')[1], set = sockets.get(t) || new Set(); set.add(ws); sockets.set(t, set); ws.onClose(() => set.delete(ws)); });   // the frame's relay socket hears what the local ntfy subset is sent
     if (!realNtfy) await ctx.addInitScript(([base, who]) => { const F = window.fetch, to = u => String(u).startsWith('https://ntfy.sh/') ? base + String(u).slice(16) + (String(u).includes('?') ? '&' : '?') + 'who=' + who : u;
       window.fetch = (u, x) => F(to(u), x); const ES = window.EventSource; window.EventSource = class extends ES { constructor(u, x) { super(to(u), x); } }; }, [ORIGIN + '/ntfy/', o.label || '']);
     await ctx.addInitScript(offer => { try { const s = JSON.parse(localStorage.getItem('hm-set') || '{}'); if (!('promptOff' in s)) { s.promptOff = true; s.passAsked = !offer; localStorage.setItem('hm-set', JSON.stringify(s)); } } catch (e) {} }, !!o.offer);   // no notification or pass-on offer unless a test asks for it
@@ -72,7 +74,7 @@ exports.start = async ({ engine = 'pinned', realNtfy = false, frame = false } = 
       for (const el of document.querySelectorAll('body *')) { if (!el.offsetParent && getComputedStyle(el).position !== 'fixed') continue; if (el.closest('svg,[hidden],#flt,.tabs')) continue; const r = el.getBoundingClientRect(); if (!r.width || !r.height) continue;
         if (r.right > innerWidth + 1 || r.left < -1) bad.push('off ' + el.tagName + '#' + el.id + '.' + String(el.className).slice(0, 30)); } return [...new Set(bad)].slice(0, 12); });
     Object.assign(P, { ctx, page, errors, E, nox, useEngine: d => { P.engineDir = d; } });
-    P.onboard = async (name = o.name || 'P' + (++seq)) => {   // the first run as a person does it: welcome, Create my identity, a name, the notice
+    P.onboard = async (name = o.name || 'P' + (++seq)) => {   // the first run as a person does it: welcome, Create my Prism ID, a name, the notice
       await page.click('#onb [data-o="create"]'); await page.waitForSelector('#onb #nm', { timeout: 60000 }); await page.fill('#nm', name); await page.keyboard.press('Enter');
       await page.waitForSelector('#onb [data-o="ok"]', { timeout: 20000 }); await page.click('#onb [data-o="ok"]'); await page.waitForFunction(() => EN.ready === 1 && !document.querySelector('#onb'), null, { timeout: 60000 }); };
     if (o.hash !== null) { await page.goto(URL + (o.hash || '')); if (!o.fresh) { await page.waitForSelector('#onb [data-o="create"]', { timeout: 20000 }); await P.onboard(); } }

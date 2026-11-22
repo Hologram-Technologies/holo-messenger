@@ -20,7 +20,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     ok('the group\'s info offers a Group link', await A.E(() => !!document.querySelector('#panel [data-glink]')));
     await A.page.click('#panel [data-glink]'); await sleep(300);
     const link = await A.E(() => document.querySelector('#scrim .addr').textContent);
-    ok('the group link: the room and a one-time invite, with what it shows and that it works once', /#ug1\.[0-9a-f]{64}\.uc1\./.test(link) && /never its messages or its members/.test(await dlg(A)) && /works for one person/.test(await dlg(A)), link); await closeAll(A);
+    ok('the group link: #pg1, the sender\'s Prism ID and the room, with what it shows and that anyone who has it can use it', link.endsWith(`#pg1.${await A.E(() => EN.me.hex)}.${k}`) && /never its messages or its members/.test(await dlg(A)) && /anyone who has it can use it/.test(await dlg(A)), link); await closeAll(A);
     const D = await S0.open({ name: 'Dan', w: 412, h: 860, touch: true }); all.push(D);
     await D.page.goto(link);
     ok('Dan, linked to nobody in the group, sees the preview: name, picture, member count, Join', await W(D, () => { const s = document.querySelector('#scrim'); return s && /Open house/.test(s.innerText) && /2 members/.test(s.innerText) && !!s.querySelector('img.meimg') && !!s.querySelector('#gj'); }, null, 40000), await dlg(D));

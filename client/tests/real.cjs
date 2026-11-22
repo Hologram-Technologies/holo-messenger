@@ -10,7 +10,7 @@ const COMBOS = [[320, 'dark'], [320, 'light'], [412, 'dark'], [412, 'light'], [1
     try {
       const A = await S0.open({ fresh: true, w, h: one ? 780 : 860, touch: one, scheme }); all.push(A); const { page, E } = A;
       await page.waitForSelector('#onb [data-o="create"]', { timeout: 20000 }); await nox(A, 'welcome');
-      ok('the welcome offers one step, create my identity; nothing made up', await E(() => { const t = document.querySelector('#onb').innerText; return /Welcome to Holo Messenger/.test(t) && /Create my identity/.test(t) && !/sample|recovery kit/i.test(t); }));
+      ok('the welcome offers one step, create my Prism ID; nothing made up', await E(() => { const t = document.querySelector('#onb').innerText; return /Welcome to Holo Messenger/.test(t) && /Create my Prism ID/.test(t) && /other devices can join/.test(t) &&!/sample|recovery kit/i.test(t); }));
       await page.click('#onb [data-o="create"]'); await page.waitForSelector('#onb #nm', { timeout: 60000 }); await nox(A, 'name');
       ok('the name step: kept on this device, others do not see it', await E(() => /Kept on this device/.test(document.querySelector('#onb').innerText) && /other people do not see it/.test(document.querySelector('#onb').innerText)));
       await page.fill('#nm', 'Ada'); await page.keyboard.press('Enter'); await page.waitForSelector('#onb [data-o="ok"]', { timeout: 20000 }); await nox(A, 'notice');
@@ -25,7 +25,7 @@ const COMBOS = [[320, 'dark'], [320, 'light'], [412, 'dark'], [412, 'light'], [1
       const B = await S0.open({ name: 'Ben' }); all.push(B);
       await page.click('#rooms [data-nc="code"]'); await sleep(300);
       const inv = await E(() => ({ link: document.querySelector('#scrim .addr').textContent, qr: !!document.querySelector('#scrim img.qr'), t: document.querySelector('#scrim').innerText }));
-      ok('Invite someone: a uc1 link and its picture code, good once', /#uc1\./.test(inv.link) && inv.qr && /once/.test(inv.t), inv.t); await nox(A, 'invite'); await E(() => closeOverlay());
+      ok('Invite someone: a #p1 link carrying the Prism ID, and its picture code, for anyone who has it', inv.link.endsWith('#p1.' + await E(() => EN.me.hex)) && inv.qr && /carries only your Prism ID/.test(inv.t) && !/once/.test(inv.t), inv.t); await nox(A, 'invite'); await E(() => closeOverlay());
       await B.page.goto(inv.link); await sleep(600);
       ok('Ben opens the link: a chat is offered, with a name only he sees', /Start a chat/.test(await dlg(B)) && /Name only you see/.test(await dlg(B)), await dlg(B));
       await B.page.fill('#cn2', 'Ada'); await B.page.click('#ok');
