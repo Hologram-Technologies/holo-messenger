@@ -43,12 +43,14 @@ Each suite can also be run alone with `node <file>`. It prints `PASS` or `FAIL` 
 | `typing.cjs` | Typing notices between three browsers, and a newer peer's message shown as the placeholder. |
 | `relay.cjs` | The member relay where two browsers have no direct path, and the pass-on setting and its offer. |
 | `settings.cjs` | A group's name, description, picture and powers between three browsers, and refusals in plain words. |
-| `messages.cjs` | Edits, reactions and deleting through the engine in a group. |
+| `messages.cjs` | Edits, reactions and deleting through the engine in a group; one reaction per member, so changing it replaces it on every browser. |
 | `paging.cjs` | A chat read in windows: 320 messages, paging back without jumps, a late message, search. |
 | `content.cjs` | Message text fetched when its event arrives, and a gap healed once a holder is back. |
 | `groups.cjs` | Introductions, invitations, content limits, sending while someone is away, removal and ban. |
 | `emoji.cjs` | The Twemoji graphics in message text, emoji-only messages at 32 px, the reaction pill, the quick reactions, the picker, previews and names, each at its size; the message box plain text; nothing fetched before an emoji is shown and nothing from another site; a tampered shard and a missing graphic shown as the system's emoji; copy, search, the bytes and the accessibility tree keep the text. |
 | `receipts.cjs` | Read receipts and reachability between three browsers, and a store from engine def97d51 upgraded. |
 | `prism-prep.cjs` | The page with `PRISM` false as committed, pinning the frame `prism-frame.lock` names, its files matching it. A copy with `PRISM` true on the stand-in signer: the frame fetched by its pinned SHA-256 and a changed byte refused, the Prism id made by the frame and the engine running as it, Devices opening the frame's panel centred, Account and About wording, the start-fresh notice over a store the live page made and what it clears, and the invite and group link formats both ways, an old uc1 link refused. |
+| `preview.cjs` | Group links and open groups: the create dialog and roles card offer Anyone with the link; a person in no group with its members opens the link, sees only the name, picture and member count, joins and sends, and a member who never met them receives it; an invite-only group's link is refused in plain words. |
+| `softfail.cjs` | A message written as its sender was banned (uor-comms #44): admitted, marked softFailed by timeline(), shown nowhere and not counted unread. |
 | `real-ntfy.cjs` | Two browsers over the real ntfy.sh with the published engine. It runs only with `--real-ntfy`. |
 | `run.cjs` | Runs the suites in turn. |

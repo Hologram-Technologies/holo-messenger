@@ -1,5 +1,7 @@
 # Phase 1 interface coverage
 
+2026-11-22, last: pinned engine d25ea604 (uor-comms 3d0f4f2: #43 group link previews and open groups, #44 soft-fail, #45 link joiners reach every member and one reaction per member). HM-SUR-036 was judged again against the page and preview.cjs and moved to built; groups anyone with the link can join are offered. Reactions (HM-FEA-055) and the timeline rows were judged again against messages.cjs and softfail.cjs: changing a reaction replaces it on every browser, and a message written as its sender was banned shows nowhere and is not counted unread; no verdict changed. The counts were taken again from the rows.
+
 2026-11-22: the page draws every emoji from the pinned Twemoji 17.0.3 graphics (HM-CAP-228, `docs/emoji.md`); HM-FEA-098 and HM-SUR-104 were judged again against the page and emoji.cjs, and neither verdict changed.
 
 2026-11-22, later: HM-SUR-317 (typing bubble) was decided by Ilya not to be drawn, so it left Phase 1 (drop in the inventory) and its row here; the counts were taken again from the rows: 227 items, one fewer not built.
@@ -12,11 +14,11 @@
 
 2026-11-21: sample mode was removed; the page runs only on the uor-comms engine with real people, and this coverage now counts real people only.
 
-The page, `client/index.html`, has no sample people, rooms or messages. Every chat is a room on the uor-comms engine (pinned version 48641293…, commit cbf6184), between real browsers that reach each other through invite links. Nothing is encrypted yet, and the page never shows a message as delivered, read, encrypted or verified, or a person as online.
+The page, `client/index.html`, has no sample people, rooms or messages. Every chat is a room on the uor-comms engine (pinned version d25ea604…, commit 3d0f4f2), between real browsers that reach each other through invite links. Nothing is encrypted yet, and the page never shows a message as delivered, read, encrypted or verified, or a person as online.
 
 Scope: the 227 Phase 1 items (226 judged on 2026-11-19, two added on 2026-11-20 by the wa-ui pass, `docs/wa-ui-gap.md`, and HM-SUR-317 removed on 2026-11-22) a person can see or use (features, journeys and surfaces; capabilities are left out), judged against `client/index.html` as it stood on 2026-11-21.
 
-How it was judged: on 2026-11-21 every row was read again against the page's code, against the acceptance check its inventory row names, and given the lower verdict when torn. This pass read code only; it drove nothing in a browser. Items marked adapt in the inventory were judged on their adapted intent. Where an item needs something the engine does not have yet, the row names it. The engine's limits that recur below: a person not invited cannot obtain a room (uor-comms item 8), so groups are invite only; people on different networks meet only through a member's device that passes messages on, one step; there is no encryption, no delivery report (receipts say who has read), no profiles and no Prism ID.
+How it was judged: on 2026-11-21 every row was read again against the page's code, against the acceptance check its inventory row names, and given the lower verdict when torn. This pass read code only; it drove nothing in a browser. Items marked adapt in the inventory were judged on their adapted intent. Where an item needs something the engine does not have yet, the row names it. The engine's limits that recur below: people on different networks meet only through a member's device that passes messages on, one step; there is no encryption, no delivery report (receipts say who has read), no profiles and no Prism ID.
 
 Not exercised by anyone: two browsers on different networks, a real network drop, reading a picture code with a camera, real touch gestures, and any browser other than one Chromium.
 
@@ -28,7 +30,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 |---|---|---|---|---|
 | identity and devices | 10 | 5 | 5 | 0 |
 | onboarding and recovery | 15 | 8 | 2 | 5 |
-| rooms and membership | 28 | 21 | 7 | 0 |
+| rooms and membership | 28 | 22 | 6 | 0 |
 | encryption and verification | 15 | 1 | 0 | 14 |
 | moderation | 2 | 1 | 1 | 0 |
 | timeline and events | 35 | 28 | 5 | 2 |
@@ -38,7 +40,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | notifications | 11 | 10 | 1 | 0 |
 | settings | 18 | 14 | 3 | 1 |
 | navigation and layout | 41 | 39 | 1 | 1 |
-| Total | 227 | 154 | 32 | 41 |
+| Total | 227 | 155 | 31 | 41 |
 
 | HM ID | domain | name | verdict | where in the page | absent |
 |---|---|---|---|---|---|
@@ -85,7 +87,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-JRN-028 | rooms and membership | Receive and answer an invite | built | drawList() Invitations count badge; previewRoom() Join (engine.join) or Decline (engine.leave), with a name asked for an unnamed person's direct chat | - |
 | HM-JRN-032 | rooms and membership | Leave a room | built | leaveDlg(): "You are the only admin" warning; the chat leaves the list once the engine admits the leave | - |
 | HM-SUR-035 | rooms and membership | Room preview bar | built | previewRoom(id, st): invite, "Joining…", "Declining…", the "Invitation declined" toast; a refusal opens engAct()'s dialog with the engine's reason | - |
-| HM-SUR-036 | rooms and membership | Room preview card | partly | previewRoom(): picture, name, "X invited you · N people", description, Join | the name, description and picture are fetched once a member's browser serves them; not driven for an invitation not yet joined |
+| HM-SUR-036 | rooms and membership | Room preview card | built | previewRoom(): picture, name, "X invited you · N people", description, Join; for a group link, engGroupLink(): transport.preview(room), the name, picture and member count only, "Anyone with the link can join and read this group's messages" for an open group, a name for the sender, Join (transport.hold then engine.join) or the refusal in plain words | - |
 | HM-SUR-040 | rooms and membership | Room info card | built | drawPanel(): hero, description (data-topic), member count, Links, settings pencil (data-editroom); says when the name has not reached this browser (r.setMiss) | - |
 | HM-SUR-041 | rooms and membership | Member list | built | memList(): #mc total, "n of m" when filtered, invited listed, "Nobody here matches" | - |
 | HM-SUR-042 | rooms and membership | Member tile | partly | memList() .rw.m row: picture, name or start of identity with Add name, role .tag, Invited | no trust icon: checking someone's identity waits on Prism ID (removed with sample mode) |
@@ -112,7 +114,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-SUR-138 | encryption and verification | Room footer warnings | built | drawRoom(): "Your role in this group is too low to send messages." when maySend() (offered()) refuses; engOustedWhy() when removed or banned | - |
 | HM-FEA-237 | moderation | Message deletion | built | msgActs() offers Delete where engine.mayRedact allows (EN.may); deleteDlg() then engine.redact; every browser shows "Message deleted" | - |
 | HM-SUR-271 | moderation | Delete message dialogs | partly | deleteDlg() "Delete this message?": removed for everyone, cannot be undone; unsent ones removed from this page only | no reason field: engine.redact carries none |
-| HM-FEA-055 | timeline and events | Reactions | built | engReact() one per person (reactionAfterPick): six quick emoji in msgMenu() and .qrow, "More emoji" picker() | - |
+| HM-FEA-055 | timeline and events | Reactions | built | engReact() one per person (reactionAfterPick; the engine keeps a member's newest, and changing it redacts every event in mine first): six quick emoji in msgMenu() and .qrow, "More emoji" picker() | - |
 | HM-FEA-056 | timeline and events | Replies | built | engSend() with relates; .quote data-jump runs jump(); chainDlg() "Show the reply chain" | - |
 | HM-FEA-057 | timeline and events | Read receipts and markers | partly | engMarkRead() marks a chat read when its newest messages are on screen and the page is visible; tick(): two ticks once someone has read a message, the read colour once every other member has (read implies delivered); Message info lists the readers from engine.readers(); .day.new unread pill; Shift+PageUp to the first unread | no read times: the engine gives none |
 | HM-FEA-072 | timeline and events | Setting: show read receipts | not built | - | the engine does not tie seeing receipts to sending them (uor-comms #41), so no setting hides others' |

@@ -80,4 +80,20 @@ const E = await load(process.argv[2]), { ok, done } = counter(), { ct, hash, hex
   ok("Ben with receipts off: his own count clears, Ana does not learn it", (await B.engine.unread(g)).count === 0 && !A.engine.readers(g, last(A)).includes(hex(B.id)));
   ok("unknown event and unknown room are refused", (await why(() => A.engine.markRead(g, new Uint8Array(32)))) === "unknown event" && (await why(() => A.engine.unread(new Uint8Array(32)))) === "unknown room");
 }
+{ // group previews and open rooms (uor-comms decision 23): engine.preview answers four fields only; an open room's events let a non-member join; an invite-only room does not
+  E.reset(); const A = await E.person("Ada"), B = await E.person("Ben"), D = await E.person("Dan");
+  {
+    E.reach([[A, B]]); const g = await A.engine.createRoom(); await A.engine.invite(g, B.id); await E.sync(); await B.engine.join(g); await E.sync();
+    await A.engine.changeSetting(g, "name", T("Open house")); await A.engine.changeSetting(g, "open", true); await A.engine.send(g, ct.encodeContent({ text: "for members", sent: Date.now() })); await E.sync();
+    const p = await A.engine.preview(g);
+    ok("preview: exactly name, picture, members and open; no messages, no member list", JSON.stringify(Object.keys(p).sort()) === JSON.stringify(["members", "name", "open", "picture"]) && new TextDecoder().decode(p.name) === "Open house" && p.members === 2 && p.open === true && p.picture === null, p);
+    ok("preview of a room this device does not hold: null", await D.engine.preview(g) === null);
+    ok("Dan, who does not hold the room, cannot join it: unknown room", (await why(() => D.engine.join(g))) === "unknown room");
+    for (const m of A.engine.eventsOf(g)) await D.engine.receive(m);   // what transport.hold makes a peer share, for an open room only
+    ok("holding an open room's events, Dan joins without an invitation", (await why(() => D.engine.join(g))) === "no refusal" && D.engine.members(g).some((m) => m.member === hex(D.id) && m.status === 2));
+    const h = await A.engine.createRoom(); await A.engine.invite(h, B.id); await E.sync(); await B.engine.join(h); await E.sync();
+    for (const m of A.engine.eventsOf(h)) await D.engine.receive(m);
+    ok("even holding an invite-only room's events, Dan's join is refused: closed", (await why(() => D.engine.join(h))) === "closed");
+    ok("an invite-only room's preview says it is not open", (await A.engine.preview(h)).open === false);
+  } }
 done();

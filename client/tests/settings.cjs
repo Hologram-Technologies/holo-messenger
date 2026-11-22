@@ -42,8 +42,10 @@ const PNG2 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQV
     await A.E(() => engAct('the change of who can remove people', () => EN.me.engine.changeSetting(R(S.cur).room, 'power.kick', 101))); await sleep(300);
     ok('a power above one\'s own says not allowed, in plain words about the change', /do not allow this change/.test(await dlg(A)) && /not allowed/.test(await dlg(A)), await dlg(A)); await closeAll(A);
     await A.E(() => card('roles')); await sleep(200);
-    ok('Ada\'s roles card offers the powers and no Open: invite only (uor-comms item 8)', await A.E(() => !document.querySelector('#panel [data-eset^="open"]') && /Invite only/.test(document.querySelector('#panel').innerText) && !!document.querySelector('#panel [data-eset="power.kick:0"]') && !document.querySelector('#panel [data-eset="power.kick:101"]')));
-    ok('the create dialog offers no "Anyone can join"', await A.E(() => { createRoom(); const t = document.querySelector('#scrim').innerText; closeOverlay(); card('roles'); return /Invite only/.test(t) && !/Anyone/.test(t); }));
+    ok('Ada\'s roles card offers Invite only, Anyone with the link and the powers', await A.E(() => !!document.querySelector('#panel [data-eset="open:true"]') && !!document.querySelector('#panel [data-eset="power.kick:0"]') && !document.querySelector('#panel [data-eset="power.kick:101"]')));
+    await A.page.click('#panel [data-eset="open:true"]');
+    for (const [P, n] of [[A, 'Ada'], [B, 'Ben'], [Cm, 'Cam']]) ok(`${n}: the group is open`, await W(P, k => S.rooms.find(r => r.eng === k).est.open === true, k));
+    await A.page.click('#panel [data-eset="open:false"]'); await W(A, k => S.rooms.find(r => r.eng === k).est.open === false, k);
     ok('Dan, linked to Ada and not invited, does not hold the group', await D.E(k => !S.rooms.some(r => r.eng === k), k));
     await A.page.click('#panel [data-eset="power.kick:0"]');
     for (const [P, n] of [[A, 'Ada'], [B, 'Ben'], [Cm, 'Cam']]) ok(`${n}: who can remove people is now everyone`, await W(P, k => S.rooms.find(r => r.eng === k).est.power.kick === 0, k));

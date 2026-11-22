@@ -21,6 +21,17 @@ const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep, connect, group
     ok('Cam\'s view marks his own reaction as his', await Cm.E(() => S.rooms.find(r => !r.dm).ev.find(x => x.body === 'Hello group, edited.').rx['👍'].includes('me')));
     await rx(Cm, '👍'); ok('Cam takes his back (a redaction of his reaction): 👍 counts one, Ada\'s', (await Promise.all(P3.map(p => count(p, 1)))).every(Boolean) && await A.E(() => S.rooms.find(r => !r.dm).ev.find(x => x.body === 'Hello group, edited.').rx['👍'].includes('me')));
     ok('no row for the edit, the reactions or the redaction', await A.E(() => S.rooms.find(r => !r.dm).ev.filter(e => e.t === 'm').length === 4));
+    // one reaction per member (uor-comms #45): messages() keeps a member's newest; mine lists every reaction event of mine on the message, so changing or taking back redacts them all
+    const rxOf = P => P.E(() => { const e = S.rooms.find(r => !r.dm).ev.find(x => x.body === 'Hello group, edited.'); return { rx: Object.fromEntries(Object.entries(e.rx).map(([k, v]) => [k, v.length])), mine: Object.values(e.mine || {}).flat().length }; });
+    const only = (P, want) => W(P, w => { const e = S.rooms.find(r => !r.dm).ev.find(x => x.body === 'Hello group, edited.'), got = Object.fromEntries(Object.entries(e.rx).map(([k, v]) => [k, v.length])); return JSON.stringify(got) === JSON.stringify(w); }, want);
+    await rx(A, '❤️'); ok('Ada changes 👍 to ❤️: every browser shows ❤️ once and no 👍', (await Promise.all(P3.map(p => only(p, { '❤️': 1 })))).every(Boolean), await Promise.all(P3.map(rxOf)));
+    ok('Ada\'s own reaction events on it: one, the ❤️ (the 👍 was taken back first)', (await rxOf(A)).mine === 1, await rxOf(A));
+    const raw = (P, k) => P.E(k => { const r = S.rooms.find(x => !x.dm), e = r.ev.find(x => x.body === 'Hello group, edited.'), L = EN.lib; return engAct('adding the reaction', () => EN.me.engine.send(r.room, L.ct.encodeContent({ kind: L.ct.KIND.reaction, sent: Date.now(), relates: L.ev.unhex(e.addr), key: k }))); }, k);
+    await raw(B, '😮'); await only(B, { '❤️': 1, '😮': 1 }); await raw(B, '🎉');   // two reaction events from Ben, the first never taken back: as two of his devices could send
+    ok('Ben sends two reactions without taking the first back: every browser shows his newest only, 🎉, beside Ada\'s ❤️', (await Promise.all(P3.map(p => only(p, { '❤️': 1, '🎉': 1 })))).every(Boolean), await Promise.all(P3.map(rxOf)));
+    ok('Ben\'s mine lists both of his reaction events, under 🎉', (await rxOf(B)).mine === 2, await rxOf(B));
+    await rx(B, '👏'); ok('Ben picks 👏: both earlier events are redacted, so 👏 replaces them and neither returns', (await Promise.all(P3.map(p => only(p, { '❤️': 1, '👏': 1 })))).every(Boolean) && (await rxOf(B)).mine === 1, await Promise.all(P3.map(rxOf)));
+    await rx(B, '👏'); ok('Ben taps 👏 again: his reaction is taken back on every browser', (await Promise.all(P3.map(p => only(p, { '❤️': 1 })))).every(Boolean), await Promise.all(P3.map(rxOf)));
     await W(B, () => { const e = R(S.cur).ev.find(x => x.body === 'Hello group, edited.'); return e && EN.may.get(e.addr) === true; }); await W(Cm, () => R(S.cur).ev.some(x => x.body === 'Ada again.'));
     ok('Delete from mayRedact: Ben is offered it on his own message, Cam (power 0) not on Ada\'s', await B.E(() => !!msgActs([R(S.cur).ev.find(x => x.body === 'Hello group, edited.')]).remove) && await Cm.E(() => !msgActs([R(S.cur).ev.find(x => x.body === 'Ada again.')]).remove));
     await mark(P3, 'Hello group, edited.'); await mark(P3, 'Ada again.');

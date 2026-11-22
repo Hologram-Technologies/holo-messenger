@@ -54,7 +54,7 @@ const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep } = require('./
     man.version = blake3Hex(new TextEncoder().encode(Object.keys(man.files).sort().map(n => `${n} ${man.files[n]}\n`).join(''))); fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify(man, null, 2));
     const S1 = await H.start({ engine: dir }); let p;
     try { p = await S1.open({ fresh: true, hash: null }); const { page, E } = p; await page.goto(S1.URL); await page.waitForSelector('#onb [data-o="create"]');
-      await E(v => { ENGV.version = v; }, man.version); await page.click('#onb [data-o="create"]'); await page.waitForFunction(() => EN.ready === 1 || /could not be started/.test((document.querySelector('#onb') || {}).innerText || ''), null, { timeout: 60000 });
+      await E(([v, c]) => { ENGV.version = v; ENGV.commit = c; }, [man.version, man.commit]); await page.click('#onb [data-o="create"]'); await page.waitForFunction(() => EN.ready === 1 || /could not be started/.test((document.querySelector('#onb') || {}).innerText || ''), null, { timeout: 60000 });
       const t = await E(() => [EN.on, document.querySelector('#onb').innerText]);
       ok('a dynamic import in trust.mjs, re-pinned: refused before anything runs', !t[0] && /trust\.mjs imports something this page does not check/.test(t[1]), t[1].slice(0, 200));
     } finally { if (p) await p.ctx.close(); await S1.stop(); fs.rmSync(dir, { recursive: true, force: true }); }

@@ -74,7 +74,7 @@ const fs = require('fs'), path = require('path'), os = require('os'), { execSync
     const v1 = await O.E(async () => (await indexedDB.databases()).find(d => d.name === 'uor-comms:holo-messenger-device').version);
     S0.setPage(null); O.useEngine(S0.engineDir); await O.page.reload(); await W(O, () => EN.ready === 1, null, 60000); await sleep(800);
     const up = await O.E(async () => ({ v: (await indexedDB.databases()).find(d => d.name === 'uor-comms:holo-messenger-device').version, pin: ENGV.version.slice(0, 8), kept: S.rooms[0] && S.rooms[0].ev.filter(e => /^Kept /.test(e.body)).length, name: U.me.n }));
-    ok('a store from def97d51 opens on this pin: version 1 becomes 2, every chat, message and the name kept', v1 === 1 && up.v === 2 && up.pin === '48641293' && up.kept === 5 && up.name === 'Old', { v1, up });
+    ok('a store from def97d51 opens on this pin: version 1 becomes 2, every chat, message and the name kept', v1 === 1 && up.v === 2 && up.pin === require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8').match(/version: "([0-9a-f]{8})/)[1] && up.kept === 5 && up.name === 'Old', { v1, up });
     await O.E(() => { openRoom(S.rooms[0].id); drawTimeline(true); }); await sleep(800); await O.page.reload(); await W(O, () => EN.ready === 1, null, 60000);
     ok('the upgraded store keeps a read marker across a reload', await O.E(async () => (await EN.me.kept.marks()).length === 1));
     ok('no console errors through the upgrade', !O.errors.length, O.errors);

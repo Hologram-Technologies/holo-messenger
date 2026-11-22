@@ -79,7 +79,7 @@ const INDEX = JSON.parse(fs.readFileSync(path.join(DIR, PIN + '.json'), 'utf8'))
     ok('each reaction button keeps its label', await E(() => [...document.querySelectorAll('#menu .emo [data-q]')].filter(b => b.dataset.q).every(b => /^React with \p{RGI_Emoji}$/v.test(b.getAttribute('aria-label')))));
     await E(() => closeOverlay());
 
-    await E(() => document.querySelector('[data-emoji]').click()); await W(A, () => { const l = [...document.querySelectorAll('#picker #eg img.em')]; return l.length > 30 && l.every(i => i.complete); }, null, 20000);   // a picture is measured once it has decoded
+    await E(() => document.querySelector('[data-emoji]').click()); await W(A, () => { const l = [...document.querySelectorAll('#picker #eg img.em')]; return l.length > 30 && l.every(i => i.complete && i.naturalWidth > 0); }, null, 20000);   // a picture is measured once it has decoded: a grid drawn again holds new pictures still loading
     const pk = await imgs(A, '#picker #eg img.em');
     ok('the picker: every emoji its graphic, at 22 px', pk.length > 30 && pk.every(i => near(i.w, 22) && i.ok), [pk.length, pk.slice(0, 3)]);
     await A.page.click('#picker #eg button[data-e]'); await sleep(200);
