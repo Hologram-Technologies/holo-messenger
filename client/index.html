@@ -431,9 +431,10 @@ const S = {
 const R = id => S.rooms.find(r => r.id === id);
 const first = id => U[id].n.split(" ")[0];
 const hue = t => { let h = 0; for (const c of t) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
-const av = (name, cls = "") => `<span class="av ${cls}" style="background:hsl(${hue(name)} 42% 44%)" aria-hidden="true">${esc(name.trim()[0].toUpperCase())}</span>`;
+const initial = name => ([...String(name || "").trim()][0] || "?").toUpperCase();   // the first code point of a name, an emoji or surrogate pair whole; "?" for an empty or blank one
+const av = (name, cls = "") => `<span class="av ${cls}" style="background:hsl(${hue(String(name || "?"))} 42% 44%)" aria-hidden="true">${esc(initial(name))}</span>`;
 const rpic = r => r.pic || r.dm && U[r.dm] && U[r.dm].pic || null, rav = (r, cls = "") => rpic(r) ? `<img class="meimg ${cls}" src="${rpic(r)}" alt="">` : av(r.name, cls);   // a person and a group both show round; a direct chat without a picture of its own shows the other person's profile picture
-const pav = (id, cls = "") => U[id] && U[id].pic ? `<img class="meimg ${cls}" src="${U[id].pic}" alt="">` : pav(id, cls);   // a person: their profile picture, else their first letter
+const pav = (id, cls = "") => U[id] && U[id].pic ? `<img class="meimg ${cls}" src="${U[id].pic}" alt="">` : av(U[id] ? U[id].n : "?", cls);   // a person: their profile picture, else their first letter
 const pad = n => String(n).padStart(2, "0");
 const clock = t => { const d = new Date(t), h = d.getHours();   // Timeline.hourShown
   return S.set.h12 ? ((h % 12) || 12) + ":" + pad(d.getMinutes()) + (h < 12 ? " am" : " pm") : pad(h) + ":" + pad(d.getMinutes()); };
@@ -749,7 +750,7 @@ const engPicsAgain = () => { for (const [h, id] of EN.who) if (U[id] && !U[id].p
 async function engProf(h) {   // a person's profile (host/profiles.mjs, decision 31): the name and picture they set, public to everyone who shares a chat with them. The picture is fetched from connected browsers (transport.fetch) and kept in memory
   const id = EN.who.get(h), P = EN.me && EN.me.engine && EN.me.engine.profiles; if (!id || !U[id] || !P) return; const p = P.of(EN.lib.ev.unhex(h)), u = U[id]; let pic = null; u.pq = p && p.picture ? 1 : 0;
   if (u.pq) { const a = EN.lib.ev.hex(p.picture); if (!EN.pics.has(a)) { EN.pics.set(a, null); const b = await EN.me.store.get(p.picture).catch(() => null) || await EN.me.transport.fetch(p.picture).catch(() => null); b ? EN.pics.set(a, engDataUrl(b)) : EN.pics.delete(a); } pic = EN.pics.get(a) || null; }
-  const n = p && p.name || ""; if (u.pn === n && u.pic === pic) return; u.pn = n; u.pic = pic;
+  const n = (p && typeof p.name === "string" ? p.name : "").trim(); if (u.pn === n && u.pic === pic) return;   // a blank profile name is no name u.pn = n; u.pic = pic;
   if (id === "me") U.me.n = n || EN.meta.get("myname") || "You"; else { engName(id); for (const r of S.rooms) if (r.dm === id) r.name = u.n; }
   S.epoch++; S.nk = S.yk = null; drawAll(); }
 async function engProfSet(x) {   // your profile, from this device: the name and the picture's address, signed and passed to everyone who shares a chat with you. Fields not given stay as they were
@@ -774,8 +775,9 @@ async function engVal(a, pic) {   // a setting's bytes as the page draws them: t
   EN.sv.set(k, undefined); EN.me.engine.content(a).catch(() => null).then(b => { EN.sv.set(k, b ? conv(b) : null); if (b) engSched(); }); return undefined; }
 async function engSettings(me, room, r) {   // engine.state(room): the name, description and picture (content addresses), who can join, and the power each action needs. A setting not here yet shows as if unset, and says so in the room's info
   const s = await me.state(room), [n, t, p] = await Promise.all([engVal(s.name), engVal(s.description), engVal(s.picture, 1)]);
-  Object.assign(r, { est: s, open: s.open, sendPower: s.power.send, rname: n || "", topic: t || "", pic: p || null, setMiss: [[s.name, n], [s.description, t], [s.picture, p]].some(([a, v]) => a && v == null) }); }   // a direct chat shows the name you gave the other person; a group its own name, else "Group" with its count (engSyncNow)
-const engRx = g => Object.fromEntries(Object.entries(g.reactions || {}).map(([k, l]) => [k, l.map(h => h === EN.me.hex ? "me" : engPerson(h))]));   // messages().reactions: key to members, hex, once each; mine by my identity
+  Object.assign(r, { est: s, open: s.open, sendPower: s.power.send, rname: (n || "").trim(), topic: t || "", pic: p || null, setMiss: [[s.name, n], [s.description, t], [s.picture, p]].some(([a, v]) => a && v == null) }); }   // a direct chat shows the name you gave the other person; a group its own name, else "Group" with its count (engSyncNow)
+const rxKey = k => typeof k === "string" && /^\p{RGI_Emoji}$/v.test(k);   // a reaction key the page draws: one emoji. The engine accepts any 1 to 32 bytes without whitespace, so anything else from a peer is left out
+const engRx = g => Object.fromEntries(Object.entries(g.reactions || {}).filter(([k]) => rxKey(k)).map(([k, l]) => [k, l.map(h => h === EN.me.hex ? "me" : engPerson(h))]));   // messages().reactions: key to members, hex, once each; mine by my identity
 function engApply(e, g) {   // what messages() says of a message, onto the row the page already has: text, edited, reactions, and the reply. The row is drawn again only when one of them changed
   const hx = EN.lib.ev.hex, x = { body: typeof g.text === "string" ? g.text : "", unk: g.unknown || typeof g.text !== "string" ? 1 : 0, edited: !!g.edited, rx: engRx(g), mine: g.mine || {}, reply: g.replyTo ? (EN.ev.get(hx(g.replyTo)) || {}).id || null : null, fwd: g.forwarded ? 1 : 0, ment: !!g.everyone || (g.mentions || []).some(y => hx(y) === EN.me.hex), ts: g.sent || e.ts || Date.now(), notice: 0, miss: 0 };   // unknown: content of a newer version or kind (host/README.md, messages), drawn as the placeholder (Timeline.unsupportedShown); it carries no time, text, edits or reactions
   if (Object.keys(x).some(k => JSON.stringify(e[k]) !== JSON.stringify(x[k]))) { Object.assign(e, x); e._k = null; return true; } return false; }
@@ -965,7 +967,7 @@ async function engGroupLink(rh, who) {   // a group link opened: the preview, th
   if (!(await engWaitFor(() => EN.me.transport.peers().includes(h), 30000)) || !$("#gp")) return say(explain("The person who sent the link is not online.", "Try again while they are.", "Nothing was joined."));
   const p = await EN.me.transport.preview(room); if (!$("#gp")) return;
   if (!p) return say(explain("No browser answered with the group's preview.", "Try again while someone in the group is online.", "Nothing was joined."));
-  const name = p.name ? new TextDecoder().decode(p.name) : "Group", pic = p.picture && await EN.me.transport.fetch(p.picture).catch(() => null);   // a previewer may fetch the picture and no other content
+  const name = (p.name ? new TextDecoder().decode(p.name) : "").trim() || "Group", pic = p.picture && await EN.me.transport.fetch(p.picture).catch(() => null);   // a previewer may fetch the picture and no other content
   $("#scrim .dlg").innerHTML = `<header><span class="grow"></span>${CLOSE}</header><div class="c" style="align-items:center;text-align:center">${pic ? `<img class="meimg l" src="${engDataUrl(pic)}" alt="">` : av(name, "l")}<div><div style="font-size:var(--title);font-weight:600;color:var(--ink)">${esc(name)}</div><div>${p.members} ${p.members === 1 ? "member" : "members"}</div></div>
     ${P0}${p.open ? "Anyone with the link can join and read this group's messages, earlier ones too. They and its members show once you have joined." : "This group is invite only: someone in it has to invite you."}</p>${U[id].named ? "" : `<div style="text-align:left;width:100%;display:grid;gap:8px">${nameField(id)}</div>`}</div>
     <footer><button class="btn" data-close>Not now</button><button class="btn primary" id="gj" autofocus>Join</button></footer>`;
@@ -1343,14 +1345,14 @@ function drawTimeline(toEnd) {
     let key = e._k;   // the key is kept on the event and worked out again only when the event or its place changed
     if (!key || e._f !== firstOf || e._g !== gap || e._e !== S.epoch) { e._f = firstOf; e._g = gap; e._e = S.epoch; key = e._k = "m" + e.id + keyOf([gap, e.body, e.edited ? 1 : 0, e.status, firstOf ? 1 : 0, JSON.stringify(e.rx), q ? q.from + q.body + (q.gone ? 1 : 0) + U[q.from].n : "", U[e.from].n, ghost(e), e.notice ? 1 : 0, e.fwd ? 1 : 0, e.unk ? 1 : 0, e.wait ? 1 : 0, sel].join("\u0001")); }
     prev = e;
-    items.push([key, () => { const g = ghost(e), side = bubbleSide(own ? 1 : 0), n = U[e.from].n, rxs = Object.entries(e.rx).filter(([, v]) => v.length);
+    items.push([key, () => { const g = ghost(e), side = bubbleSide(own ? 1 : 0), n = U[e.from].n, rxs = Object.entries(e.rx).filter(([k, v]) => v.length && rxKey(k));
       const uns = e.unk ? unsupportedShown(0, 1) : 0, txt = g ? `<span class="undec">${uns ? I.info : ""}${g}</span>` : e.body.startsWith("/me ") ? `<i>${esc(first(e.from))} ${rich(e.body.slice(4), r)}</i>` : rich(e.body, r), tk = own && tick(e);
       const meta = ov => `<span class="meta${ov ? " ov" : ""}">${e.edited ? '<span class="ed">edited</span>' : ""}<span>${clock(e.ts)}</span>${failed ? '<button class="tkb bad" data-why aria-label="Not sent. Why, and what you can do" title="Not sent">!</button>' : tk ? `<button class="tkb" data-why title="What this mark means">${tk}</button>` : ""}</span>`;
       return `<div class="msg${side ? " own" : ""}${firstOf ? " first" : ""}${gap ? " g" + gap : ""}${hr ? " hr" : ""}${sel ? " sel" : ""}" data-id="${e.id}">${grp && !side ? firstOf ? `<button class="mav" data-user="${e.from}" tabindex="-1" aria-label="${esc(n)}">${av(n)}</button>` : '<span class="mav"></span>' : ""}<div class="mc">${sel === 2 && messageAction("react", own, true, mod, failed) ? `<div class="qrow" role="group" aria-label="React">${EMOJI.slice(0, quickReactions()).map(([k]) => `<button data-q="${k}" aria-label="React with ${k}"${(e.rx[k] || []).includes("me") ? ' class="on"' : ""}>${k}</button>`).join("")}<button data-q="" aria-label="More emoji" title="More emoji">${I.plus}</button></div>` : ""}
       <div class="bub${tailShown(firstOf ? 1 : 0) ? " tail" : ""}${uns ? " uns" : ""}">${grp && !side && firstOf ? `<button class="nm" data-user="${e.from}" style="color:color-mix(in srgb,hsl(${hue(n)} 70% 50%) 72%,var(--ink))">${esc(n)}</button>` : ""}${e.fwd ? '<div class="fw">Forwarded</div>' : ""}
       ${q ? `<button class="quote" data-jump="${q.id}"><b>${esc(q.from === "me" ? "You" : first(q.from))}</b><span>${esc(q.gone ? "Message deleted" : q.body)}</span></button>` : ""}
       ${!timeOnMedia(0, txt ? 1 : 0) ? `<div class="body${emojiOnly(e.body) ? " big" : ""}${e.notice ? " nt" : ""}">${txt}${meta()}</div>` : meta(1)}${e.gone ? "" : `<button class="chv" data-act="more" aria-label="Message menu" title="Menu">${I.down}</button>`}</div>
-      ${rxs.length ? `<button class="rxc${rxs.some(([, v]) => v.includes("me")) ? " mine" : ""}" data-rxall aria-label="Reactions: ${rxs.map(([k, v]) => k + " " + v.length).join(", ")}. Show who reacted">${rxs.length > 1 ? rxs.slice(0, 3).map(x => `<i>${x[0]}</i>`).join("") : rxs[0][0]}${reactionCountShown(rxs.reduce((a, x) => a + x[1].length, 0)) ? `<span>${rxs.reduce((a, x) => a + x[1].length, 0)}</span>` : ""}</button>` : ""}</div>${!e.gone && messageAction("react", own, true, mod, failed) ? `<button class="rxb" data-rxb aria-label="React" title="React">${I.smile}</button>` : ""}</div>`; }]);
+      ${rxs.length ? `<button class="rxc${rxs.some(([, v]) => v.includes("me")) ? " mine" : ""}" data-rxall aria-label="Reactions: ${rxs.map(([k, v]) => esc(k) + " " + v.length).join(", ")}. Show who reacted">${rxs.length > 1 ? rxs.slice(0, 3).map(x => `<i>${esc(x[0])}</i>`).join("") : esc(rxs[0][0])}${reactionCountShown(rxs.reduce((a, x) => a + x[1].length, 0)) ? `<span>${rxs.reduce((a, x) => a + x[1].length, 0)}</span>` : ""}</button>` : ""}</div>${!e.gone && messageAction("react", own, true, mod, failed) ? `<button class="rxb" data-rxb aria-label="React" title="React">${I.smile}</button>` : ""}</div>`; }]);
   }
   flush();
   const old = new Map(); for (const n of tl.children) old.set(n.dataset.k, n);
@@ -1914,9 +1916,9 @@ function previewRoom(id, st = "invite") {   // an invitation: join or decline th
 /* ---------- messages: reactions, the reply chain, deleting, info, forwarding ---------- */
 function whoReacted(ev, at) { let tab = "";   // who reacted, with a tab for each emoji, as messages() counts them. Your own is a button: tap it to take the reaction back
   const draw = root => { const all = Object.entries(ev.rx).filter(([, v]) => v.length); if (!all.length) return closeOverlay(); if (!all.some(x => x[0] === tab)) tab = "";
-    $("#rxb", root).innerHTML = `<div class="tabs" role="tablist" style="padding:0">${[["", all.flatMap(x => x[1])], ...all].map(([k, v]) => `<button role="tab" aria-selected="${k === tab}" data-rxtab="${k}">${k || "All"} ${v.length}</button>`).join("")}</div>`
-      + all.filter(([k]) => !tab || k === tab).map(([k, v]) => v.map(id => id === "me" ? `<button class="o" data-rxme="${k}"><span style="font-size:1.5rem">${k}</span>${pav("me")}<span class="grow">You<small>Tap to remove</small></span></button>`
-        : `<div class="mem"><span style="font-size:1.5rem">${k}</span>${pav(id)}<span>${esc(U[id].n)}</span></div>`).join("")).join(""); };
+    $("#rxb", root).innerHTML = `<div class="tabs" role="tablist" style="padding:0">${[["", all.flatMap(x => x[1])], ...all].map(([k, v]) => `<button role="tab" aria-selected="${k === tab}" data-rxtab="${esc(k)}">${k ? esc(k) : "All"} ${v.length}</button>`).join("")}</div>`
+      + all.filter(([k]) => !tab || k === tab).map(([k, v]) => v.map(id => id === "me" ? `<button class="o" data-rxme="${esc(k)}"><span style="font-size:1.5rem">${esc(k)}</span>${pav("me")}<span class="grow">You<small>Tap to remove</small></span></button>`
+        : `<div class="mem"><span style="font-size:1.5rem">${esc(k)}</span>${pav(id)}<span>${esc(U[id].n)}</span></div>`).join("")).join(""); };
   choose("Reactions", '<div id="rxb"></div>', root => { draw(root); root.addEventListener("click", e => { let b = e.target.closest("[data-rxtab]");
     if (b) { e.stopPropagation(); tab = b.dataset.rxtab; draw(root); (b = $('[aria-selected="true"]', root)) && b.focus(); } else if ((b = e.target.closest("[data-rxme]"))) { e.stopPropagation(); react(ev, b.dataset.rxme); draw(root); } }); }, at);
 }
@@ -2181,7 +2183,7 @@ document.addEventListener("click", e => {
   else if (q("[data-invite]")) invitePeople();
   else if (q("[data-home]")) newChat();
   else if ((b = q("[data-avbig]"))) { const id = b.dataset.avbig, rm = id === "room" && R(S.cur), n = rm ? rm.name : U[id].n, src = rm ? rpic(rm) : U[id].pic || null;   // a person's or a room's picture, full screen
-    dialog(`<header><h3>${esc(n)}</h3>${CLOSE}</header><div class="c">${src ? `<img src="${src}" alt="" style="max-width:100%;max-height:100%;border-radius:8px">` : `<span class="av" style="width:240px;height:240px;font-size:6rem;background:hsl(${hue(n)} 42% 44%)">${esc(n.trim()[0].toUpperCase())}</span>`}</div>`, sc => sc.firstChild.classList.add("full"), true); }
+    dialog(`<header><h3>${esc(n)}</h3>${CLOSE}</header><div class="c">${src ? `<img src="${src}" alt="" style="max-width:100%;max-height:100%;border-radius:8px">` : `<span class="av" style="width:240px;height:240px;font-size:6rem;background:hsl(${hue(n)} 42% 44%)">${esc(initial(n))}</span>`}</div>`, sc => sc.firstChild.classList.add("full"), true); }
 });
 document.addEventListener("click", e => {
   const q = s => e.target.closest(s); let b;
