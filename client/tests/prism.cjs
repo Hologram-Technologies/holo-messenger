@@ -176,6 +176,8 @@ const OLD = { page: '4f53a68', engine: 'd25ea604d725c04aaf34cbea288a31aea10f5bbd
         ok('the picture came back without a new record: Ada did not rename or set it again', await B.E(([h, c]) => EN.me.engine.profiles.recordOf(h).counter === c, [ah, before]));
         await A.page.reload(); await W(A, () => EN.ready === 1, null, 60000);
         ok('after Ada reloads: her own name and picture stay', await W(A, n => U.me.n === n && !!U.me.pic, name, 30000));
+        await A.E(async () => { const a = await EN.me.store.put(new Uint8Array(300 * 1024).fill(7)); await engProfSet({ name: 'Ada L.', picture: a }); });
+        ok('a profile picture over 256 KB is not drawn: Ben shows her first letter (review of 1e0bfc9, item 9)', await W(B, h => U[EN.who.get(h)].pn === 'Ada L.', ah, 30000) && await (async () => { await sleep(5000); return B.E(h => { const u = U[EN.who.get(h)]; return !u.pic && !u.pq; }, ah); })(), await B.E(h => ({ pic: (U[EN.who.get(h)].pic || '').slice(0, 30), pq: U[EN.who.get(h)].pq }), ah));
         await A.E(() => engProfSet({ name: '   ' })); ok('a blank profile name is no name: Ben shows her by the start of her identity, and nothing throws', await W(B, h => { const u = U[EN.who.get(h)]; return u.pn === '' && /^[0-9a-f]{8}…$/.test(u.n); }, ah, 30000) && !B.errors.length, await B.E(h => U[EN.who.get(h)], ah));
         await A.E(() => setName('me', 'Ada L.')); ok('a later change reaches Ben live', await W(B, h => U[EN.who.get(h)].pn === 'Ada L.' && U[EN.who.get(h)].n === 'Ada L.', ah, 30000));
         ok('no console errors', !A.errors.length && !B.errors.length, [A.errors, B.errors]);

@@ -27,10 +27,10 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     const pv = await D.E(() => ({ t: document.querySelector('#scrim').innerText, rooms: EN.me.engine.rooms().length, list: S.rooms.length }));
     ok('the preview shows no messages and no members, and Dan holds no room before joining', !/secret|Ben|Come in/.test(pv.t) && pv.rooms === 0 && pv.list === 0, pv);
     ok('the preview asks what to call the person who sent the link', /What do you call them/.test(pv.t));
-    ok('the preview of an open group says honestly that anyone with the link can join and read its messages', /Anyone with the link can join and read this group/.test(pv.t), pv.t);
+    ok('the preview of an open group says honestly that anyone with the link can join and read what is sent after, not earlier messages', /Anyone with the link can join this group and read what is sent after they join/.test(pv.t) && /earlier messages stay closed/.test(pv.t) && !/earlier ones too/.test(pv.t), pv.t);
     await D.page.fill('#cn2', 'Ada'); await D.page.click('#gj');
     ok('Dan joins the open group', await W(D, k => { const r = S.rooms.find(x => x.eng === k); return r && !r.invite && r.members.length === 3 && S.cur === r.id; }, k, 30000), await D.E(() => S.rooms.map(r => [r.name, !!r.invite])));
-    ok('as a member Dan now sees the group and its history', await W(D, () => R(S.cur).name === 'Open house' && R(S.cur).ev.some(e => e.body === 'A secret for members.'), null, 20000));
+    ok('as a member Dan now sees the group; the message sent before he joined stays locked for him, as sealed rooms share no history', await W(D, () => R(S.cur).name === 'Open house' && R(S.cur).ev.some(e => e.lock) && !R(S.cur).ev.some(e => e.body === 'A secret for members.'), null, 20000), await D.E(() => R(S.cur).ev.map(e => [e.body, !!e.lock, !!e.miss])));
     await D.E(() => { document.querySelector('#ta').value = 'Hi from Dan.'; send(); });
     ok('Dan sends: Ada receives it', await W(A, () => S.rooms.some(r => r.ev.some(e => e.body === 'Hi from Dan.'))), await D.E(() => R(S.cur).ev.slice(-2).map(e => [e.body, e.status, e.ewhy])));
     ok('Ben, in the group before Dan and never met by him, receives his join and message live (uor-comms #45: a member vouches for a link joiner)', await W(B, () => S.rooms.some(r => r.ev.some(e => e.body === 'Hi from Dan.')), null, 30000), await B.E(() => S.rooms.filter(r => !r.dm).map(r => [r.name, r.members.length])));
