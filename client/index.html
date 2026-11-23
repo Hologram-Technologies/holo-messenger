@@ -703,10 +703,22 @@ function prFresh() {   // no migration: said once, then cleared, and the page st
   stage(`<h2>Starting again with Prism ID</h2><p>Chats made before Prism ID cannot be kept, so they are cleared from this browser. You start again under your Prism ID.</p>${acts(["fresh", "Start again"])}`).onclick = e => { if (!e.target.closest("[data-o]")) return;
     Promise.all(["holo-messenger-engine", "uor-comms:holo-messenger-device"].map(engDrop)).then(() => { try { for (const k of Object.keys(localStorage)) if (k.startsWith("uor-comms:holo-messenger-device") || ["hm-engine-on", "hm-local", "hm-ui"].includes(k)) localStorage.removeItem(k); } catch (e) {} location.reload(); }); };
 }
-async function prSeed() {   // this device's 32-byte X-Wing seed (host/keys.mjs), made here once and kept sealed with the Prism ID's workspace key (frame.workspaceKey), which only a device of that Prism ID opens. null: it no longer opens here
-  try { const k = await crypto.subtle.importKey("raw", await (await prFrame()).workspaceKey(), "AES-GCM", false, ["encrypt", "decrypt"]), was = EN.meta.get("seed");
-    if (was) return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: was.iv }, k, was.ct));
-    const s = crypto.getRandomValues(new Uint8Array(32)), iv = crypto.getRandomValues(new Uint8Array(12)); engMeta("seed", { iv, ct: new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, k, s)) }); return s; } catch (e) { engLog("the device seed did not open: " + engWhy(e)); return null; } }
+const SEEDKEY = "holo-messenger-seed", SEEDAD = new TextEncoder().encode("holo-messenger seed v1"), b64 = b => btoa(String.fromCharCode(...b)), unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+async function prSeed(device) {   // this device's 32-byte X-Wing seed (host/keys.mjs), made once per Prism device and kept sealed (AES-GCM, labelled) with the Prism ID's workspace key (frame.workspaceKey), which only a device of that Prism ID opens.
+  /* kept in localStorage under its own name, so Start fresh and Sign out (engWipe, the hm- keys) leave it: the Prism device stays the same, and peers keep the X-Wing record they first learned for it (uor-comms keys.mjs learn() takes no newer one), so a new seed would leave every later message locked.
+     Made under navigator.locks, so two tabs cannot each make one. Answers the seed, or "changed" when the workspace key no longer opens it (the Prism ID was given a new key), or null when it could not be read */
+  const run = async () => { try {
+    const dev = prHex(device), k = await crypto.subtle.importKey("raw", await (await prFrame()).workspaceKey(), "AES-GCM", false, ["encrypt", "decrypt"]);
+    let was = null; try { const x = JSON.parse(localStorage.getItem(SEEDKEY) || "null"); if (x && x.device === dev) was = { iv: unb64(x.iv), ct: unb64(x.ct), ad: !!x.ad }; } catch (e) {}
+    if (!was && EN.meta.get("seed")) was = { ...EN.meta.get("seed"), ad: false };   // a seed an earlier version kept in the page's database, before a wipe could delete it
+    if (was) { let seed = null; for (const ad of was.ad ? [true] : [false, true]) { try { seed = new Uint8Array(await crypto.subtle.decrypt(ad ? { name: "AES-GCM", iv: was.iv, additionalData: SEEDAD } : { name: "AES-GCM", iv: was.iv }, k, was.ct)); break; } catch (e) {} }
+      if (!seed) return "changed"; localStorage.setItem(SEEDKEY, JSON.stringify({ device: dev, iv: b64(was.iv), ct: b64(was.ct), ad: was.ad })); return seed; }
+    const seed = crypto.getRandomValues(new Uint8Array(32)), iv = crypto.getRandomValues(new Uint8Array(12)), ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: SEEDAD }, k, seed));
+    localStorage.setItem(SEEDKEY, JSON.stringify({ device: dev, iv: b64(iv), ct: b64(ct), ad: true })); return seed; } catch (e) { engLog("the device seed did not open: " + engWhy(e)); return null; } };
+  return navigator.locks ? navigator.locks.request(SEEDKEY, run) : run(); }
+function prNewKeys() {   // the Prism ID's workspace key was replaced, so this device's sealed seed no longer opens: what was sealed to its old key stays locked here. A way forward, said once, never a loop on "check your connection"
+  stage(`<h2>This device's message keys cannot be opened</h2>${explain("Your Prism ID was given a new key, so the key this device used for encrypted messages can no longer be opened.", "Make new keys: this device starts again with new ones. Messages sent to its old keys cannot be opened here; for messages sent from now on to reach it, remove this device in Devices and link it again.", "Nothing is deleted until you choose.")}${acts(["newkeys", "Make new keys"], ["devices", "Open Devices"])}`).onclick = e => { const b = e.target.closest("[data-o]"); if (!b) return;
+    if (b.dataset.o === "devices") return prDevices(); try { localStorage.removeItem(SEEDKEY); } catch (er) {} EN.meta.delete("seed"); unstage(); engWipe().then(() => engineStart()); }; }
 async function prDevices() {   // You, Devices: the frame's own panel, on its list of devices
   try { const f = await prFrame(); await f.viaAccount(a => a.reach()); const p = f.shadowRoot.getElementById("account-panel"); if (!p.matches(":popover-open")) p.showPopover();
     const d = f.shadowRoot.getElementById("account-devices"); if (d && !d.hidden) d.click(); } catch (e) { toastMsg("Devices could not be opened", "The Prism frame did not load. Check your connection and try again."); } }
@@ -1005,7 +1017,7 @@ async function engineStart(resume) {   // resume: engine mode was on before this
       if (!own) { own = { identity: sig.identity }; await engDbPut("people", "own", own); }   // the Prism id the chats kept here are under
       for (const [k, v] of meta) if (/^[0-9a-f]{64}$/.test(k)) idbDo(EN.db.transaction("meta", "readwrite").objectStore("meta").delete(k)).catch(() => {}); else EN.meta.set(k, v);   // a room's name, description and picture an earlier version kept here: the engine holds them now, so the old records are deleted
       EN.side = new Set(EN.meta.get("side") || []); EN.names = new Map(Object.entries(EN.meta.get("names") || {})); U.me.n = EN.meta.get("myname") || "You";
-      const seed = await prSeed(); if (!seed) throw "this device's keys could not be opened with your Prism ID";
+      const seed = await prSeed(sig.device); if (seed === "changed") { lost = "seed"; throw 0; } if (!seed) throw "this device's keys could not be read";
       const book = prBook(sig, L), verdict = (i, d) => sig.verdict(i, d);   // host/README.md: the same signer to the engine and the transport
       const transport = L.tp.webrtcTransport({ rendezvous: L.tp.ntfyRendezvous(), signer: sig, verdict, hash: L.hash, store: kept, forward: S.set.passOn === true });   // forward: the person's consent to pass content on (Privacy, Pass messages on), off unless given
       const engine = L.open({ identity: sig.identity, device: sig.device, kernel: L.kernel, hash: L.hash, store: kept, signer: sig, verdict, transport, receipts: S.set.rcSend !== false,
@@ -1025,7 +1037,7 @@ async function engineStart(resume) {   // resume: engine mode was on before this
       engine.subscribe(({ room, address }) => { EN.offStale.add(L.ev.hex(room)); EN.mayStale.add(L.ev.hex(room)); engSched(); const f = room && address && engine.eventOf(room, address), d = f && L.ev.decode(f.bytes); if (d && d.action === 8) ENGQ.red.add(L.ev.hex(d.target)); if (d && d.action === 6 && [1, 2].includes((engine.members(room).find(x => x.member === EN.me.hex) || {}).status)) EN.me.store.has(d.content).then(h => { if (!h) engWant(d.content, L.ev.hex(address)); }); });   // a message admitted: its text is fetched now, not when it is scrolled to. My own sends are in the store already
       if (transport.onDelivered) transport.onDelivered(() => engSched());   // a peer now holds one of my events, or was sent it: it leaves the outbox. No tick changes
       await transport.start(); EN.status = transport.status; }
-  } catch (e) { clearTimeout(slow); EN.starting = 0; EN.restoring = 0; busy(); return engFailed(e); }
+  } catch (e) { clearTimeout(slow); EN.starting = 0; EN.restoring = 0; busy(); return lost === "seed" ? prNewKeys() : engFailed(e); }
   if (lost) { clearTimeout(slow); EN.starting = 0; busy(); return engLost(lost); }
   closeOverlay(); EN.on = 1; engReset(); $("#demo").textContent = engStrip();
   try { localStorage.setItem(ENGON, "prism " + ENGV.version); } catch (e) {}   // a reload resumes on the chats kept here, until Sign out
@@ -1965,7 +1977,7 @@ function scanCode(sc, box, onText) {
 }
 function signOut() {   // everything this page and the engine keep in this browser goes. The Prism id is the frame's and stays
   confirmDlg("Sign out and delete everything here?", explain("Every chat, name and setting kept in this browser is deleted.", "Your Prism ID stays on your devices; Devices removes this one from it.", "This cannot be undone."),
-    "Delete and sign out", "danger", () => { try { Object.keys(localStorage).forEach(k => { if (k.startsWith("hm-")) localStorage.removeItem(k); }); } catch (e) {} engWipe().finally(() => location.reload()); });   // every key this page writes starts with hm-
+    "Delete and sign out", "danger", () => { try { Object.keys(localStorage).forEach(k => { if (k.startsWith("hm-")) localStorage.removeItem(k); }); } catch (e) {} engWipe().finally(() => location.reload()); });   // every key this page writes starts with hm-, except this device's sealed X-Wing seed (holo-messenger-seed), which stays with the Prism device: peers keep the record they first learned for it
 }
 function netDlg(tried) { const v = offlineDialog(S.offline ? 0 : 1, tried ? 1 : 0);   // Timeline.offlineDialog: closed once connected; while offline the causes, and after a try the answer to it
   if (!v) { closeOverlay(); if (tried) toastMsg("Back online", "Waiting messages go out when someone in the chat is connected.", [], 4000); return; }

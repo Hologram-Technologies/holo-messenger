@@ -51,6 +51,22 @@ const OLD = { page: '4f53a68', engine: 'd25ea604d725c04aaf34cbea288a31aea10f5bbd
         ok('a reload resumes under the same Prism id, with the room and its message', await p.E(() => document.querySelector('prism-frame').account.id === 'sha256:' + EN.me.hex && EN.me.engine.rooms().length === 1 && EN.me.engine.eventsOf(EN.me.engine.rooms()[0]).length === 2));
         ok('no console errors', !p.errors.length, p.errors);
       } catch (e) { C.threw(e, 'frame: '); } finally { await p.ctx.close(); } }
+    // the X-Wing seed stays with the Prism device across Sign out and Start fresh (review of 1e0bfc9, item 3): peers keep the record they first learned for a device, so a new seed would leave later messages locked
+    { const A = await S0.open({ name: 'Ada' }), B = await S0.open({ name: 'Ben' }); all.push(A, B);
+      try { await connect(A, B, 'Ada', 'Ben');
+        const k0 = await A.E(() => ({ pk: prHex(EN.me.engine.keys.publicKey), dev: prHex(EN.me.book.device), seed: JSON.parse(localStorage.getItem('holo-messenger-seed')) }));
+        ok('the seed is kept under its own name, for this Prism device, sealed with a label', k0.seed && k0.seed.device === k0.dev && k0.seed.ad === true, k0);
+        await A.E(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('hm-')) localStorage.removeItem(k); return engWipe(); }); await A.page.reload(); await A.onboard('Ada');
+        const k1 = await A.E(() => ({ pk: prHex(EN.me.engine.keys.publicKey), dev: prHex(EN.me.book.device) }));
+        ok('after Sign out and Create on the same Prism device, the X-Wing key is the same', k1.dev === k0.dev && k1.pk === k0.pk, [k0.pk, k1.pk]);
+        await connect(A, B, 'Ada', 'Ben'); await B.E(() => { const r = S.rooms.filter(x => x.dm && !x.invite).pop(); openRoom(r.id); document.querySelector('#ta').value = 'After Ada signed out'; send(); });
+        ok('a message Ben sends her afterwards opens on her page, not locked', await W(A, () => S.rooms.some(r => r.ev.some(e => e.body === 'After Ada signed out' && !e.lock)), null, 40000), await A.E(() => S.rooms.flatMap(r => r.ev.filter(e => e.lock || e.miss).map(e => e.body))));
+        await A.E(() => prFrame().then(f => f.workspaceKey({ replace: true }))); await A.page.reload();
+        ok('when the Prism ID\'s key was replaced, the page says the message keys cannot be opened and offers a way forward, not "check your connection"', await W(A, () => /message keys cannot be opened/.test((document.querySelector('#onb') || {}).innerText || '') && !!document.querySelector('#onb [data-o="newkeys"]') && !/Check your connection/.test(document.querySelector('#onb').innerText), null, 60000), await A.E(() => (document.querySelector('#onb') || {}).innerText));
+        await A.page.click('#onb [data-o="newkeys"]');
+        ok('Make new keys starts again with a new seed', await W(A, () => (EN.ready === 1 || !!document.querySelector('#onb [data-o="create"]') || !!document.querySelector('#onb #nm')), null, 60000) && await A.E(p => { const x = JSON.parse(localStorage.getItem('holo-messenger-seed') || 'null'); return !x || x.ct !== p; }, k0.seed.ct));
+        ok('no console errors on Ben', !B.errors.length, B.errors);
+      } catch (e) { C.threw(e, 'seed: '); } finally { for (const p of all.splice(0)) await p.ctx.close(); } }
     // changed frame bytes never run
     { const p = await S0.open({ fresh: true, hash: null });
       try { await p.ctx.route(`**/messenger/frame/${lock.published}/prism-frame.mjs`, async r => { const b = Buffer.from(fs.readFileSync(path.join(S0.frame.dir, lock.published, 'prism-frame.mjs'))); b[100] ^= 1; r.fulfill({ status: 200, body: b, headers: { 'content-type': 'text/javascript' } }); });
