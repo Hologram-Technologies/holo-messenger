@@ -466,18 +466,18 @@ for (const [k, v] of Object.entries({ h12: false, passOn: false, passAsked: fals
 /* ---------- history of visited chats (Navigation.goForward, canGoBack) and what was open last ---------- */
 const HIST = []; let hpos = -1, hnav = false;
 const UI = store.get("hm-local", null) || {}; let REC = UI.rec || [], SQ = UI.sq || [], uiWas = "";   // kept in this browser, by room: favourites, pins, notification levels, drafts, how far you have read, each chat's panel history; and the chats opened lately, recent searches, the chat and panel last open
-const uiApply = r => { const k = r.id; if ((UI.fav || []).includes(k)) r.fav = true; if ((UI.pin || []).includes(k)) r.pin = true; if (UI.lv && UI.lv[k]) r.level = UI.lv[k]; if (UI.dr && UI.dr[k]) S.drafts[k] = UI.dr[k]; if (UI.rd && UI.rd[k]) r.lastRead = UI.rd[k]; if (UI.ph && UI.ph[k]) r.ph = UI.ph[k]; syApply(r); if (r.pin) syLimit(); };   // a chat's own preferences, put back when the engine first shows it after a load; a pin or level set on another of your devices wins when it is newer
+const uiApply = r => { const k = r.id; if ((UI.fav || []).includes(k)) r.fav = true; if ((UI.pin || []).includes(k)) r.pin = true; if (UI.lv && UI.lv[k]) r.level = UI.lv[k]; if (UI.dr && UI.dr[k]) S.drafts[k] = UI.dr[k]; if (UI.rd && UI.rd[k]) r.lastRead = UI.rd[k]; if (UI.ph && UI.ph[k]) r.ph = UI.ph[k]; syApply(r); };   // the three-pin limit is applied once every room is listed (engSyncNow)   // a chat's own preferences, put back when the engine first shows it after a load; a pin or level set on another of your devices wins when it is newer
 /* ---------- your settings on your other devices (uor-comms docs/DESIGN.md, decision 32): each chat's pin and notification level (Nothing is mute) go over the Prism frame's app channel (frame.appChannel),
-   which only the devices of your Prism ID can open, sealed with its key; they are kept here too, in hm-local. Each setting keeps the time it was set, and the newest wins (the same time: the larger value as JSON).
+   which only the devices of your Prism ID can open, sealed with its key; they are kept here too, in hm-local. Each setting keeps the time it was set, and the newest wins (the same time: the larger value as JSON). A change is stamped after the time already held, and a time more than five minutes ahead of this clock is refused.
    On start this device sends what it holds and asks; the others answer with theirs. Messages: { t: "set", s: { "<room>|pin" or "<room>|lv": [value, time] } } and { t: "ask" } ---------- */
 const SY = { at: UI.sy || {}, ch: null }, syKey = (r, k) => r.eng + "|" + k;
 function syLimit() {   // at most three pinned chats, the same three on every device: the newest pins by the time each was set, then the lower room address. Pins past three stay in SY.at, so one comes back if a newer pin is taken off
   const t = r => (SY.at[syKey(r, "pin")] || [0, 0])[1]; S.rooms.filter(r => r.pin).sort((a, b) => t(b) - t(a) || (a.eng < b.eng ? -1 : 1)).slice(3).forEach(r => { r.pin = false; }); }
 function syApply(r) { const p = r.eng && SY.at[syKey(r, "pin")], l = r.eng && SY.at[syKey(r, "lv")]; if (p) r.pin = !!p[0]; if (l) r.level = l[0]; }
-function syMark(r, k) { if (!r.eng) return; const e = [k === "pin" ? !!r.pin : r.level, Date.now()]; SY.at[syKey(r, k)] = e; if (SY.ch) SY.ch.send({ t: "set", s: { [syKey(r, k)]: e } }).catch(er => engLog("a setting was not sent to your other devices: " + engWhy(er))); }
+function syMark(r, k) { if (!r.eng) return; const was = SY.at[syKey(r, k)], e = [k === "pin" ? !!r.pin : r.level, Math.max(Date.now(), was ? was[1] + 1 : 0)]; SY.at[syKey(r, k)] = e; if (SY.ch) SY.ch.send({ t: "set", s: { [syKey(r, k)]: e } }).catch(er => engLog("a setting was not sent to your other devices: " + engWhy(er))); }
 function syTake(s) { let ch = 0;
   for (const [key, e] of Object.entries(s && typeof s === "object" ? s : {})) { const m = key.match(/^[0-9a-f]{64}\|(pin|lv)$/), was = SY.at[key];
-    if (!m || !Array.isArray(e) || !Number.isFinite(e[1]) || (m[1] === "pin" ? typeof e[0] !== "boolean" : !LEVELS.some(([v]) => v === e[0]))) continue;   // only what this page writes
+    if (!m || !Array.isArray(e) || !Number.isFinite(e[1]) || e[1] > Date.now() + 5 * 60000 || (m[1] === "pin" ? typeof e[0] !== "boolean" : !LEVELS.some(([v]) => v === e[0]))) continue;   // only what this page writes
     if (was && (was[1] > e[1] || was[1] === e[1] && JSON.stringify(was[0]) >= JSON.stringify(e[0]))) continue;
     SY.at[key] = [e[0], e[1]]; const r = S.rooms.find(x => x.eng === key.slice(0, 64)); if (r) syApply(r); ch = 1; }
   if (ch) { for (const r of S.rooms) syApply(r); syLimit(); saveUi(); drawList(); drawPanel(); } }
@@ -874,6 +874,7 @@ async function engSyncNow() {   // the chat list, members and timelines, read fr
     if (ev.length !== r.ev.length || ev.some((e, i) => e !== r.ev[i])) { const keep = r.lo != null && shownEv(r)[r.lo]; r.ev = ev; r._lv = null;
       const j = keep ? shownEv(r).indexOf(keep) : -1; if (j >= 0 && j !== r.lo) { if (r.hi != null) r.hi += j - r.lo; r.lo = j; } }   // events added above what is drawn: the drawn window keeps its rows, so the reader's place does not move
     r.uc = await me.unread(room).catch(() => r.uc || null); r.unCap = !!(r.uc && r.uc.missing > 0); }   // RoomList.badgePlus: a plus while some messages' text has not arrived, so the count may be short   // every message loaded is unread and earlier ones exist: the count covers the loaded window only, and the badge says so with a plus. Not paged back for: unread is not kept across reloads, so every chat would load whole
+  syLimit();   // a room just listed counts toward the three pins too
   if (EN.reask) { EN.reask = 0; setTimeout(engSched, 50); }
   if (EN.ready) setTimeout(passOffer, 1500);
   if (EN.ready) for (const [r, e] of fresh) if (!r.invite && e.t === "m" && S.rooms.includes(r)) arrived(r, e);
@@ -1659,7 +1660,7 @@ function homeMenu() {   // anchored to its button, and only entries that lead so
 }
 function setPin(l, on) { const free = 3 - S.rooms.filter(r => r.pin && !l.includes(r)).length;   // at most three chats stay on top
   if (on && l.length > free) return toastMsg("You can pin up to 3 chats", "Unpin one first.", [], 4000);
-  l.forEach(r => { r.pin = on; syMark(r, "pin"); }); drawList(); saveUi(); }
+  l.forEach(r => { r.pin = on; syMark(r, "pin"); }); if (!on) { for (const r of S.rooms) syApply(r); syLimit(); } drawList(); saveUi(); }   // after an unpin a pin past three comes back here, as it does on your other devices
 function leaveDlg(l, after) { const r = l[0], one = l.length === 1, admins = r.members.filter(x => (r.power[x] || 0) >= 100);
   const warn = one && myPower(r) >= 100 && admins.length <= 1 ? "You are the only admin. If you leave, nobody can manage this room." : "";   // Membership.leaveWarning
   confirmDlg(one ? `Leave ${r.name}?` : `Leave ${l.length} chats?`, explain(warn, "You need a new invitation to come back.", `${one ? "The chat leaves" : "The chats leave"} your list.`), "Leave", "danger",

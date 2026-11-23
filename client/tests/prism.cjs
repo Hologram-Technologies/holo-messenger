@@ -212,6 +212,20 @@ const OLD = { page: '4f53a68', engine: 'd25ea604d725c04aaf34cbea288a31aea10f5bbd
         await A2.E(() => { localStorage.setItem('hm-local', JSON.stringify({ ...JSON.parse(localStorage.getItem('hm-local')), pin: [], lv: {}, sy: {} })); }); await A1.E(() => { const r = S.rooms.find(x => x.dm && !x.invite); setPin([r], false); });
         await A2.page.reload(); await W(A2, () => EN.ready === 1, null, 60000);
         ok('a browser that lost its settings catches up on start: the unpin made meanwhile, and the level, from the first browser', await W(A2, () => { const r = S.rooms.find(x => x.dm && !x.invite); return r && !r.pin && r.level === 'mentions'; }, null, 30000), await dm(A2));
+        // the three-pin limit with synced pins, and clock skew (review of 1e0bfc9, items 5 to 7)
+        for (const n of ['Solo1', 'Solo2', 'Solo3', 'Solo4']) await A1.E(n => makeRoom({ name: n, topic: '', members: ['me'] }), n);
+        await W(A2, () => ['Solo1', 'Solo2', 'Solo3', 'Solo4'].every(n => S.rooms.some(r => r.rname === n)), null, 30000);
+        await A2.E(() => { const dm = S.rooms.find(x => x.dm && !x.invite); setPin([dm], false); for (const n of ['Solo1', 'Solo2', 'Solo3']) setPin([S.rooms.find(r => r.rname === n)], true); });
+        const pins = P => P.E(() => S.rooms.filter(r => r.pin).map(r => r.rname || 'dm').sort().join());
+        ok('three pins made on the second browser reach the first', await W(A1, () => ['Solo1', 'Solo2', 'Solo3'].every(n => S.rooms.find(r => r.rname === n).pin), null, 20000), await pins(A1));
+        await A2.E(() => { const r = S.rooms.find(x => x.rname === 'Solo4'); syTake({ [r.eng + '|pin']: [true, Date.now()] }); });
+        ok('a fourth pin arriving from another device keeps three: the oldest, Solo1, leaves', await pins(A2) === 'Solo2,Solo3,Solo4', await pins(A2));
+        await A2.E(() => setPin([S.rooms.find(x => x.rname === 'Solo4')], false));
+        ok('unpinning it here brings Solo1 back, as on the other devices', await pins(A2) === 'Solo1,Solo2,Solo3', await pins(A2));
+        await A2.E(async () => { const r = S.rooms.find(x => x.rname === 'Solo4'); S.rooms = S.rooms.filter(x => x !== r); EN.rooms.delete(r.eng); SY.at[r.eng + '|pin'] = [true, Date.now() + 1000]; await engSync(); });
+        ok('a room listed with a newer synced pin counts toward the three as it is listed', await pins(A2) === 'Solo2,Solo3,Solo4', await pins(A2));
+        const skew = await A2.E(() => { const r = S.rooms.find(x => x.rname === 'Solo1'), k = r.eng + '|lv', ahead = Date.now() + 4 * 60000; syTake({ [k]: ['mute', ahead] }); setLevel(r, 'all'); const far = S.rooms.find(x => x.rname === 'Solo2'); syTake({ [far.eng + '|lv']: ['mute', Date.now() + 10 * 60000] }); return { mine: r.level, stamp: SY.at[k][1] > ahead, far: far.level }; });
+        ok('a change made here after a time held ahead still wins, and a time ten minutes ahead is refused', skew.mine === 'all' && skew.stamp && skew.far !== 'mute', skew);
         ok('Ben\'s browser holds no settings of Ada\'s', await B.E(() => { const r = S.rooms.find(x => x.dm && !x.invite); return !r.pin && r.level === 'default'; }));
         await panel(A1); await A1.page.locator('#account-devices').click(); await A1.page.locator('#account-device-list li').first().waitFor({ timeout: 15000 });
         await A1.page.locator('#account-device-list li', { hasText: 'Browser' }).filter({ hasNotText: '(this one)' }).getByRole('button', { name: 'Remove' }).click();
