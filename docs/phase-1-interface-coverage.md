@@ -1,6 +1,8 @@
 # Phase 1 interface coverage
 
-2026-11-23, last: HM-FEA-072 moves to built: with Send read receipts off the page shows nobody's receipts, as WhatsApp (Ilya, amending uor-comms decision 22). The client suites were not run on it. The counts were taken again from the rows.
+2026-11-23, last: Ilya ruled the name order: the name you gave someone, else their profile name, else the start of their identity; a person's card shows their profile name when you have named them (HM-FEA-011). No verdict changed.
+
+2026-11-23: HM-FEA-072 moves to built: with Send read receipts off the page shows nobody's receipts, as WhatsApp (Ilya, amending uor-comms decision 22). The client suites were not run on it. The counts were taken again from the rows.
 
 2026-11-23: HM-SUR-318 moves to built: a 32 px reaction button beside each bubble opens the reaction menu (the size is the inventory row's; Budget names none, and no rule copy changed). Pins synced from other devices keep the three-pin limit, the same three everywhere. The client suites were not run on it. The counts were taken again from the rows.
 
@@ -56,7 +58,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 
 | HM ID | domain | name | verdict | where in the page | absent |
 |---|---|---|---|---|---|
-| HM-FEA-011 | identity and devices | User profile | partly | profile(id) opened by data-user from memList(), a bubble's name or picture, and personRow()'s info button: their profile's name and picture (engine.profiles, engProf), else the name you gave, Holo ID (personRows), Message, Mention | no link opens a person's card (share-contact links removed with sample mode) |
+| HM-FEA-011 | identity and devices | User profile | partly | profile(id) opened by data-user from memList(), a bubble's name or picture, and personRow()'s info button: the name you gave, else their profile's name (engine.profiles, engProf), with their profile picture; when you named them, a line gives their profile name, Holo ID (personRows), Message, Mention | no link opens a person's card (share-contact links removed with sample mode) |
 | HM-FEA-012 | identity and devices | Edit profile | built | nameDlg("me") from data-acname (Profile and Account) and askName(); setName("me") normalises the name to NFC, refuses it over 64 bytes in plain words, and publishes it as your profile (engProfSet, engine.profiles.set); Your picture (data-acpic, myPic) scales the picture to at most 256 px as JPEG, stores it (store.put) and publishes its address | - |
 | HM-JRN-001 | identity and devices | Sign out | built | signOut() confirmDlg "Sign out and delete everything here?": your Prism ID stays on your devices and Devices removes this one, then deletes the hm- keys and engWipe() | - |
 | HM-JRN-003 | identity and devices | Session opened in another tab | built | lockScreen("ask"/"moved") over BroadcastChannel "hm-lock", Use it here (data-take) | - |

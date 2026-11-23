@@ -142,7 +142,12 @@ const OLD = { page: '4f53a68', engine: 'd25ea604d725c04aaf34cbea288a31aea10f5bbd
         await W(A, () => !!U.me.pic, null, 10000); await A.E(() => settings('account')); await sleep(200);
         ok('Account says the picture is set', await A.E(() => /Your picture\s*Set · people in your chats see it/.test(document.querySelector('#you').innerText)));
         const name = 'Áda Lovelace'.normalize('NFC');
-        ok('Ben sees Ada\'s profile name over the name he gave her, live', await W(B, ([h, n]) => U[EN.who.get(h)].n === n, [ah, name], 30000), await B.E(h => U[EN.who.get(h)], ah));
+        ok('Ben receives Ada\'s profile name live, and still shows her by the name he gave her (Ilya\'s order)', await W(B, ([h, n]) => U[EN.who.get(h)].pn === n && U[EN.who.get(h)].n === 'Ada as Ben calls her', [ah, name], 30000), await B.E(h => U[EN.who.get(h)], ah));
+        await B.E(h => profile(EN.who.get(h)), ah); await sleep(300);
+        const card = await dlg(B);
+        ok('her card on Ben\'s page: the name he gave her, Name only you see, and her own profile name', /Ada as Ben calls her/.test(card) && /Name only you see/.test(card) && card.includes('Their profile name: ' + name), card); await B.E(() => closeOverlay());
+        await B.E(h => setName(EN.who.get(h), ''), ah);
+        ok('once Ben clears the name he gave her, she shows by her profile name', await W(B, ([h, n]) => U[EN.who.get(h)].n === n && !U[EN.who.get(h)].named, [ah, name], 10000));
         ok('and her picture, fetched from her browser', await W(B, h => /^data:image\/jpeg/.test(U[EN.who.get(h)].pic || ''), ah, 30000));
         await B.E(() => { setTab('chats'); openRoom(S.rooms.find(r => r.dm && !r.invite).id); S.panel = true; drawPanel(); }); await A.E(() => { openRoom(S.rooms.find(r => r.dm && !r.invite).id); document.querySelector('#ta').value = 'Profile hello'; send(); });
         await W(B, () => S.rooms.some(r => r.ev.some(e => e.body === 'Profile hello')), null, 30000); await sleep(500);
@@ -151,11 +156,11 @@ const OLD = { page: '4f53a68', engine: 'd25ea604d725c04aaf34cbea288a31aea10f5bbd
         const before = await B.E(h => { const r = EN.me.engine.profiles.recordOf(h); return r && r.counter; }, ah);
         await B.page.reload(); await W(B, () => EN.ready === 1, null, 60000);
         ok('right after the reload Ben shows her first letter while the picture is fetched, never a broken image', await B.E(h => { const u = U[EN.who.get(h)]; return !!u && (u.pic === null || /^data:image\/jpeg/.test(u.pic)) && !document.querySelector('img.meimg:not([src])'); }, ah));
-        ok('after Ben reloads: her name from the kept record, and her picture again', await W(B, ([h, n]) => U[EN.who.get(h)].n === n && /^data:image\/jpeg/.test(U[EN.who.get(h)].pic || ''), [ah, name], 40000) && await B.E(() => (EN.meta.get('profiles') || []).length >= 1));
+        ok('after Ben reloads: her name from the kept record, and her picture again', await W(B, ([h, n]) => U[EN.who.get(h)].pn === n && U[EN.who.get(h)].n === n && /^data:image\/jpeg/.test(U[EN.who.get(h)].pic || ''), [ah, name], 40000) && await B.E(() => (EN.meta.get('profiles') || []).length >= 1));
         ok('the picture came back without a new record: Ada did not rename or set it again', await B.E(([h, c]) => EN.me.engine.profiles.recordOf(h).counter === c, [ah, before]));
         await A.page.reload(); await W(A, () => EN.ready === 1, null, 60000);
         ok('after Ada reloads: her own name and picture stay', await W(A, n => U.me.n === n && !!U.me.pic, name, 30000));
-        await A.E(() => setName('me', 'Ada L.')); ok('a later change reaches Ben live', await W(B, h => U[EN.who.get(h)].n === 'Ada L.', ah, 30000));
+        await A.E(() => setName('me', 'Ada L.')); ok('a later change reaches Ben live', await W(B, h => U[EN.who.get(h)].pn === 'Ada L.' && U[EN.who.get(h)].n === 'Ada L.', ah, 30000));
         ok('no console errors', !A.errors.length && !B.errors.length, [A.errors, B.errors]);
       } catch (e) { C.threw(e, 'profiles: '); } finally { for (const p of all.splice(0)) await p.ctx.close(); } }
     // a second device of Ada's Prism id, linked through the frame, then removed: its later events are refused once Ben hears the removal (decision 25)

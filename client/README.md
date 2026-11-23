@@ -50,7 +50,7 @@ Pinned chats and each chat's notification level (mute included) follow you to yo
 
 ## Profiles
 
-Your name and picture are your profile (uor-comms #48): a signed record that reaches everyone who shares a chat with you, so they are public to them. Set the name on the first run, in Profile or in Account (NFC, at most 64 bytes; a longer one is refused with the count) and the picture in Account (scaled to at most 256 px). Every person shows by their profile name and picture where they have one, else by the name you gave them, else by the start of their identity; a change shows live.
+Your name and picture are your profile (uor-comms #48): a signed record that reaches everyone who shares a chat with you, so they are public to them. Set the name on the first run, in Profile or in Account (NFC, at most 64 bytes; a longer one is refused with the count) and the picture in Account (scaled to at most 256 px). Every person shows by the name you gave them, else by their profile name, else by the start of their identity, with their profile picture where they have one; their card shows their profile name too, and a change shows live.
 
 ## Why this folder is exempt from the gate
 
