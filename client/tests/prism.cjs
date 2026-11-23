@@ -3,7 +3,7 @@
 // engine signing as it, Devices opening the frame's panel, the wording, a reload; the start-fresh notice over a store the live page before Prism ID made;
 // two browsers on a #p1 invite, events naming the Prism id and device, the message sealed and the chat's encryption state (uor-comms #47); a member invited later
 // seeing an earlier message as a locked row and later ones open, across a reload; a second device linked through the frame, then removed, and its later events
-// refused once the removal is heard; profiles (uor-comms #48): a name and picture set in Account, seen by another browser and after reloads, a name over 64 bytes refused.
+// refused once the removal is heard, and the two browsers sharing pins and levels over the frame's app channel (decision 32); profiles (uor-comms #48): a name and picture set in Account, seen by another browser and after reloads, a name over 64 bytes refused.
 // Usage: node prism.cjs
 const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep, connect, group } = require('./lib/check.cjs'), path = require('path'), fs = require('fs'), os = require('os'), crypto = require('crypto'), { execSync } = require('child_process');
 const REPO = path.join(__dirname, '..'), ROOT = path.join(REPO, '..'), src = fs.readFileSync(path.join(REPO, 'index.html'), 'utf8'), lock = JSON.parse(fs.readFileSync(path.join(REPO, 'prism-frame.lock'), 'utf8'));
@@ -174,6 +174,20 @@ const OLD = { page: '4f53a68', engine: 'd25ea604d725c04aaf34cbea288a31aea10f5bbd
         ok('Ada\'s second browser holds the direct chat with Ben, from her first', await W(A2, () => S.rooms.some(r => r.dm && !r.invite), null, 40000));
         await A2.E(() => { openRoom(S.rooms.find(r => r.dm && !r.invite).id); document.querySelector('#ta').value = 'From the second device'; send(); });
         ok('Ben receives a message from the second device', await W(B, () => S.rooms.some(r => r.ev.some(e => e.body === 'From the second device')), null, 40000));
+        // settings on both devices (decision 32): a pin, mute and a level set in one browser reach the other over frame.appChannel, live and after a reload
+        const dm = P => P.E(() => { const r = S.rooms.find(x => x.dm && !x.invite); return r && { pin: !!r.pin, level: r.level, sy: SY.at[r.eng + '|lv'] || null, ch: !!SY.ch }; });
+        ok('both browsers hold the app channel', (await dm(A1)).ch && (await dm(A2)).ch, [await dm(A1), await dm(A2)]);
+        await A1.E(() => { const r = S.rooms.find(x => x.dm && !x.invite); setPin([r], true); setLevel(r, 'mute'); });
+        ok('Ada pins and mutes the chat with Ben in her first browser: the second shows both, live', await W(A2, () => { const r = S.rooms.find(x => x.dm && !x.invite); return r && r.pin && r.level === 'mute'; }, null, 20000), [await dm(A1), await dm(A2)]);
+        ok('the second browser keeps them in hm-local, each with its time', await A2.E(() => { const u = JSON.parse(localStorage.getItem('hm-local')), r = S.rooms.find(x => x.dm && !x.invite); return u.pin.includes(r.id) && u.lv[r.id] === 'mute' && u.sy[r.eng + '|pin'][0] === true && Number.isFinite(u.sy[r.eng + '|lv'][1]); }));
+        await A2.E(() => setLevel(S.rooms.find(x => x.dm && !x.invite), 'mentions'));
+        ok('a level set in the second browser reaches the first, and the newer one wins on both', await W(A1, () => S.rooms.find(x => x.dm && !x.invite).level === 'mentions', null, 20000) && (await dm(A2)).level === 'mentions');
+        await A2.page.reload(); await W(A2, () => EN.ready === 1, null, 60000);
+        ok('after the second browser reloads: pinned, at Mentions', await A2.E(() => { const r = S.rooms.find(x => x.dm && !x.invite); return r && r.pin && r.level === 'mentions'; }));
+        await A2.E(() => { localStorage.setItem('hm-local', JSON.stringify({ ...JSON.parse(localStorage.getItem('hm-local')), pin: [], lv: {}, sy: {} })); }); await A1.E(() => { const r = S.rooms.find(x => x.dm && !x.invite); setPin([r], false); });
+        await A2.page.reload(); await W(A2, () => EN.ready === 1, null, 60000);
+        ok('a browser that lost its settings catches up on start: the unpin made meanwhile, and the level, from the first browser', await W(A2, () => { const r = S.rooms.find(x => x.dm && !x.invite); return r && !r.pin && r.level === 'mentions'; }, null, 30000), await dm(A2));
+        ok('Ben\'s browser holds no settings of Ada\'s', await B.E(() => { const r = S.rooms.find(x => x.dm && !x.invite); return !r.pin && r.level === 'default'; }));
         await panel(A1); await A1.page.locator('#account-devices').click(); await A1.page.locator('#account-device-list li').first().waitFor({ timeout: 15000 });
         await A1.page.locator('#account-device-list li', { hasText: 'Browser' }).filter({ hasNotText: '(this one)' }).getByRole('button', { name: 'Remove' }).click();
         ok('Ada removes the second device in the frame\'s Devices list', await W(A1, () => document.querySelector('prism-frame').shadowRoot.querySelectorAll('#account-device-list li').length === 2, null, 15000)); await A1.page.keyboard.press('Escape');

@@ -1,6 +1,8 @@
 # Phase 1 interface coverage
 
-2026-11-23, last: pinned engine 5405b44d (uor-comms 9c890c0: #48 profiles, and sealed rooms meeting on topics from their epoch secrets). A person's name and picture are their profile, public to everyone who shares a chat with them, shown wherever the person appears; HM-FEA-012, HM-SUR-156 and HM-SUR-224 move to built, and HM-FEA-011 and HM-SUR-013 name what is left. This pass read code only; the client suites were not run on it. The counts were taken again from the rows.
+2026-11-23, last: pins and notification levels follow you to your other devices over the Prism frame's app channel (decision 32), newest wins; client only, the engine pin is unchanged. HM-JRN-061 was read again and moves to built: saveUi() has answered false on a storage failure since 7a287dd, so setLevel() does put the level back, and the row had not been judged again; saveUi() now also answers false before the chats show. This pass read code only; the client suites were not run on it. The counts were taken again from the rows.
+
+2026-11-23: pinned engine 5405b44d (uor-comms 9c890c0: #48 profiles, and sealed rooms meeting on topics from their epoch secrets). A person's name and picture are their profile, public to everyone who shares a chat with them, shown wherever the person appears; HM-FEA-012, HM-SUR-156 and HM-SUR-224 move to built, and HM-FEA-011 and HM-SUR-013 name what is left. This pass read code only; the client suites were not run on it. The counts were taken again from the rows.
 
 2026-11-23: pinned engine 8c2803b9 (uor-comms 1edc0b6: #47 sealed rooms, on #46). HM-FEA-121, HM-JRN-010 and HM-FEA-021 (direct chats, which waited only on encryption) move to built: every message, edit and reaction is sealed, with no unsealed send. The media rows now name what they wait on, a content version with attachments, no longer encryption; no verdict of theirs changed. This pass read code only; the client suites were not run on it. The counts were taken again from the rows.
 
@@ -43,10 +45,10 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | composer | 24 | 17 | 6 | 1 |
 | media and attachments | 16 | 2 | 0 | 14 |
 | search | 12 | 9 | 0 | 3 |
-| notifications | 11 | 10 | 1 | 0 |
+| notifications | 11 | 11 | 0 | 0 |
 | settings | 18 | 15 | 2 | 1 |
 | navigation and layout | 41 | 39 | 1 | 1 |
-| Total | 227 | 161 | 35 | 31 |
+| Total | 227 | 162 | 34 | 31 |
 
 | HM ID | domain | name | verdict | where in the page | absent |
 |---|---|---|---|---|---|
@@ -210,7 +212,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-FEA-174 | notifications | Notification rules | built | Notifications screen (youSub "notify"): Notifications, Mentions, Words to watch (#kw, KW in mentionsMe), Show message text, Play a sound | - |
 | HM-FEA-179 | notifications | Setting: desktop notifications | built | switches notify, showText, sound; used by toast() for messages that arrived (arrived) | - |
 | HM-FEA-181 | notifications | Per-room notifications | built | levelDlg() from data-levels, editRoom() data-rlevel, chatMenu() n:level; lvl() follows Settings; arrived() asks notifyLevel(), which gives nothing for a muted chat | - |
-| HM-JRN-061 | notifications | Change notification level for a room | partly | setLevel() applies at once and saves to hm-local (saveUi) | the revert never runs: saveUi() swallows a storage failure itself, so setLevel()'s catch is never reached |
+| HM-JRN-061 | notifications | Change notification level for a room | built | setLevel() applies at once and saves to hm-local; saveUi() answers false whenever the browser did not keep it (also before the chats show), so the level is put back with a notice; a kept level goes to your other devices (syMark, frame.appChannel) | - |
 | HM-JRN-062 | notifications | Enable desktop notifications | built | toast "Turn on notifications?" or Settings Turn on (data-notifyon); askNotify() asks the browser and explains a block | - |
 | HM-JRN-063 | notifications | Open a notification | built | the in-page toast and Notification onclick: focus, openRoom(), close | - |
 | HM-SUR-190 | notifications | Room notification menu | built | LEVELS Default, Everything, Mentions, Nothing in levelDlg(), editRoom() and chatMenu() | - |
@@ -242,7 +244,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-FEA-262 | navigation and layout | Setting: room list | built | Chats screen: "Sort chats by" (data-sort, setSort, listOrder) and "Message previews" | - |
 | HM-FEA-263 | navigation and layout | Setting: room list display | built | Chats screen: "Sort chats by" (setSort) and "Message previews" | - |
 | HM-FEA-264 | navigation and layout | Internal state: recents | built | saveUi() keeps REC and SQ in hm-local; hm-emoji keeps recent emoji; shown by switcher() and sqChips() | - |
-| HM-FEA-265 | navigation and layout | Internal state: room list layout | built | chip, sort, list width, hidden list, text size, theme and 12-hour clock in hm-set (applySet); favourites, pins, levels and drafts in hm-local (saveUi) | - |
+| HM-FEA-265 | navigation and layout | Internal state: room list layout | built | chip, sort, list width, hidden list, text size, theme and 12-hour clock in hm-set (applySet); favourites, pins, levels and drafts in hm-local (saveUi); pins and levels also over frame.appChannel to the other devices of the Prism ID, newest wins (syTake) | - |
 | HM-FEA-266 | navigation and layout | Internal state: panels and viewers | built | r.ph card stack per chat saved by saveUi() from drawPanel(), put back by uiApply() | - |
 | HM-FEA-267 | navigation and layout | Offline indicator | built | drawBanner(): "No connection" from navigator.onLine (netReal), "Not connected" and "Nobody else in this chat is connected now" from the transport (engRoomNet) | - |
 | HM-JRN-075 | navigation and layout | Lose and regain connection | built | netReal() banner; what is sent is signed and stored, waits in the engine's outbox and goes out when a browser of the chat connects; Try again (engine.retry) | - |

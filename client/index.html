@@ -463,9 +463,24 @@ for (const [k, v] of Object.entries({ h12: false, passOn: false, passAsked: fals
 /* ---------- history of visited chats (Navigation.goForward, canGoBack) and what was open last ---------- */
 const HIST = []; let hpos = -1, hnav = false;
 const UI = store.get("hm-local", null) || {}; let REC = UI.rec || [], SQ = UI.sq || [], uiWas = "";   // kept in this browser, by room: favourites, pins, notification levels, drafts, how far you have read, each chat's panel history; and the chats opened lately, recent searches, the chat and panel last open
-const uiApply = r => { const k = r.id; if ((UI.fav || []).includes(k)) r.fav = true; if ((UI.pin || []).includes(k)) r.pin = true; if (UI.lv && UI.lv[k]) r.level = UI.lv[k]; if (UI.dr && UI.dr[k]) S.drafts[k] = UI.dr[k]; if (UI.rd && UI.rd[k]) r.lastRead = UI.rd[k]; if (UI.ph && UI.ph[k]) r.ph = UI.ph[k]; };   // a chat's own preferences, put back when the engine first shows it after a load
-const saveUi = () => { if (!EN.ready) return; const by = f => Object.fromEntries(S.rooms.filter(f[0]).map(r => [r.id, f[1](r)])), v = JSON.stringify({ cur: S.cur, panel: S.panel, rec: REC, sq: SQ, fav: S.rooms.filter(r => r.fav).map(r => r.id), pin: S.rooms.filter(r => r.pin).map(r => r.id),
-  lv: by([r => r.level !== "default", r => r.level]), dr: S.drafts, rd: by([r => r.lastRead, r => r.lastRead]), ph: by([r => r.ph && r.ph.length, r => r.ph]) }); if (v === uiWas) return true; try { localStorage.setItem("hm-local", v); uiWas = v; return true; } catch (e) { return false; } };   // false when the browser would not keep it, so a change can be put back and said   // nothing is written before the engine has shown the chats, so a start never overwrites what was kept
+const uiApply = r => { const k = r.id; if ((UI.fav || []).includes(k)) r.fav = true; if ((UI.pin || []).includes(k)) r.pin = true; if (UI.lv && UI.lv[k]) r.level = UI.lv[k]; if (UI.dr && UI.dr[k]) S.drafts[k] = UI.dr[k]; if (UI.rd && UI.rd[k]) r.lastRead = UI.rd[k]; if (UI.ph && UI.ph[k]) r.ph = UI.ph[k]; syApply(r); };   // a chat's own preferences, put back when the engine first shows it after a load; a pin or level set on another of your devices wins when it is newer
+/* ---------- your settings on your other devices (uor-comms docs/DESIGN.md, decision 32): each chat's pin and notification level (Nothing is mute) go over the Prism frame's app channel (frame.appChannel),
+   which only the devices of your Prism ID can open, sealed with its key; they are kept here too, in hm-local. Each setting keeps the time it was set, and the newest wins (the same time: the larger value as JSON).
+   On start this device sends what it holds and asks; the others answer with theirs. Messages: { t: "set", s: { "<room>|pin" or "<room>|lv": [value, time] } } and { t: "ask" } ---------- */
+const SY = { at: UI.sy || {}, ch: null }, syKey = (r, k) => r.eng + "|" + k;
+function syApply(r) { const p = r.eng && SY.at[syKey(r, "pin")], l = r.eng && SY.at[syKey(r, "lv")]; if (p) r.pin = !!p[0]; if (l) r.level = l[0]; }
+function syMark(r, k) { if (!r.eng) return; const e = [k === "pin" ? !!r.pin : r.level, Date.now()]; SY.at[syKey(r, k)] = e; if (SY.ch) SY.ch.send({ t: "set", s: { [syKey(r, k)]: e } }).catch(er => engLog("a setting was not sent to your other devices: " + engWhy(er))); }
+function syTake(s) { let ch = 0;
+  for (const [key, e] of Object.entries(s && typeof s === "object" ? s : {})) { const m = key.match(/^[0-9a-f]{64}\|(pin|lv)$/), was = SY.at[key];
+    if (!m || !Array.isArray(e) || !Number.isFinite(e[1]) || (m[1] === "pin" ? typeof e[0] !== "boolean" : !LEVELS.some(([v]) => v === e[0]))) continue;   // only what this page writes
+    if (was && (was[1] > e[1] || was[1] === e[1] && JSON.stringify(was[0]) >= JSON.stringify(e[0]))) continue;
+    SY.at[key] = [e[0], e[1]]; const r = S.rooms.find(x => x.eng === key.slice(0, 64)); if (r) syApply(r); ch = 1; }
+  if (ch) { saveUi(); drawList(); drawPanel(); } }
+async function syStart() {   // after the chats show; a page with no relay for the frame keeps its settings on this device only
+  try { const c = await (await prFrame()).appChannel(m => { if (!m || typeof m !== "object") return; if (m.t === "set") syTake(m.s); if (m.t === "ask" && SY.ch) SY.ch.send({ t: "set", s: SY.at }).catch(() => {}); });
+    SY.ch = c; await c.send({ t: "set", s: SY.at }); await c.send({ t: "ask" }); } catch (e) { engLog("your other devices cannot be reached for settings: " + engWhy(e)); } }
+const saveUi = () => { if (!EN.ready) return false; const by = f => Object.fromEntries(S.rooms.filter(f[0]).map(r => [r.id, f[1](r)])), v = JSON.stringify({ cur: S.cur, panel: S.panel, rec: REC, sq: SQ, fav: S.rooms.filter(r => r.fav).map(r => r.id), pin: S.rooms.filter(r => r.pin).map(r => r.id),
+  lv: by([r => r.level !== "default", r => r.level]), dr: S.drafts, rd: by([r => r.lastRead, r => r.lastRead]), ph: by([r => r.ph && r.ph.length, r => r.ph]), sy: SY.at }); if (v === uiWas) return true; try { localStorage.setItem("hm-local", v); uiWas = v; return true; } catch (e) { return false; } };   // false when the browser would not keep it, so a change can be put back and said   // nothing is written before the engine has shown the chats, so a start never overwrites what was kept
 const addSq = v => { if (v) { SQ = [v, ...SQ.filter(x => x !== v)].slice(0, 5); saveUi(); } };
 const sqChips = () => SQ.length ? `<div class="sect" style="padding:0">Recent searches</div><div class="quick" style="justify-content:flex-start">${SQ.map(v => `<button class="btn small" data-sq="${esc(v)}">${esc(v)}</button>`).join("")}</div>` : "";
 let lockCh = null, holdsLock = true, booting = true;   // one tab at a time (Session.lockStep)
@@ -1009,6 +1024,7 @@ async function engineStart(resume) {   // resume: engine mode was on before this
   await engSync(); EN.ready = 1; EN.starting = 0; clearTimeout(slow); busy(); drawAll(); drawRoom(); engNet();
   EN.tick = setInterval(() => { const k = EN.me.transport.peers().sort().join(); if (k !== EN.pk) { EN.pk = k; for (const [h, id] of EN.who) if (U[id] && !U[id].pic && U[id].pq) engProf(h); for (const [a, v] of EN.sv) if (v === null) EN.sv.delete(a); engNet(); engAgain(); engSched(); } }, 2000);   // who is connected, for the banner in each chat; a change of peers asks again for content nobody held
   for (const h of EN.who.keys()) engProf(h); if (EN.meta.has("myname") && !EN.me.engine.profiles.of(EN.me.identity)) engProfSet({});   // the profiles kept here, and your own published once
+  syStart();
   setTimeout(() => engCatchUp().catch(er => engLog("the content catch-up failed: " + engWhy(er))), 0);   // after the chats show, never before
   firstRun();   // the steps not yet done: your name, then the notice; then a link that was opened
 }
@@ -1042,7 +1058,7 @@ function engAbout() {
     ${P0}<b>Room settings are the engine's.</b> Name, description, picture, who can join and the power each action needs are read from and changed through the engine; each change is an event every member sees as a line in the chat, and a control shows only where the engine would accept it. New groups are invite only unless you pick Anyone with the link: a group link then shows a person not in it the name, picture and number of members only, and lets them join. Anyone may send and invite; removing, banning, lifting a ban, changing roles, deleting other people's messages and changing settings need a moderator (power 50). Nobody can set a power above their own, and a direct chat changes only its name, description and picture.</p>
     ${P0}<b>Sending and reading.</b> A clock shows while a message is signed and stored, one tick once it is announced. Read receipts are signed markers, never events: a chat is marked read when its newest messages are on screen, and Message info lists who has read yours. A message someone has read was delivered to them, so it shows two ticks once one person has read it and the read colour once everyone has; until then one tick stays, since the engine reports no delivery of its own. Unread counts are the engine's, over the whole room, with a plus while some text has not arrived. With Send read receipts off, your markers stay on this device. The line over a chat says when some people are reachable only through other members, or nobody is connected. A message no browser in the chat holds yet says so in its info, and Try again announces it once more. A message holds up to ${ENGLIMIT.text.toLocaleString()} bytes of text and ${ENGLIMIT.mentions} mentions.</p>
     ${P0}<b>Edits, reactions and deleting go through the engine.</b> An edit counts only from the sender, and the last one wins; a reaction counts once per person, and picking another takes yours back first. Deleting removes the message for everyone: the engine decides who may (your own, or another's with the room's power to delete, 50 unless changed), every browser shows "Message deleted", and each browser deletes its copy from its store when the deletion reaches it, this one included.</p>
-    ${P0}<b>Kept on this page only.</b> Favourites, pinned chats, notification levels, drafts, what you have read and recent searches: preferences of this browser, never sent.</p>
+    ${P0}<b>Kept on this page, and on your other devices.</b> Pinned chats and each chat's notification level, mute included, also go to your other devices on your Prism ID, sealed so only they can open them; the newest change wins. Favourites, drafts, what you have read and recent searches stay in this browser, never sent.</p>
     ${P0}<b>The member relay.</b> Two people with no direct path reach each other through a member both can reach. Every member passes on the events it admits; message text goes one step only, and only if that member's person turned on Pass messages on (Privacy, off by default) and the engine allows it. The member keeps no copy, and the message is checked against its address; it passes sealed, and the member opens it only if it holds the key, as any member does. Typing notices are not passed on, and nothing connects when no such device is open. This device: ${S.set.passOn ? "passes messages on" : "does not pass messages on"}. Whether another device does, the engine does not say.</p>
     ${P0}<b>Typing.</b> While you type, the connected members of the chat are told every 3 seconds; a notice lasts 6 seconds and is never stored. A message of a newer kind than this version reads shows as a placeholder.</p>
     ${P0}<b>Not built yet, so not shown.</b> Pictures, files, the camera and voice: message content version 1 holds text only. “Online”, read times and identity checks are not offered: the engine cannot tell them.</p>`;
@@ -1623,7 +1639,7 @@ function homeMenu() {   // anchored to its button, and only entries that lead so
 }
 function setPin(l, on) { const free = 3 - S.rooms.filter(r => r.pin && !l.includes(r)).length;   // at most three chats stay on top
   if (on && l.length > free) return toastMsg("You can pin up to 3 chats", "Unpin one first.", [], 4000);
-  l.forEach(r => { r.pin = on; }); drawList(); saveUi(); }
+  l.forEach(r => { r.pin = on; syMark(r, "pin"); }); drawList(); saveUi(); }
 function leaveDlg(l, after) { const r = l[0], one = l.length === 1, admins = r.members.filter(x => (r.power[x] || 0) >= 100);
   const warn = one && myPower(r) >= 100 && admins.length <= 1 ? "You are the only admin. If you leave, nobody can manage this room." : "";   // Membership.leaveWarning
   confirmDlg(one ? `Leave ${r.name}?` : `Leave ${l.length} chats?`, explain(warn, "You need a new invitation to come back.", `${one ? "The chat leaves" : "The chats leave"} your list.`), "Leave", "danger",
@@ -1755,7 +1771,7 @@ function legal(k) {   // opened over Settings, and closes back to it
     : `<header><h3>Privacy</h3>${CLOSE}</header><div class="c">${privacyText()}</div>`, null, true);
 }
 const privacyText = () => { const g = (t, x) => `<div class="grp"><h4>${t}</h4><div>${x}</div></div>`;   // what this browser keeps and what leaves it: the Privacy screen and the Privacy dialog
-  return g("What is kept", "In this browser only: every chat and message, your name and the names you give people, your settings, and each chat's marks, draft and how far you have read.")
+  return g("What is kept", "In this browser: every chat and message, the names you give people, your settings, and each chat's marks, draft and how far you have read. Pinned chats and notification levels also go to your other devices, sealed to your Prism ID.")
     + g("What is sent", "Your messages, edits, reactions, deletions and group changes, to the browsers in that chat. To find each other, browsers use ntfy.sh, a public server; the people you connect to and a public Google server see your network address. Never the names you give: they stay here.")
     + g("End-to-end encrypted", "Your messages, edits and reactions travel and are stored sealed; only the devices of the people in the chat hold the keys. A chat's name, description and picture, and who is in it, are not sealed.")
     + g("Deleted once", "Data kept by an earlier test version of this page, if any, was deleted on first load. Your chats were not touched.")
@@ -2048,7 +2064,7 @@ function netReal() {   // the browser's own report of the connection: the banner
 /* ---------- a chat's notification level: applied at once, and put back with a notice if the browser will not keep it ---------- */
 function setLevel(r, v) {
   const was = r.level, draw = () => { drawList(); drawPanel(); }; r.level = v; draw();
-  try { if (saveUi() === false) throw new Error("not kept"); }
+  try { if (saveUi() === false) throw new Error("not kept"); syMark(r, "lv"); saveUi(); }   // saveUi answers false whenever the browser did not keep it, so the level is put back and said; only a kept level goes to your other devices
   catch (e) { r.level = was; draw(); toastMsg("The level was not changed", "This browser would not save it, so it is back as it was."); }
 }
 const setSort = v => { S.set.sort = v; applySet(); drawList(); }, setFlt = v => { S.flt = S.set.chip = v; applySet(); drawList(); };
