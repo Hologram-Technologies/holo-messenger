@@ -47,18 +47,20 @@ const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep } = require('./
         else ok(T + 'the engine refuses to start, says what failed, and runs nothing', st.on === 0 && /could not be started/.test(st.t) && (tamper === 'manifest.json' ? /manifest/.test(st.t) : st.t.includes(tamper + ' has BLAKE3')) && /Try again/.test(st.t) && imports === 0, st.t.slice(0, 300));
         ok(T + 'no console errors', !p.errors.length, p.errors);
       } catch (e) { C.threw(e, T); } finally { if (p) await p.ctx.close(); } }
-    // an import the loader does not allow, in prism.mjs, re-pinned so every BLAKE3 matches: still refused before anything runs
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hm-bypass-')); fs.cpSync(S0.engineDir, dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, 'prism.mjs'), fs.readFileSync(path.join(dir, 'prism.mjs'), 'utf8').replace('const encoder = new TextEncoder();', 'const encoder = new TextEncoder(); import("https://example.test/x.mjs");'));
-    const { blake3Hex } = await import(require('url').pathToFileURL(path.join(__dirname, '..', '..', 'try/vendor/prism-code/src/index.mjs')).href), man = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
-    for (const n of Object.keys(man.files)) man.files[n] = blake3Hex(new Uint8Array(fs.readFileSync(path.join(dir, n))));
-    man.version = blake3Hex(new TextEncoder().encode(Object.keys(man.files).sort().map(n => `${n} ${man.files[n]}\n`).join(''))); fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify(man, null, 2));
-    const S1 = await H.start({ engine: dir }); let p;
-    try { p = await S1.open({ fresh: true, hash: null }); const { page, E } = p; await page.goto(S1.URL); await page.waitForSelector('#onb [data-o="create"]');
-      await E(([v, c]) => { ENGV.version = v; ENGV.commit = c; }, [man.version, man.commit]); await page.click('#onb [data-o="create"]'); await page.waitForFunction(() => EN.ready === 1 || /could not be started/.test((document.querySelector('#onb') || {}).innerText || ''), null, { timeout: 60000 });
-      const t = await E(() => [EN.on, document.querySelector('#onb').innerText]);
-      ok('a dynamic import in prism.mjs, re-pinned: refused before anything runs', !t[0] && /prism\.mjs imports something this page does not check/.test(t[1]), t[1].slice(0, 200));
-    } finally { if (p) await p.ctx.close(); await S1.stop(); fs.rmSync(dir, { recursive: true, force: true }); }
+    // an import the loader does not allow, in prism.mjs, re-pinned so every BLAKE3 matches: still refused before anything runs, also with a comment between its words (review of 1e0bfc9, item 8)
+    for (const [what, inject] of [['a dynamic import', 'import("https://example.test/x.mjs");'], ['a dynamic import with a comment before its parenthesis', 'import/**/("https://example.test/x.mjs");'], ['a re-export with a comment before its specifier', 'export * from/**/"https://example.test/x.mjs";']]) {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hm-bypass-')); fs.cpSync(S0.engineDir, dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, 'prism.mjs'), fs.readFileSync(path.join(dir, 'prism.mjs'), 'utf8').replace('const encoder = new TextEncoder();', 'const encoder = new TextEncoder(); ' + inject));
+      const { blake3Hex } = await import(require('url').pathToFileURL(path.join(__dirname, '..', '..', 'try/vendor/prism-code/src/index.mjs')).href), man = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
+      for (const n of Object.keys(man.files)) man.files[n] = blake3Hex(new Uint8Array(fs.readFileSync(path.join(dir, n))));
+      man.version = blake3Hex(new TextEncoder().encode(Object.keys(man.files).sort().map(n => `${n} ${man.files[n]}\n`).join(''))); fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify(man, null, 2));
+      const S1 = await H.start({ engine: dir }); let p;
+      try { p = await S1.open({ fresh: true, hash: null }); const { page, E } = p; await page.goto(S1.URL); await page.waitForSelector('#onb [data-o="create"]');
+        await E(([v, c]) => { ENGV.version = v; ENGV.commit = c; }, [man.version, man.commit]); await page.click('#onb [data-o="create"]'); await page.waitForFunction(() => EN.ready === 1 || /could not be started/.test((document.querySelector('#onb') || {}).innerText || ''), null, { timeout: 60000 });
+        const t = await E(() => [EN.on, document.querySelector('#onb').innerText]);
+        ok(what + ' in prism.mjs, re-pinned: refused before anything runs', !t[0] && /prism\.mjs imports something this page does not check/.test(t[1]), t[1].slice(0, 200));
+      } finally { if (p) await p.ctx.close(); await S1.stop(); fs.rmSync(dir, { recursive: true, force: true }); }
+    }
     for (const n of [0, 50, 500]) { let p;
       try { p = await S0.open({ w: 1280 }); const { page, E } = p;
         await E(async n => { const e = EN.me.engine, g = await e.createRoom(); for (let i = 0; i < n; i++) await e.send(g, EN.lib.ct.encodeContent({ text: 'Message ' + i, sent: Date.now() })); }, n);
