@@ -36,7 +36,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     ok('Ben, in the group before Dan and never met by him, receives his join and message live (uor-comms #45: a member vouches for a link joiner)', await W(B, () => S.rooms.some(r => r.ev.some(e => e.body === 'Hi from Dan.')), null, 30000), await B.E(() => S.rooms.filter(r => !r.dm).map(r => [r.name, r.members.length])));
     await A.E(k => { const r = S.rooms.find(x => x.eng === k); r.ph = []; openRoom(r.id); S.panel = true; drawPanel(); }, k); await sleep(300);
     ok('on Ada\'s page Dan, unnamed by her, shows by his profile name with Add name', await W(A, () => { const t = document.querySelector('#ml').innerText; return /\bDan\b/.test(t) && /Add name/.test(t); }, null, 20000));
-    ok('Dan\'s name for Ada applies: his message list shows Ada', await D.E(() => R(S.cur).ev.some(e => e.body === 'A secret for members.' && U[e.from].n === 'Ada')));
+    ok('Dan\'s name for Ada applies: the row of her earlier message, locked for him, shows Ada', await D.E(() => R(S.cur).ev.some(e => e.lock && U[e.from].n === 'Ada')));
     // an invite-only group's link: the preview, then the engine's refusal in plain words
     await A.E(b => makeRoom({ name: 'Closed', topic: '', members: ['me', b] }), bid); await sleep(500); await closeAll(A);
     await W(B, () => S.rooms.some(r => r.rname === 'Closed' && r.invite)); await B.E(() => previewRoom(S.rooms.find(r => r.rname === 'Closed').id, 'joining')); await W(A, () => S.rooms.find(r => r.rname === 'Closed').members.length === 2); await closeAll(B);

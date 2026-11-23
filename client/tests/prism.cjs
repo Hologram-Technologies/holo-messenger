@@ -56,10 +56,13 @@ const OLD = { page: '4f53a68', engine: 'd25ea604d725c04aaf34cbea288a31aea10f5bbd
       try { await connect(A, B, 'Ada', 'Ben');
         const k0 = await A.E(() => ({ pk: prHex(EN.me.engine.keys.publicKey), dev: prHex(EN.me.book.device), seed: JSON.parse(localStorage.getItem('holo-messenger-seed')) }));
         ok('the seed is kept under its own name, for this Prism device, sealed with a label', k0.seed && k0.seed.device === k0.dev && k0.seed.ad === true, k0);
-        await A.E(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('hm-')) localStorage.removeItem(k); return engWipe(); }); await A.page.reload(); await A.onboard('Ada');
+        await A.E(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('hm-')) localStorage.removeItem(k); return engWipe(); }); await A.page.reload(); await A.page.waitForSelector('#onb [data-o="create"]', { timeout: 20000 }); await A.onboard('Ada');
         const k1 = await A.E(() => ({ pk: prHex(EN.me.engine.keys.publicKey), dev: prHex(EN.me.book.device) }));
         ok('after Sign out and Create on the same Prism device, the X-Wing key is the same', k1.dev === k0.dev && k1.pk === k0.pk, [k0.pk, k1.pk]);
-        await connect(A, B, 'Ada', 'Ben'); await B.E(() => { const r = S.rooms.filter(x => x.dm && !x.invite).pop(); openRoom(r.id); document.querySelector('#ta').value = 'After Ada signed out'; send(); });
+        // Ben still holds the chat with Ada's Prism id, so her link opens no new one: she reaches him, and the chat comes back to her as a member
+        const bh = await B.E(() => EN.me.hex); await A.E(h => { EN.reach.add(h); EN.me.transport.reach(EN.lib.ev.unhex(h)); }, bh);
+        ok('the chat with Ben comes back to her browser once they meet', await W(A, () => S.rooms.some(r => r.dm && !r.invite), null, 40000));
+        await B.E(() => { const r = S.rooms.filter(x => x.dm && !x.invite).pop(); openRoom(r.id); document.querySelector('#ta').value = 'After Ada signed out'; send(); });
         ok('a message Ben sends her afterwards opens on her page, not locked', await W(A, () => S.rooms.some(r => r.ev.some(e => e.body === 'After Ada signed out' && !e.lock)), null, 40000), await A.E(() => S.rooms.flatMap(r => r.ev.filter(e => e.lock || e.miss).map(e => e.body))));
         await A.E(() => prFrame().then(f => f.workspaceKey({ replace: true }))); await A.page.reload();
         ok('when the Prism ID\'s key was replaced, the page says the message keys cannot be opened and offers a way forward, not "check your connection"', await W(A, () => /message keys cannot be opened/.test((document.querySelector('#onb') || {}).innerText || '') && !!document.querySelector('#onb [data-o="newkeys"]') && !/Check your connection/.test(document.querySelector('#onb').innerText), null, 60000), await A.E(() => (document.querySelector('#onb') || {}).innerText));
@@ -178,7 +181,8 @@ const OLD = { page: '4f53a68', engine: 'd25ea604d725c04aaf34cbea288a31aea10f5bbd
         await A.page.reload(); await W(A, () => EN.ready === 1, null, 60000);
         ok('after Ada reloads: her own name and picture stay', await W(A, n => U.me.n === n && !!U.me.pic, name, 30000));
         await A.E(async () => { const a = await EN.me.store.put(new Uint8Array(300 * 1024).fill(7)); await engProfSet({ name: 'Ada L.', picture: a }); });
-        ok('a profile picture over 256 KB is not drawn: Ben shows her first letter (review of 1e0bfc9, item 9)', await W(B, h => U[EN.who.get(h)].pn === 'Ada L.', ah, 30000) && await (async () => { await sleep(5000); return B.E(h => { const u = U[EN.who.get(h)]; return !u.pic && !u.pq; }, ah); })(), await B.E(h => ({ pic: (U[EN.who.get(h)].pic || '').slice(0, 30), pq: U[EN.who.get(h)].pq }), ah));
+        await W(B, h => U[EN.who.get(h)].pn === 'Ada L.', ah, 30000); await B.E(async h => { await EN.me.store.put(new Uint8Array(300 * 1024).fill(7)); EN.pics.clear(); await engProf(h); }, ah);   // Ben holds the bytes himself, so only the size guard stands between them and a data URL
+        ok('a profile picture over 256 KB is not drawn: Ben shows her first letter and does not ask for it again (review of 1e0bfc9, item 9)', await B.E(h => { const u = U[EN.who.get(h)]; return !u.pic && !u.pq; }, ah), await B.E(h => ({ pic: (U[EN.who.get(h)].pic || '').slice(0, 30), pq: U[EN.who.get(h)].pq }), ah));
         await A.E(() => engProfSet({ name: '   ' })); ok('a blank profile name is no name: Ben shows her by the start of her identity, and nothing throws', await W(B, h => { const u = U[EN.who.get(h)]; return u.pn === '' && /^[0-9a-f]{8}…$/.test(u.n); }, ah, 30000) && !B.errors.length, await B.E(h => U[EN.who.get(h)], ah));
         await A.E(() => setName('me', 'Ada L.')); ok('a later change reaches Ben live', await W(B, h => U[EN.who.get(h)].pn === 'Ada L.' && U[EN.who.get(h)].n === 'Ada L.', ah, 30000));
         ok('no console errors', !A.errors.length && !B.errors.length, [A.errors, B.errors]);
@@ -218,10 +222,10 @@ const OLD = { page: '4f53a68', engine: 'd25ea604d725c04aaf34cbea288a31aea10f5bbd
         // the three-pin limit with synced pins, and clock skew (review of 1e0bfc9, items 5 to 7)
         for (const n of ['Solo1', 'Solo2', 'Solo3', 'Solo4']) await A1.E(n => makeRoom({ name: n, topic: '', members: ['me'] }), n);
         await W(A2, () => ['Solo1', 'Solo2', 'Solo3', 'Solo4'].every(n => S.rooms.some(r => r.rname === n)), null, 30000);
-        await A2.E(() => { const dm = S.rooms.find(x => x.dm && !x.invite); setPin([dm], false); for (const n of ['Solo1', 'Solo2', 'Solo3']) setPin([S.rooms.find(r => r.rname === n)], true); });
+        await A2.E(() => { const dm = S.rooms.find(x => x.dm && !x.invite); setPin([dm], false); }); for (const n of ['Solo1', 'Solo2', 'Solo3']) { await A2.E(n => setPin([S.rooms.find(r => r.rname === n)], true), n); await sleep(30); }   // apart, so each pin has its own time and the newest three are defined
         const pins = P => P.E(() => S.rooms.filter(r => r.pin).map(r => r.rname || 'dm').sort().join());
         ok('three pins made on the second browser reach the first', await W(A1, () => ['Solo1', 'Solo2', 'Solo3'].every(n => S.rooms.find(r => r.rname === n).pin), null, 20000), await pins(A1));
-        await A2.E(() => { const r = S.rooms.find(x => x.rname === 'Solo4'); syTake({ [r.eng + '|pin']: [true, Date.now()] }); });
+        await A2.E(() => { const r = S.rooms.find(x => x.rname === 'Solo4'); syTake({ [r.eng + '|pin']: [true, Date.now() + 1] }); });
         ok('a fourth pin arriving from another device keeps three: the oldest, Solo1, leaves', await pins(A2) === 'Solo2,Solo3,Solo4', await pins(A2));
         await A2.E(() => setPin([S.rooms.find(x => x.rname === 'Solo4')], false));
         ok('unpinning it here brings Solo1 back, as on the other devices', await pins(A2) === 'Solo1,Solo2,Solo3', await pins(A2));
