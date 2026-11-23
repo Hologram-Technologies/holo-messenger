@@ -33,7 +33,7 @@ export async function fetchEngine(version, dir = join(tmpdir(), "holo-messenger-
   await mkdir(dir, { recursive: true });
   const get = async (n) => { const r = await fetch(BASE + version + "/" + n, { cache: "no-store" }); if (!r.ok) throw new Error(`${n}: ${r.status}`); return new Uint8Array(await r.arrayBuffer()); };
   const raw = await get("manifest.json"), man = JSON.parse(new TextDecoder().decode(raw));
-  for (const n of Object.keys(man.files)) await writeFile(join(dir, n), await get(n));
+  for (const n of Object.keys(man.files)) { await mkdir(dirname(join(dir, n)), { recursive: true }); await writeFile(join(dir, n), await get(n)); }   // the vendored X-Wing lives in vendor/noble/
   await writeFile(join(dir, "manifest.json"), raw);
   try { await check(dir, version); } catch (e) { await rm(dir, { recursive: true, force: true }); throw e; }
   return dir;

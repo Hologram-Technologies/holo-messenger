@@ -7,7 +7,7 @@ const H = require('./lib/harness.cjs'), { counter, W, sleep, connect, group } = 
     const A = await S0.open({ name: 'Ana', label: 'A' }), B = await S0.open({ name: 'Ben', label: 'B', offer: true }), Cm = await S0.open({ name: 'Cam', label: 'C', w: 412, h: 860, touch: true, offer: true }); all.push(A, B, Cm);
     ok('Pass messages on is off by default', await B.E(() => S.set.passOn === false));
     const aid = await connect(B, A, 'Ben', 'Ana'), cid = await connect(B, Cm, 'Ben', 'Cam');
-    ok('on a computer, once the first chat exists, one notice offers to pass messages on, with its why, how and what', await W(B, () => [...document.querySelectorAll('.toast')].some(t => /Pass messages on for your chats\?/.test(t.textContent) && /cannot reach each other directly/.test(t.textContent) && /keeps no copy/.test(t.textContent) && /readably/.test(t.textContent)), null, 15000));
+    ok('on a computer, once the first chat exists, one notice offers to pass messages on, with its why, how and what', await W(B, () => [...document.querySelectorAll('.toast')].some(t => /Pass messages on for your chats\?/.test(t.textContent) && /cannot reach each other directly/.test(t.textContent) && /keeps no copy/.test(t.textContent) && /pass through sealed/.test(t.textContent)), null, 15000));
     ok('the offer did not turn it on', await B.E(() => S.set.passOn === false && S.set.passAsked === true));
     ok('on a phone (a coarse pointer) no offer shows', await Cm.E(() => ![...document.querySelectorAll('.toast')].some(t => /Pass messages on/.test(t.textContent)) && !S.set.passAsked));
     await B.E(() => { for (const t of document.querySelectorAll('.toast')) t.remove(); });
@@ -22,7 +22,7 @@ const H = require('./lib/harness.cjs'), { counter, W, sleep, connect, group } = 
     await say(A, 'Relay off.');
     ok('Ben passing nothing on: Cam receives the event through Ben, but not its text', await W(Cm, () => S.rooms.find(r => !r.dm).ev.some(e => e.miss && e.from !== 'me'), null, 15000) && !(await got(Cm, 'Relay off.', 12000)));
     await B.E(() => { setTab('you'); settings('privacy'); }); await sleep(300);
-    ok('the setting in Privacy, with the same why, how and what', await B.E(() => { const t = document.querySelector('#you').innerText; return /Pass messages on for my chats/.test(t) && /cannot reach each other directly/.test(t) && /one step/.test(t) && /keeps no copy/.test(t) && /readably/.test(t); }));
+    ok('the setting in Privacy, with the same why, how and what', await B.E(() => { const t = document.querySelector('#you').innerText; return /Pass messages on for my chats/.test(t) && /cannot reach each other directly/.test(t) && /one step/.test(t) && /keeps no copy/.test(t) && /pass through sealed/.test(t); }));
     await B.page.click('#you [data-sw2="passOn"]'); await sleep(300);
     ok('Ben turns it on with a tap', await B.E(() => S.set.passOn === true && document.querySelector('#you [data-sw2="passOn"]').getAttribute('aria-checked') === 'true'));
     await say(A, 'Relay on, from Ana.'); ok('Cam gets Ana\'s text through Ben', await got(Cm, 'Relay on, from Ana.', 20000));

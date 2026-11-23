@@ -1,15 +1,17 @@
 // Prism ID, the page's only mode (uor-comms docs/DESIGN.md, decisions 24 to 26), on the engine's prismSigner (uor-comms #46, host/prism.mjs).
 // The frame client/prism-frame.lock names, as pages.yml publishes it: fetched by its SHA-256 and a changed byte refused, the Prism id made by the frame and the
 // engine signing as it, Devices opening the frame's panel, the wording, a reload; the start-fresh notice over a store the live page before Prism ID made;
-// two browsers on a #p1 invite, events naming the Prism id and device; a second device linked through the frame, then removed, and its later events refused
-// once the removal is heard. Usage: node prism.cjs
-const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep, connect } = require('./lib/check.cjs'), path = require('path'), fs = require('fs'), os = require('os'), crypto = require('crypto'), { execSync } = require('child_process');
+// two browsers on a #p1 invite, events naming the Prism id and device, the message sealed and the chat's encryption state (uor-comms #47); a member invited later
+// seeing an earlier message as a locked row and later ones open, across a reload; a second device linked through the frame, then removed, and its later events
+// refused once the removal is heard. Usage: node prism.cjs
+const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep, connect, group } = require('./lib/check.cjs'), path = require('path'), fs = require('fs'), os = require('os'), crypto = require('crypto'), { execSync } = require('child_process');
 const REPO = path.join(__dirname, '..'), ROOT = path.join(REPO, '..'), src = fs.readFileSync(path.join(REPO, 'index.html'), 'utf8'), lock = JSON.parse(fs.readFileSync(path.join(REPO, 'prism-frame.lock'), 'utf8'));
 const sha = f => crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, f))).digest('hex');
 const OLD = { page: '4f53a68', engine: 'd25ea604d725c04aaf34cbea288a31aea10f5bbd44d539691d06ee45d5bdb661' };   // the live page before Prism ID and the engine it pinned
 (async () => { const C = counter(), { ok } = C;
   ok('one mode: no PRISM switch and no stand-in signer in the page', !/\bconst PRISM\b|\bPRISM \?|!PRISM\b|prismSignerStub/.test(src));
-  ok('the page pins engine ff6bb9be from uor-comms d54a44a, loads prism.mjs and never fetches trust.mjs', /version: "ff6bb9be[0-9a-f]{56}", commit: "d54a44aa1f891ff595e71ef542f9aa609c925bfd"/.test(src) && /"prism\.mjs", "transport\.mjs", "engine\.mjs"\]/.test(src) && src.includes('used = want.filter(n => n !== "trust.mjs")'));
+  ok('the page pins engine 8c2803b9 from uor-comms 1edc0b6, loads prism.mjs and keys.mjs and never trust.mjs', /version: "8c2803b9[0-9a-f]{56}", commit: "1edc0b668536d000aa76c45e5d2ae357df52285c"/.test(src) && src.includes('mods = ["event.mjs", "content.mjs", "kernel.mjs", "store.mjs", "prism.mjs", "keys.mjs", "transport.mjs", "engine.mjs"]') && !/trust\.mjs"/.test(src));
+  ok('every engine is opened with a keyring: no unsealed send path', (src.match(/L\.open\(\{/g) || []).length === 1 && /keys: holders => L\.ky\.keyring\(\{/.test(src) && !/store\.put\(/.test(src));
   ok('the page pins the frame client/prism-frame.lock names', src.includes(`const PRFRAME = "${lock.published}";`), lock.published);
   ok('client/prism-frame.lock names a uor-comms commit and the frame\'s host on this site', lock.source.repository === 'UOR-Foundation/uor-comms' && /^[0-9a-f]{40}$/.test(lock.source.commit) && lock.host.endsWith('/messenger/frame/'));
   const fl = JSON.parse(fs.readFileSync(path.join(ROOT, 'frame.lock'), 'utf8')), bl = fs.readFileSync(path.join(ROOT, 'brand.lock'), 'utf8');
@@ -82,6 +84,16 @@ const OLD = { page: '4f53a68', engine: 'd25ea604d725c04aaf34cbea288a31aea10f5bbd
         ok('Ben opens the link: it reaches that Prism id, and the direct chat forms on both', await B.E(i => reached.includes(i), a.id) && await W(B, () => S.rooms.some(r => r.dm && !r.invite && r.name === 'Ada')));
         await A.E(() => { openRoom(S.rooms.find(r => r.dm).id); document.querySelector('#ta').value = 'Hello under Prism ID'; send(); });
         ok('Ada\'s message reaches Ben', await W(B, () => S.rooms.some(r => r.ev.some(e => e.body === 'Hello under Prism ID'))));
+        const seal = P => P.E(async t => { const r = S.rooms.find(x => x.ev.some(e => e.body === t)), e = r.ev.find(x => x.body === t), d = EN.lib.ev.decode(EN.me.engine.eventOf(r.room, EN.lib.ev.unhex(e.addr)).bytes), b = await EN.me.store.get(d.content);
+          return { holds: EN.me.engine.keys.holds(b), plain: new TextDecoder().decode(b).includes(t), decodes: !!EN.lib.ct.decodeContent(b), ep: EN.me.engine.encryption(r.room) }; }, 'Hello under Prism ID');
+        const [sa, sb] = [await seal(A), await seal(B)];
+        ok('the message is stored sealed on both sides: the bytes hold no text and do not decode as content, and each device holds their key', [sa, sb].every(s => s.holds === true && !s.plain && !s.decodes), [sa, sb]);
+        ok('encryption(room) says the chat is sealed, with the epoch each side sees', [sa, sb].every(s => s.ep && s.ep.sealed === true && Number.isInteger(s.ep.epoch)) && sa.ep.epoch === sb.ep.epoch, [sa.ep, sb.ep]);
+        await B.E(() => { openRoom(S.rooms.find(r => r.dm && !r.invite).id); drawTimeline(true); }); await sleep(300);
+        ok('the top of the chat says its messages are end-to-end encrypted, not "Not encrypted yet"', await B.E(() => /Messages are end-to-end encrypted/.test(document.querySelector('#ml').innerText) && !/Not encrypted yet/.test(document.body.innerText)));
+        await B.page.click('#ml [data-why="lock"]'); await sleep(300);
+        const ld = await dlg(B);
+        ok('its info says what is sealed, the key change this device sees, and what stays readable', /sealed on the sender's device/.test(ld) && new RegExp(`key change ${sb.ep.epoch}\\b`).test(ld) && /stay readable/.test(ld) && /audited by its author only/.test(ld), ld); await B.E(() => closeOverlay());
         const f = await B.E(t => { const r = S.rooms.find(x => x.ev.some(e => e.body === t)), e = r.ev.find(x => x.body === t), d = EN.lib.ev.decode(EN.me.engine.eventOf(r.room, EN.lib.ev.unhex(e.addr)).bytes); return { sender: prHex(d.sender), device: prHex(d.device) }; }, 'Hello under Prism ID');
         ok('on Ben\'s side the event names Ada\'s Prism id as sender and her Prism device as device', f.sender === a.id && f.device === a.dev, [f, a]);
         await B.page.reload(); await W(B, () => EN.ready === 1, null, 60000);
@@ -92,6 +104,24 @@ const OLD = { page: '4f53a68', engine: 'd25ea604d725c04aaf34cbea288a31aea10f5bbd
         ok('a ug1 group link from before Prism ID: the same message', /from an older version/.test(await dlg(B)), await dlg(B)); await B.E(() => closeOverlay());
         ok('no console errors', !A.errors.length && !B.errors.length, [A.errors, B.errors]);
       } catch (e) { C.threw(e, 'invites: '); } finally { for (const p of all.splice(0)) await p.ctx.close(); } }
+    // sealed rooms: Cam, invited after a message was sent, holds no key for it and sees a plain locked row; what is sent after he joins opens for him (decision 28: history is never shared)
+    { const A = await S0.open({ name: 'Ada' }), B = await S0.open({ name: 'Ben' }), Cm = await S0.open({ name: 'Cam' }); all.push(A, B, Cm);
+      try { const bid = await connect(A, B, 'Ada', 'Ben'), cid = await connect(A, Cm, 'Ada', 'Cam'), gid = await group(A, [bid], [B], 'Sealed');
+        await A.E(id => { openRoom(id); document.querySelector('#ta').value = 'Before Cam'; send(); }, gid);
+        ok('Ben, in the group when it was sent, opens it', await W(B, () => S.rooms.some(r => r.ev.some(e => e.body === 'Before Cam')), null, 30000));
+        await A.E(([id, c]) => engInvite(R(id), [c], 1), [gid, cid]);
+        await W(Cm, () => S.rooms.some(r => r.rname === 'Sealed' && r.invite), null, 30000); await Cm.E(() => previewRoom(S.rooms.find(r => r.rname === 'Sealed').id, 'joining'));
+        await W(Cm, () => S.rooms.some(r => r.rname === 'Sealed' && !r.invite), null, 30000); await Cm.E(() => { closeOverlay(); openRoom(S.rooms.find(r => r.rname === 'Sealed').id); });
+        ok('Cam sees the earlier message as a plain row: "Can\'t open this message on this device", not an error', await W(Cm, () => R(S.cur).ev.some(e => e.lock && e.notice && !e.ewhy && e.status !== 'failed' && /Can't open this message on this device/.test(e.body)), null, 40000), await Cm.E(() => R(S.cur).ev.map(e => [e.body, e.lock, e.miss])));
+        ok('the row is drawn in the chat, and Cam\'s page never shows the text', await Cm.E(() => /Can't open this message on this device/.test(document.querySelector('#ml').innerText) && !/Before Cam/.test(document.body.innerText)));
+        ok('messages() counts it locked', await Cm.E(async () => (await EN.me.engine.messages(R(S.cur).room, { limit: 50 })).locked >= 1));
+        await A.E(id => { openRoom(id); document.querySelector('#ta').value = 'After Cam'; send(); }, gid);
+        ok('a message sent after Cam joined opens for him, and for Ben', await W(Cm, () => R(S.cur).ev.some(e => e.body === 'After Cam' && !e.lock), null, 40000) && await W(B, () => S.rooms.some(r => r.ev.some(e => e.body === 'After Cam')), null, 30000));
+        ok('the earlier one stays locked for Cam', await Cm.E(() => R(S.cur).ev.some(e => e.lock) && !R(S.cur).ev.some(e => e.body === 'Before Cam')));
+        await Cm.page.reload(); await W(Cm, () => EN.ready === 1, null, 60000); await Cm.E(() => openRoom(S.rooms.find(r => r.rname === 'Sealed').id));
+        ok('Cam reloads: his key, kept sealed with his Prism ID, still opens the later message', await W(Cm, () => R(S.cur).ev.some(e => e.body === 'After Cam'), null, 30000) && await Cm.E(() => !!EN.meta.get('seed') && !(EN.meta.get('seed') instanceof Uint8Array) && (EN.meta.get('wraps') || []).length > 0));
+        ok('no console errors', !A.errors.length && !B.errors.length && !Cm.errors.length, [A.errors, B.errors, Cm.errors]);
+      } catch (e) { C.threw(e, 'sealed: '); } finally { for (const p of all.splice(0)) await p.ctx.close(); } }
     // a second device of Ada's Prism id, linked through the frame, then removed: its later events are refused once Ben hears the removal (decision 25)
     { const A1 = await S0.open({ name: 'Ada' }), A2 = await S0.open({ name: 'Ada two' }), B = await S0.open({ name: 'Ben' }); all.push(A1, A2, B);
       const panel = P => P.E(() => { const r = document.querySelector('prism-frame').shadowRoot.getElementById('account-panel'); if (!r.matches(':popover-open')) r.showPopover(); });

@@ -5,10 +5,10 @@ const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep } = require('./
   try {
     for (const w of [320, 412, 1280]) { const T = w + ': '; let p;
       try { p = await S0.open({ name: 'Ada', w, h: w < 768 ? 780 : 860, touch: w < 768 }); const { page, E } = p;
-        ok(T + 'the strip says one limit, not encrypted, and the status; the rest is said on the first run and in About', await W(p, () => { const t = document.querySelector('#demo').textContent; return /Not encrypted yet/.test(t) && /(Connected|Looking|Offline)/.test(t) && !/ntfy\.sh|network address/.test(t); }));
+        ok(T + 'the strip says encrypted end to end, and the status; the rest is said on the first run and in About', await W(p, () => { const t = document.querySelector('#demo').textContent; return /end-to-end encrypted/.test(t) && /(Connected|Looking|Offline)/.test(t) && !/ntfy\.sh|network address/.test(t); }));
         ok(T + 'nothing made up anywhere: no people, no chats, no "sample"', await E(() => S.rooms.length === 0 && Object.keys(U).length === 1 && !/sample/i.test(document.body.innerText)));
         await E(() => { setTab('you'); settings('about'); }); await sleep(300);
-        ok(T + 'About: every chat on the engine, the pin, what is real, and what is not built', await E(() => { const t = document.querySelector('#you').innerText; return /Every chat runs on the uor-comms engine/.test(t) && t.includes(ENGV.version) && /ntfy\.sh/.test(t) && /network address/.test(t) && /Whose key is whose/.test(t) && /Your identity is your Prism ID/.test(t) && /recovery kit brings it back/.test(t) && /Not built yet, so not shown/.test(t) && !/lives here only|no recovery kit|until Prism ID/i.test(t); }));
+        ok(T + 'About: every chat on the engine, the pin, what is real, and what is not built', await E(() => { const t = document.querySelector('#you').innerText; return /Every chat runs on the uor-comms engine/.test(t) && t.includes(ENGV.version) && /ntfy\.sh/.test(t) && /network address/.test(t) && /Whose key is whose/.test(t) && /Your identity is your Prism ID/.test(t) && /end-to-end encrypted/.test(t) && /audited by its author only/.test(t) && /not encrypted/.test(t) && /recovery kit brings it back/.test(t) && /Not built yet, so not shown/.test(t) && !/lives here only|no recovery kit|until Prism ID/i.test(t); }));
         let x = await p.nox(); ok(T + 'no sideways scroll, About', !x.length, x);
         await E(() => settings('account')); await sleep(200);
         ok(T + 'Account: you chat as your Prism ID, which your devices hold and its recovery kit brings back', await E(() => { const t = document.querySelector('#you').innerText; return /You chat as your Prism ID/.test(t) && /recovery kit brings it back/.test(t) && !/cannot move|backed up|lives in this browser/.test(t); }));
@@ -36,9 +36,9 @@ const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep } = require('./
       ok('the old sample storage is deleted on load: hm-ui, hm-id, hm-lv, and the settings only sample mode used', !st.ui && !st.id && !st.lv && !['name', 'avatar', 'showReceipts', 'media'].some(k => k in st.set), st);
       ok('real settings stay: theme and text size', st.set.theme === 'dark' && st.set.size === 18, st.set);
       ok('the earlier in-tab engine database is deleted', !st.dbs.includes('uor-comms:holo-messenger-amara'), st.dbs); ok('no console errors', !p.errors.length, p.errors); } finally { await p.ctx.close(); } }
-    for (const tamper of [null, 'engine.mjs', 'prism.mjs', 'transport.mjs', 'room-kernel.holo', 'manifest.json']) { let p; const T = tamper ? `tampered ${tamper}: ` : 'untampered local copy: ';
+    for (const tamper of [null, 'engine.mjs', 'prism.mjs', 'keys.mjs', 'seal.mjs', 'vendor/noble/post-quantum/hybrid.js', 'transport.mjs', 'room-kernel.holo', 'manifest.json']) { let p; const T = tamper ? `tampered ${tamper}: ` : 'untampered local copy: ';
       try { p = await S0.open({ tamper, fresh: true, hash: null }); const { page, E } = p; let imports = 0, trust = 0;
-        page.on('request', q => { if (/uor-comms\/engine\/.*\.mjs$/.test(q.url()) && q.resourceType() === 'script') imports++; if (/\/trust\.mjs$/.test(q.url())) trust++; });
+        page.on('request', q => { if (/uor-comms\/engine\/.*\.m?js$/.test(q.url()) && q.resourceType() === 'script') imports++; if (/\/trust\.mjs$/.test(q.url())) trust++; });
         await page.goto(S0.URL); await page.waitForSelector('#onb [data-o="create"]'); await page.click('#onb [data-o="create"]');
         await page.waitForFunction(() => EN.ready === 1 || /could not be started/.test((document.querySelector('#onb') || {}).innerText || '') || !!document.querySelector('#onb #nm'), null, { timeout: 60000 });
         const st = await E(() => ({ on: EN.on, t: (document.querySelector('#onb') || {}).innerText || '' }));

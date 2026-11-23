@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="Holo Messenger: messages straight between browsers. Not encrypted yet.">
+<meta name="description" content="Holo Messenger: end-to-end encrypted messages straight between browsers.">
 <meta name="color-scheme" content="light dark">
 <title>Holo Messenger</title>
 <style>
@@ -340,7 +340,7 @@ progress{width:88px;accent-color:var(--accent)}
 </style>
 </head>
 <body>
-<div id="demo" role="note">Not encrypted yet, so send nothing sensitive.</div>
+<div id="demo" role="note">Messages are end-to-end encrypted.</div>
 <div id="boot" class="home" role="status"><div><span>Loading…</span></div></div>
 <div id="app">
   <div id="nav" role="navigation" aria-label="Main"></div>
@@ -599,8 +599,8 @@ async function loadRules() {
 
 /* ---------- the engine: real people between browsers on the uor-comms engine. uor-comms is the reference (host/README.md, docs/DESIGN.md); this adapter maps the page onto its calls
    and decides nothing. The page always runs on it: it keeps the chats in this browser and resumes after a reload.
-   Pinned: the version uor-comms published from commit d54a44a (#46: Prism ID, events signed with frame.sign and checked with verifySession, a removed device refused once its removal is heard, prism.mjs; with everything of 3d0f4f2, #45: a link joiner reaches members who never met them, and one reaction per member, the newest; #44: soft-fail, timeline() marks an event written as its sender was banned softFailed and messages() and unread leave it out; with everything of 089673f, #43: group link previews, transport.preview and engine.preview, and joining an open room with transport.hold; with everything of cbf6184, #41: read receipts, signed markers that are never events, markRead, readers, unread over the whole room, sendReceipts; #42: transport.reachability per member; with everything of 909cba3, #40: the member relay, a consenting member fetching content one hop on, engine.mayForward and transport.forwarding; with everything of 4bcebfe, #38: a settings change's name, description and picture served to every member who may see the room, "needs power" below the settings power, mayChangeSetting storing nothing; with everything of bed745b: typing notices, newer content; and of 82dae7a: room settings as events, each action's own required power, #32 and #22 to #30), checked file by file and against the version on 2026-11-22. trust.mjs, the device book for pages without Prism ID, is in the manifest and checked by its version, never fetched or run ---------- */
-const ENGV = { version: "ff6bb9be0097c50e6a4bf424e8a5a18a30d2566d58f16f824be5c5d109953b52", commit: "d54a44aa1f891ff595e71ef542f9aa609c925bfd", base: "https://uor-foundation.github.io/uor-comms/engine/" };
+   Pinned: the version uor-comms published from commit 1edc0b6 (#47: sealed rooms, message content sealed per sender and epoch with a key wrapped by X-Wing to every device of the epoch's holders, keys.mjs, seal.mjs and the vendored @noble/post-quantum, messages() counting locked content, encryption(room); with everything of d54a44a, #46: Prism ID, events signed with frame.sign and checked with verifySession, a removed device refused once its removal is heard, prism.mjs; with everything of 3d0f4f2, #45: a link joiner reaches members who never met them, and one reaction per member, the newest; #44: soft-fail, timeline() marks an event written as its sender was banned softFailed and messages() and unread leave it out; with everything of 089673f, #43: group link previews, transport.preview and engine.preview, and joining an open room with transport.hold; with everything of cbf6184, #41: read receipts, signed markers that are never events, markRead, readers, unread over the whole room, sendReceipts; #42: transport.reachability per member; with everything of 909cba3, #40: the member relay, a consenting member fetching content one hop on, engine.mayForward and transport.forwarding; with everything of 4bcebfe, #38: a settings change's name, description and picture served to every member who may see the room, "needs power" below the settings power, mayChangeSetting storing nothing; with everything of bed745b: typing notices, newer content; and of 82dae7a: room settings as events, each action's own required power, #32 and #22 to #30), checked file by file and against the version on 2026-11-22. trust.mjs, the device book for pages without Prism ID, is in the manifest and checked by its version, never fetched or run ---------- */
+const ENGV = { version: "8c2803b9390a560b45f0a2a29480200feb7907d03c8b5e533606ad63921dcce6", commit: "1edc0b668536d000aa76c45e5d2ae357df52285c", base: "https://uor-foundation.github.io/uor-comms/engine/" };
 const engWhy = er => er && er.reason || String(er && er.message || er);
 const ENGSAY = {   // the one table from the engine's word to plain words: the kernel's reasons (Comms.Reason), then the host's own (host/README.md, "Refusals"). An older pin says only refused
   refused: "The room's rules do not allow this for you right now",
@@ -623,24 +623,27 @@ async function engineLoad() {   // host/README.md, "Loading it in a page": pin t
   const t0 = performance.now(), { blake3, blake3Hex, loadArchive } = await import(new URL("../worker-runtime/index.mjs", document.baseURI).href);
   const dir = ENGV.base + ENGV.version + "/", get = async n => { let r; try { r = await fetch(dir + n, { cache: "no-store" }); } catch (e) { throw `${n} could not be fetched (${engWhy(e)})`; } if (!r.ok) throw `${n}: the site answered ${r.status}`; return new Uint8Array(await r.arrayBuffer()); };
   let man; const raw = await get("manifest.json"); try { man = JSON.parse(new TextDecoder().decode(raw)); } catch (e) { throw "manifest.json is not JSON"; }
-  const names = Object.keys(man.files || {}).sort(), want = ["content.mjs", "engine.mjs", "event.mjs", "kernel.mjs", "prism.mjs", "room-kernel.holo", "store.mjs", "transport.mjs", "trust.mjs"], used = want.filter(n => n !== "trust.mjs");
+  const names = Object.keys(man.files || {}).sort();
   if (man.version !== ENGV.version) throw `the manifest names version ${man.version}; this page pins ${ENGV.version}`;
   if (man.commit !== ENGV.commit) throw `the manifest names commit ${man.commit}; this page pins ${ENGV.commit}`;
-  if (names.join() !== want.join()) throw `the manifest lists ${names.join(", ")}, not the ${want.length} files this page pins`;
-  if (blake3Hex(new TextEncoder().encode(names.map(n => `${n} ${man.files[n]}\n`).join(""))) !== ENGV.version) throw "the pinned version is not the BLAKE3 of the manifest's file list";
-  const b = {}; let size = raw.length;
-  for (const n of used) { b[n] = await get(n); size += b[n].length; const h = blake3Hex(b[n]); if (h !== man.files[n]) throw `${n} has BLAKE3 ${h}; the manifest says ${man.files[n]}`; }
-  /* only the checked bytes run: each module is imported from a blob of its checked bytes, its relative imports of checked siblings pointed at their blobs. Any other import is refused */
-  const url = {}, dec = new TextDecoder("utf-8", { fatal: true }), mods = ["event.mjs", "content.mjs", "kernel.mjs", "store.mjs", "prism.mjs", "transport.mjs", "engine.mjs"];
-  try { for (const n of mods) { const rest = [], src = dec.decode(b[n]).split("\n").map(line => {   // allowed: a whole line `import { names } from "./sibling.mjs";` naming a sibling already checked
-        const x = line.match(/^import\s*\{[\w\s,]*\}\s*from\s*(["'])\.\/([a-z0-9-]+\.mjs)\1;\s*$/);
-        if (!x) { rest.push(line); return line; } if (!url[x[2]]) throw `${n} imports ${x[2]}, which is not a checked sibling`; return line.replace(x[1] + "./" + x[2] + x[1], JSON.stringify(url[x[2]])); }).join("\n");
-      if (/\bimport\b|\bexport\s*\*|\bexport\s*\{[^}]*\}\s*from|\bfrom\s*["'`]/.test(rest.join("\n"))) throw `${n} imports something this page does not check`;   // any other import, anywhere, even in a comment or a string, refuses the start
-      url[n] = URL.createObjectURL(new Blob([src], { type: "text/javascript" })); }
-    const got = await Promise.all(mods.map(n => import(url[n]))), [ev, ct, kn, st, pr, tp, en] = got;
-    const app = await loadArchive(b["room-kernel.holo"]); if (!app.identities || !app.identities.verified) throw "the room kernel holo did not verify";
-    Object.assign(ENGV, { size, ms: performance.now() - t0 });
-    return { ev, ct, pr, tp, open: en.open, memoryStore: st.memoryStore, browserStore: st.browserStore, kernel: kn.kernel(q => app.dispatch(q)), hash: x => blake3(x) };
+  if (blake3Hex(new TextEncoder().encode(names.map(n => `${n} ${man.files[n]}\n`).join(""))) !== ENGV.version) throw "the pinned version is not the BLAKE3 of the manifest's file list";   // so the names and hashes are the pinned ones: 41 files, of which the page fetches only what its modules import (trust.mjs is not among them)
+  let size = raw.length; const checked = async n => { if (!man.files[n]) throw `${n} is not in the manifest`; const x = await get(n); size += x.length; const h = blake3Hex(x); if (h !== man.files[n]) throw `${n} has BLAKE3 ${h}; the manifest says ${man.files[n]}`; return x; };
+  /* only the checked bytes run: each module is imported from a blob of its checked bytes, its relative imports pointed at the blobs of the checked files they name, the vendored X-Wing (vendor/noble) included.
+     Allowed: a whole line `import { names } from "./x.mjs";`, `import * as n from "../x.js";` or `export { names } from "./x.js";` naming a file of the manifest inside the engine's folder. Anything else that could load code is refused:
+     a dynamic import, or a static one naming anything but a relative path, even in a comment or a string. A relative import left as it was cannot be resolved from a blob, so it stops the start too */
+  const url = {}, run = {}, dec = new TextDecoder("utf-8", { fatal: true }), RE = /^(import|export)\s*(\{[\w\s,$]*\}|\*\s*as\s+[\w$]+)\s*from\s*(["'])(\.{1,2}\/[\w./-]+\.m?js)\3;?\s*$/;
+  const rel = (n, p) => { const s = n.split("/").slice(0, -1); for (const x of p.split("/")) if (x === "..") { if (!s.pop()) throw `${n} imports ${p}, outside the engine`; } else if (x !== ".") s.push(x); return s.join("/"); };
+  const load = (n, via = []) => { if (via.includes(n)) throw `${n} imports itself through ${via.join(", ")}`; return run[n] ??= (async () => {
+    const lines = dec.decode(await checked(n)).split("\n").map(l => { const x = l.match(RE); return x ? { l, q: x[3] + x[4] + x[3], to: rel(n, x[4]) } : l; });
+    if (/\bimport\s*\(|\b(from|import)\s*["'](?!\.\.?\/)/.test(lines.filter(l => typeof l === "string").join("\n"))) throw `${n} imports something this page does not check`;
+    await Promise.all(lines.filter(l => l.to).map(l => load(l.to, [...via, n])));
+    url[n] = URL.createObjectURL(new Blob([lines.map(l => l.to ? l.l.replace(l.q, JSON.stringify(url[l.to])) : l).join("\n")], { type: "text/javascript" })); })(); };
+  const mods = ["event.mjs", "content.mjs", "kernel.mjs", "store.mjs", "prism.mjs", "keys.mjs", "transport.mjs", "engine.mjs"];
+  try { const [holo] = await Promise.all([checked("room-kernel.holo"), ...mods.map(n => load(n))]);
+    const [ev, ct, kn, st, pr, ky, tp, en] = await Promise.all(mods.map(n => import(url[n])));
+    const app = await loadArchive(holo); if (!app.identities || !app.identities.verified) throw "the room kernel holo did not verify";
+    Object.assign(ENGV, { size, ms: performance.now() - t0, files: Object.keys(url).length + 1 });
+    return { ev, ct, pr, ky, tp, open: en.open, memoryStore: st.memoryStore, browserStore: st.browserStore, kernel: kn.kernel(q => app.dispatch(q)), hash: x => blake3(x) };
   } finally { for (const u of Object.values(url)) URL.revokeObjectURL(u); }
 }
 const engOp = fn => { const run = EN.q.then(() => fn()); EN.q = run.catch(() => {}); return run; };   // the page's own engine calls, one at a time in the order asked: a room is made before its invitations, and a send waits for restore. Admissions from the transport the engine itself takes one at a time (uor-comms #27)
@@ -678,6 +681,10 @@ function prFresh() {   // no migration: said once, then cleared, and the page st
   stage(`<h2>Starting again with Prism ID</h2><p>Chats made before Prism ID cannot be kept, so they are cleared from this browser. You start again under your Prism ID.</p>${acts(["fresh", "Start again"])}`).onclick = e => { if (!e.target.closest("[data-o]")) return;
     Promise.all(["holo-messenger-engine", "uor-comms:holo-messenger-device"].map(engDrop)).then(() => { try { for (const k of Object.keys(localStorage)) if (k.startsWith("uor-comms:holo-messenger-device") || ["hm-engine-on", "hm-local", "hm-ui"].includes(k)) localStorage.removeItem(k); } catch (e) {} location.reload(); }); };
 }
+async function prSeed() {   // this device's 32-byte X-Wing seed (host/keys.mjs), made here once and kept sealed with the Prism ID's workspace key (frame.workspaceKey), which only a device of that Prism ID opens. null: it no longer opens here
+  try { const k = await crypto.subtle.importKey("raw", await (await prFrame()).workspaceKey(), "AES-GCM", false, ["encrypt", "decrypt"]), was = EN.meta.get("seed");
+    if (was) return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: was.iv }, k, was.ct));
+    const s = crypto.getRandomValues(new Uint8Array(32)), iv = crypto.getRandomValues(new Uint8Array(12)); engMeta("seed", { iv, ct: new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, k, s)) }); return s; } catch (e) { engLog("the device seed did not open: " + engWhy(e)); return null; } }
 async function prDevices() {   // You, Devices: the frame's own panel, on its list of devices
   try { const f = await prFrame(); await f.viaAccount(a => a.reach()); const p = f.shadowRoot.getElementById("account-panel"); if (!p.matches(":popover-open")) p.showPopover();
     const d = f.shadowRoot.getElementById("account-devices"); if (d && !d.hidden) d.click(); } catch (e) { toastMsg("Devices could not be opened", "The Prism frame did not load. Check your connection and try again."); } }
@@ -744,10 +751,11 @@ async function engEvent(t, a, mm) {   // a page event from one timeline entry: a
   if (t.action === 8) return null;
   if (t.action === 6) { const x = { id, addr: a, status: "sent", rx: {} }, g = mm.get(a);
     if (g && !t.redacted) { const e = m(from, 0, "", x); engApply(e, g); return e; }
-    const held = await EN.me.store.get(t.content), kind = held && (L.ct.decodeContent(held) || {}).kind;   // only the kind is read from a copy this browser holds, never its text
+    const ks = EN.me.engine.keys, held = await EN.me.store.get(t.content), open = held && ks.holds(held), plain = open ? await ks.open(held, t.sender) : null, kind = plain && (L.ct.decodeContent(plain) || {}).kind;   // only the kind is read from a copy this browser holds and opens, never its text. Content is sealed (host/keys.mjs): unsealed bytes are not a message
     if (t.redacted) return kind && kind !== 1 || EN.side && EN.side.has(a) ? null : Object.assign(m(from, 0, "", x), { gone: 1, engGone: 1, ts: Date.now() });   // a redacted message, or one whose kind this browser never learned: a redacted message and a redacted reaction look the same (host/README.md, messages)
     if (held && kind && kind !== 1) engSide(a);
     if (held && kind === 1 && !EN.reasked.has(a)) { EN.reasked.add(a); EN.reask = 1; return null; }   // its text landed after messages() was read: read again once, not hidden
+    if (open === false) return m(from, 0, "Can't open this message on this device.", Object.assign(x, { ts: Date.now(), notice: 1, lock: 1 }));   // sealed, and its key has not reached this device (messages() counts it locked): drawn again when a key arrives. Someone who joined after it was sent never gets it
     if (held) { EN.hid.add(a); return null; }   // held and not a message: an edit or a reaction, applied by messages(), or content the kernel refused
     engWant(t.content, a); return m(from, 0, "This message has not arrived in full yet. It shows once a connected browser sends it.", Object.assign(x, { ts: Date.now(), notice: 1, miss: 1 })); }
   if (t.action === 10) { const k = engKey(t.target), named = k === 0 && !L.ev.isZero(t.content), held = named && await EN.me.store.get(t.content);   // the new name is read from this browser's store; if it is not there yet it is asked for (engVal) and the line names it once it lands. A change carries no time
@@ -875,8 +883,8 @@ async function engInvite(r, ids, kept) { if (!kept) closeOverlay(); const no = i
 const ENGHONEST = [   // what is real and what is not, in full: About. The first run says it short, and the strip says the one limit
   "Messages go straight between your browser and those of the people you invite; no server keeps or passes them on.",
   "Browsers find each other through ntfy.sh, a public server, on topics made from room and identity addresses, so anyone who has seen a room's address can see when its members connect. A public Google STUN server and the people you connect to see your network address. Both people must be online at the same time. People on different networks can reach each other through a member's device that passes messages on: one step, with both online through it.",
-  "Nothing is encrypted yet, so send nothing sensitive; post-quantum encryption is planned. A message holds up to 4,096 bytes of text. The names you give and every chat stay in this browser until you sign out; your devices hold your Prism ID."];
-const engStrip = () => `Not encrypted yet, so send nothing sensitive. ${engNetWord()}`;
+  "Messages, edits and reactions are end-to-end encrypted: sealed on the sender's device with a key wrapped, with post-quantum X-Wing, to each device of the people in the chat. Someone who joins cannot open earlier messages, and someone removed cannot open later ones. A chat's name, description and picture, who is in it and when they send are not encrypted. The X-Wing code (@noble/post-quantum) is audited by its author only. A message holds up to 4,096 bytes of text. The names you give and every chat stay in this browser until you sign out; your devices hold your Prism ID."];
+const engStrip = () => `Messages are end-to-end encrypted. ${engNetWord()}`;
 const engNetWord = () => { const s = EN.status, n = EN.me && EN.me.transport ? EN.me.transport.peers().length : 0; return s === "online" ? `Connected to ${n} browser${n === 1 ? "" : "s"}.` : s === "connecting" ? "Looking for the people you know." : "Offline."; };
 const engKnown = id => { const t = engId(id); return !!t && id !== "me" && !!EN.me && !!EN.me.book && EN.me.book.devicesOf(t).length > 0; };   // the book holds a key for this person: only they can be reached or added
 function engNet() {   // transport.onStatus: the strip, the list's engine row, the banner in a chat
@@ -961,9 +969,11 @@ async function engineStart(resume) {   // resume: engine mode was on before this
       if (!own) { own = { identity: sig.identity }; await engDbPut("people", "own", own); }   // the Prism id the chats kept here are under
       for (const [k, v] of meta) if (/^[0-9a-f]{64}$/.test(k)) idbDo(EN.db.transaction("meta", "readwrite").objectStore("meta").delete(k)).catch(() => {}); else EN.meta.set(k, v);   // a room's name, description and picture an earlier version kept here: the engine holds them now, so the old records are deleted
       EN.side = new Set(EN.meta.get("side") || []); EN.names = new Map(Object.entries(EN.meta.get("names") || {})); U.me.n = EN.meta.get("myname") || "You";
+      const seed = await prSeed(); if (!seed) throw "this device's keys could not be opened with your Prism ID";
       const book = prBook(sig, L), verdict = (i, d) => sig.verdict(i, d);   // host/README.md: the same signer to the engine and the transport
       const transport = L.tp.webrtcTransport({ rendezvous: L.tp.ntfyRendezvous(), signer: sig, verdict, hash: L.hash, store: kept, forward: S.set.passOn === true });   // forward: the person's consent to pass content on (Privacy, Pass messages on), off unless given
-      const engine = L.open({ identity: sig.identity, device: sig.device, kernel: L.kernel, hash: L.hash, store: kept, signer: sig, verdict, transport, receipts: S.set.rcSend !== false });
+      const engine = L.open({ identity: sig.identity, device: sig.device, kernel: L.kernel, hash: L.hash, store: kept, signer: sig, verdict, transport, receipts: S.set.rcSend !== false,
+        keys: holders => L.ky.keyring({ hash: L.hash, signer: sig, verdict, identity: sig.identity, device: sig.device, seed, recipients: holders, saved: EN.meta.get("wraps") || [], save: w => engMeta("wraps", w) }) });   // host/README.md, "Sealing": every message, edit and reaction is sealed before it is addressed; the wraps to this device are kept, so its keys open after a reload. There is no unsealed send
       EN.me = { id: "me", identity: sig.identity, hex: L.ev.hex(sig.identity), engine, book, transport, kept, store: kept }; EN.who.set(EN.me.hex, "me");
       const r0 = performance.now(); EN.restoring = 1;   // host/README.md: restore() once; it admits every kept event again, parents first
       const n = await engOp(async () => { await engine.restore(); return (await kept.events()).length; }); EN.restoring = 0; EN.restored = { ms: performance.now() - r0, events: n, all: performance.now() - t0 };
@@ -972,6 +982,7 @@ async function engineStart(resume) {   // resume: engine mode was on before this
       if (transport.onReachability) transport.onReachability(() => drawBanner());   // who this browser reaches, per member, after each change of connected peers
       if (engine.onReceipt) engine.onReceipt(() => engSched());   // a read marker moved, this one's or another member's: the counts and Message info are read again
       if (transport.onTyping) transport.onTyping(() => { drawSub(); drawList(); });   // a typing notice started, renewed off, or ran out (typingFor, 6 seconds): never stored, never an event
+      engine.keys.onWrap(w => { if (L.ev.hex(w.to) !== L.ev.hex(sig.device)) return; for (const [a, e] of EN.ev) if (e.lock) { EN.ev.delete(a); ENGQ.healed.add(a); } engSched(); });   // a key reached this device: the messages it could not open are read again
       book.onLearn(({ identity }) => { if (identity !== EN.me.hex) engPerson(identity); for (const k of EN.off.keys()) EN.offStale.add(k); engSched(); setTimeout(() => engReached(identity), 3000); });   // a key learned: that person can now be added
       engine.subscribe(({ room, address }) => { EN.offStale.add(L.ev.hex(room)); EN.mayStale.add(L.ev.hex(room)); engSched(); const f = room && address && engine.eventOf(room, address), d = f && L.ev.decode(f.bytes); if (d && d.action === 8) ENGQ.red.add(L.ev.hex(d.target)); if (d && d.action === 6 && [1, 2].includes((engine.members(room).find(x => x.member === EN.me.hex) || {}).status)) EN.me.store.has(d.content).then(h => { if (!h) engWant(d.content, L.ev.hex(address)); }); });   // a message admitted: its text is fetched now, not when it is scrolled to. My own sends are in the store already
       if (transport.onDelivered) transport.onDelivered(() => engSched());   // a peer now holds one of my events, or was sent it: it leaves the outbox. No tick changes
@@ -1007,7 +1018,7 @@ async function engCatchUp() {   // after restore: kept messages whose text this 
 function engAbout() {
   const pin = `version <span class="addr">${ENGV.version}</span>, built from uor-comms commit <span class="addr">${ENGV.commit.slice(0, 12)}</span>`;
   if (!EN.on) return `${P0}The uor-comms engine, ${pin}, is not running in this tab yet. It is loaded from uor-foundation.github.io and runs only after every file matches the BLAKE3 this page pins.</p>${explain(...ENGHONEST)}`;
-  return `${P0}<b>Every chat runs on the uor-comms engine</b>, ${pin}, loaded from uor-foundation.github.io and checked file by file against its BLAKE3 manifest before it ran (${ENGV.size.toLocaleString()} bytes, ${ENGV.ms.toFixed(0)} ms). ${esc(engNetWord())}</p>${explain(...ENGHONEST)}
+  return `${P0}<b>Every chat runs on the uor-comms engine</b>, ${pin}, loaded from uor-foundation.github.io and checked file by file against its BLAKE3 manifest before it ran (${ENGV.files} files, ${ENGV.size.toLocaleString()} bytes, ${ENGV.ms.toFixed(0)} ms). ${esc(engNetWord())}</p>${explain(...ENGHONEST)}
     ${P0}<b>Whose key is whose.</b> Your identity is your Prism ID. Each event names it and the device that signed it, and is checked against the Prism ID's own record of its devices; an event from a device removed from it is refused once that removal is heard. The engine has no names: each person shows by the name you gave them, kept only here, else by the start of their identity.</p>
     ${P0}<b>Read in windows.</b> A chat opens on its newest 50 events and reads 50 more as you scroll up; a message that arrives late takes its place. Each message's text is fetched as soon as its event arrives, so it is kept here while its sender is offline; missing text is asked for again whenever a browser connects. Search reads each chat back to its start first, at most ${ENGPAGE.search.toLocaleString()} events, and says when it stopped short. Links lists the messages loaded so far.</p>
     ${P0}<b>Kept in this browser.</b> The engine's store keeps every event and its text; this page keeps the names you give. A reload admits every kept event again before anything shows${EN.restored ? ` (this load: ${EN.restored.events.toLocaleString()} events in ${EN.restored.ms.toFixed(0)} ms)` : ""}. Your devices hold your Prism ID; Devices links, lists and removes them, and its recovery kit brings it back. Messages that were not sent are not kept.</p>
@@ -1016,9 +1027,9 @@ function engAbout() {
     ${P0}<b>Sending and reading.</b> A clock shows while a message is signed and stored, one tick once it is announced. Read receipts are signed markers, never events: a chat is marked read when its newest messages are on screen, and Message info lists who has read yours. A message someone has read was delivered to them, so it shows two ticks once one person has read it and the read colour once everyone has; until then one tick stays, since the engine reports no delivery of its own. Unread counts are the engine's, over the whole room, with a plus while some text has not arrived. With Send read receipts off, your markers stay on this device. The line over a chat says when some people are reachable only through other members, or nobody is connected. A message no browser in the chat holds yet says so in its info, and Try again announces it once more. A message holds up to ${ENGLIMIT.text.toLocaleString()} bytes of text and ${ENGLIMIT.mentions} mentions.</p>
     ${P0}<b>Edits, reactions and deleting go through the engine.</b> An edit counts only from the sender, and the last one wins; a reaction counts once per person, and picking another takes yours back first. Deleting removes the message for everyone: the engine decides who may (your own, or another's with the room's power to delete, 50 unless changed), every browser shows "Message deleted", and each browser deletes its copy from its store when the deletion reaches it, this one included.</p>
     ${P0}<b>Kept on this page only.</b> Favourites, pinned chats, notification levels, drafts, what you have read and recent searches: preferences of this browser, never sent.</p>
-    ${P0}<b>The member relay.</b> Two people with no direct path reach each other through a member both can reach. Every member passes on the events it admits; message text goes one step only, and only if that member's person turned on Pass messages on (Privacy, off by default) and the engine allows it. The member keeps no copy, the text is checked against its address, and until encryption the member can read it, as any member can. Typing notices are not passed on, and nothing connects when no such device is open. This device: ${S.set.passOn ? "passes messages on" : "does not pass messages on"}. Whether another device does, the engine does not say.</p>
+    ${P0}<b>The member relay.</b> Two people with no direct path reach each other through a member both can reach. Every member passes on the events it admits; message text goes one step only, and only if that member's person turned on Pass messages on (Privacy, off by default) and the engine allows it. The member keeps no copy, and the message is checked against its address; it passes sealed, and the member opens it only if it holds the key, as any member does. Typing notices are not passed on, and nothing connects when no such device is open. This device: ${S.set.passOn ? "passes messages on" : "does not pass messages on"}. Whether another device does, the engine does not say.</p>
     ${P0}<b>Typing.</b> While you type, the connected members of the chat are told every 3 seconds; a notice lasts 6 seconds and is never stored. A message of a newer kind than this version reads shows as a placeholder.</p>
-    ${P0}<b>Not built yet, so not shown.</b> Pictures, files, the camera and voice wait on encryption. “Online”, read times and identity checks are not offered: the engine cannot tell them. Others see the name you chose only once profiles exist.</p>`;
+    ${P0}<b>Not built yet, so not shown.</b> Pictures, files, the camera and voice: message content version 1 holds text only. “Online”, read times and identity checks are not offered: the engine cannot tell them. Others see the name you chose only once profiles exist.</p>`;
 }
 
 const isMac =/Mac|iPhone|iPad/.test(navigator.platform), modKey = isMac ? "⌘" : "Ctrl";
@@ -1213,7 +1224,7 @@ function drawRoom() {
     <div id="comp"><div id="pop" class="pop" hidden></div><div class="crow"><div class="cbox"><div class="ctx" id="ctx" hidden></div>
     <div class="cin"><button class="icon" data-emoji aria-label="Emoji" title="Emoji">${I.smile}</button>
     <textarea id="ta" rows="1" placeholder="Message" aria-label="Message"></textarea></div></div>
-    <button id="send" disabled></button></div></div>`;   // no attach button: pictures, files and the camera wait on encryption (message content version 1 holds text only)
+    <button id="send" disabled></button></div></div>`;   // no attach button: message content version 1 holds text only
   if (r.invite) $("#comp").innerHTML = '<div class="ro">Join this group to send messages.</div>';
   else if (r.ousted) $("#comp").innerHTML = `<div class="ro" role="status">${esc(engOustedWhy(r))}</div>`;   // removed or banned on the engine: read-only, with the reason
   else if (!maySend(r)) $("#comp").innerHTML = `<div class="ro">Your role in this group is too low to send messages.</div>`;   // the composer says why it is off
@@ -1277,9 +1288,9 @@ function drawTimeline(toEnd) {
     else { for (const e of run) { const t = sysText(e, r); items.push(["s" + e.id + keyOf(t), pill(esc(t))]); } if (run.length > 2) items.push(["h" + id, pill(`<button data-expand="${id}">hide these ${run.length}</button>`)]); }
     run = []; };
   if (r.eng && (r.more || start > 0)) items.push(["pg", pill("Earlier messages load as you scroll up")]);   // its key must not start with m, which marks a message row for keeping the reader's place   // engine paging: more of this chat is in the engine, or above the drawn window. Shown in both, so the top row does not change when the window moves
-  else if (start === 0) {   // the top of a chat: what it is, and one quiet mark that says its messages are not encrypted yet
+  else if (start === 0) {   // the top of a chat: what it is, and one quiet mark that says its messages are sealed (engine.encryption)
     if (evs[0] && evs[0].kind === "created") items.push(["i" + keyOf(r.name + "\u0001" + (r.topic || "") + (r.pic ? r.pic.length : "") + mod + U[evs[0].from].n), `<div class="intro">${rav(r, "l")}<h3>${esc(r.name)}</h3><p>${esc(sysText(evs[0], r))} · ${dayText(evs[0].ts)}</p>${r.topic ? `<p>${esc(r.topic)}</p>` : ""}<div class="quick">${!r.topic && !r.dm && engMay(r, "description") ? '<button class="btn small" data-editroom>Add a description</button>' : ""}${r.dm || !engCanAny(r, "invite") ? "" : '<button class="btn small" data-invite>Invite people</button>'}</div></div>`]);
-    items.push(["enc", `<div class="sys"><button data-why="lock">${I.info}Not encrypted yet</button></div>`]); }
+    items.push(["enc", `<div class="sys"><button data-why="lock">${I.info}Messages are end-to-end encrypted</button></div>`]); }
   for (const e of evs) {
     const dk = e._d || (e._d = dayKey(e.ts));   // an event's day never changes, so it is worked out once
     if (!prev || prev._d !== dk) { flush(); const t = dayText(e.ts); items.push(["d" + dk + t, `<div class="day"><span>${t}</span></div>`]); prev = null; }
@@ -1729,7 +1740,7 @@ function legal(k) {   // opened over Settings, and closes back to it
 const privacyText = () => { const g = (t, x) => `<div class="grp"><h4>${t}</h4><div>${x}</div></div>`;   // what this browser keeps and what leaves it: the Privacy screen and the Privacy dialog
   return g("What is kept", "In this browser only: every chat and message, your name and the names you give people, your settings, and each chat's marks, draft and how far you have read.")
     + g("What is sent", "Your messages, edits, reactions, deletions and group changes, to the browsers in that chat. To find each other, browsers use ntfy.sh, a public server; the people you connect to and a public Google server see your network address. Never the names you give: they stay here.")
-    + g("Not encrypted yet", "Messages travel and are stored readable, so send nothing sensitive.")
+    + g("End-to-end encrypted", "Your messages, edits and reactions travel and are stored sealed; only the devices of the people in the chat hold the keys. A chat's name, description and picture, and who is in it, are not sealed.")
     + g("Deleted once", "Data kept by an earlier test version of this page, if any, was deleted on first load. Your chats were not touched.")
     + g("How to remove it", "Sign out, in You under Account. It deletes all of the above from this browser for good."); };
 
@@ -1875,15 +1886,15 @@ function chainDlg(ev, at) { const r = R(S.cur); let h = "";   // a reply with th
   choose("Reply chain", h, null, at); }
 function deleteDlg(r, l) { l = [].concat(l); const n = l.length;   // engine.redact for what the engine holds; a message it refused was never sent, and just goes from this page
   if (!l.some(ev => ev.addr)) return confirmDlg(`Remove ${n > 1 ? n + " unsent messages" : "this unsent message"}?`, explain("It was never sent, so nobody else has it.", "", ""), "Remove", "danger", () => { for (const ev of l) { ev.del = true; r.delN = (r.delN || 0) + 1; } drawTimeline(); drawList(); drawBanner(); });
-  confirmDlg(`Delete ${n > 1 ? n + " messages" : "this message"}?`, explain(`${n > 1 ? "They are" : "It is"} removed for everyone in ${esc(r.name)} and shown as "Message deleted".`, "Each browser deletes its copy when the deletion reaches it. Nothing is encrypted yet, so anyone who had it may have read it.", "This cannot be undone."), "Delete", "danger", async () => {
+  confirmDlg(`Delete ${n > 1 ? n + " messages" : "this message"}?`, explain(`${n > 1 ? "They are" : "It is"} removed for everyone in ${esc(r.name)} and shown as "Message deleted".`, "Each browser deletes its copy when the deletion reaches it. Anyone in the chat who already opened it may have read it.", "This cannot be undone."), "Delete", "danger", async () => {
     for (const ev of l) { if (!ev.addr) { ev.del = true; r.delN = (r.delN || 0) + 1; continue; } if (S.edit === ev.id) startEdit(null); if (!(await engAct("deleting the message", () => EN.me.engine.redact(r.room, EN.lib.ev.unhex(ev.addr))))) break; }   // engine.redact: the engine decides, and a refusal says why
     drawTimeline(); drawList(); drawPanel(); });
 }
-/* ---------- a message's info: what its mark means, and that it is not encrypted yet. One the engine refused can be sent again or removed from here ---------- */
+/* ---------- a message's info: what its mark means, and what encryption covers. One the engine refused can be sent again or removed from here ---------- */
 function retry(ev) { const r = R(S.cur); ev._k = null; if (!ev.ewhy) return; ev.del = true; r.delN = (r.delN || 0) + 1; engSend(r, ev.body, { reply: ev.reply, fwd: ev.fwd }); drawTimeline(); drawList(); drawBanner(); }   // refused by the engine: asked again, as a new send
 function rmFail(ev) { const r = R(S.cur); ev.del = true; r.delN = (r.delN || 0) + 1; drawTimeline(); drawList(); drawBanner(); }
 function whyDlg(ev, mode) { const r = R(S.cur), lock = mode === "lock" || !ev, info = mode === "info", own = !lock && ev.from === "me", f = own && ev.status === "failed";   // who has read it is never listed: the engine cannot know
-  const enc = explain("Encryption is planned but not on yet.", `Once it is, only the people in ${esc(r.name)} will hold the keys.`, "Until then messages travel and are stored readable, so send nothing sensitive.");
+  const ep = r.eng && EN.me.engine.encryption(r.room), enc = explain(`Messages, edits and reactions in ${esc(r.name)} are sealed on the sender's device before they leave it. Each sender's key is wrapped to every device of the people in the chat, with X-Wing, which is post-quantum.`, `Someone who joins cannot open what was sent before; someone who leaves or is removed cannot open what is sent after.${ep && ep.sealed ? ` This device sees the chat at key change ${ep.epoch}.` : ""}`, "The chat's name, description and picture stay readable, as do who is in it and when they send. The X-Wing code is audited by its author only.");   // host/README.md, "Sealing, and its limits"; engine.encryption(room): { sealed, epoch }
   const sent = ["Sent", explain("One tick: it was sent to a browser in this chat, which checks it before taking it.", "A browser that was offline gets it when it next meets one that has it.", "Two ticks once someone has read it, the read colour once everyone has. Delivery alone is not reported, so one tick stays until then.")];
   const st = !own ? null : { failed: ["Not sent", explain(`${esc(engSay(ev.ecrash ? { message: ev.ewhy } : { reason: ev.ewhy })[0])}. The engine's word: “${esc(ev.ewhy || "")}”.`, "Try again, or remove it.", "Until then it stays only on this page.")],
     waiting: ["Sent, waiting for a browser to take it", explain("No browser in this chat has taken it yet: none was connected, or none has said so since this page loaded.", "It goes out by itself when one connects while this page is open; Try again sends it once more now.", "")],
@@ -1891,7 +1902,7 @@ function whyDlg(ev, mode) { const r = R(S.cur), lock = mode === "lock" || !ev, i
   const rd = own && ev.addr ? (() => { try { return EN.me.engine.readers(r.room, EN.lib.ev.unhex(ev.addr)).map(engPerson); } catch (er) { return []; } })() : null;   // engine.readers: whose marker is at or past it, by the names you gave; the engine gives no time
   const body = lock ? enc : !info ? st[1] : `<div class="set"><div class="grow">${own ? "You" : esc(U[ev.from].n)}<small>${dayText(ev.ts)}, ${clock(ev.ts)}${ev.edited ? " · edited" : ""}</small></div></div>${st ? g(st[0], st[1]) : ""}${rd ? g("Read by", (rd.map(id => `<div class="mem">${av(U[id].n)}<span class="grow">${esc(U[id].n)}</span></div>`).join("") || "<div>Nobody yet.</div>") + "<small>As their browsers report it. The engine does not say when.</small>") : ""}`;
   const wait = own && ev.status === "sent" && ev.wait && ev.addr;   // engine.retry(address): announced once more, behind the same Try again
-  dialog(`<header><h3>${lock ? "Not encrypted yet" : info ? "Message info" : st[0]}</h3>${CLOSE}</header><div class="c">${body}</div>${f ? '<footer><button class="btn danger" id="wr">Remove</button><button class="btn primary" id="wt" autofocus>Try again</button></footer>' : wait ? '<footer><button class="btn" data-close>Close</button><button class="btn primary" id="wt" autofocus>Try again</button></footer>' : ""}`,
+  dialog(`<header><h3>${lock ? "Messages are end-to-end encrypted" : info ? "Message info" : st[0]}</h3>${CLOSE}</header><div class="c">${body}</div>${f ? '<footer><button class="btn danger" id="wr">Remove</button><button class="btn primary" id="wt" autofocus>Try again</button></footer>' : wait ? '<footer><button class="btn" data-close>Close</button><button class="btn primary" id="wt" autofocus>Try again</button></footer>' : ""}`,
     sc => { if (wait) $("#wt", sc).onclick = () => { closeOverlay(); engOp(() => EN.me.engine.retry(EN.lib.ev.unhex(ev.addr))).then(() => engSched(), er => engAct("sending it again", () => { throw er; })); };
       if (f) { $("#wt", sc).onclick = () => { closeOverlay(); retry(ev); }; $("#wr", sc).onclick = () => { closeOverlay(); rmFail(ev); }; } }); }
 function fwdDlg(l, at) { l = [].concat(l).filter(ev => ev.body && !ev.gone); const rs = S.rooms.filter(x => !x.invite && !x.ousted && maySend(x));   // a copy of the text, sent through the engine as a new message marked forwarded
@@ -2033,12 +2044,12 @@ function resizeList(grow) {   // Layout.listAfterResize: collapsed, 240, 320, 38
 
 /* ---------- first run: welcome, your identity, your name, what is real; then the chats. Each step shows until it is done, also after a reload ---------- */
 const acts = (...b) => `<div class="acts">${b.map(([a, t], i) => `<button class="btn${i ? "" : " primary"}" data-o="${a}">${t}</button>`).join("")}</div>`;   // the buttons of a first-run screen: the first is the one filled button, at the bottom on a phone
-const FIRSTRUN = ["Messages go between real browsers, and no server keeps them. Nothing is encrypted yet, so send nothing sensitive.",
+const FIRSTRUN = ["Messages go between real browsers, and no server keeps them. They are end-to-end encrypted: only the devices of the people in a chat can open them.",
   "Browsers find each other through ntfy.sh, a public server, and the people you connect to and a public Google server see your network address. Both people must be online at the same time.",
   "On different networks, messages go through a member's device that passes messages on: one step, with both of you online through it."];
 const PASSON = ["People in your chats who cannot reach each other directly can still get messages through your device.",   // the setting Pass messages on, said the same way in Privacy and in the one offer (Comms.Reach::mayForward needs this consent)
   "Your device already shares the messages it holds; with this on, while the page is open, it also fetches messages it has not opened for someone who cannot reach the sender, one step, and keeps no copy.",
-  "Until encryption, the text passes through readably, as it does for any member."];
+  "Messages pass through sealed; your device opens one only if it holds its key, as a member of that chat."];
 function passOffer() {   // once, on a computer, after the first chat exists: an offer to pass messages on. Never turned on without the person's tap
   if (touch || S.set.passOn || S.set.passAsked || !EN.ready || $("#onb") || !S.rooms.some(r => !r.invite)) return;
   S.set.passAsked = true; applySet();

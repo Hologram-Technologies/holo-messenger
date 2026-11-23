@@ -15,7 +15,7 @@ const COMBOS = [[320, 'dark'], [320, 'light'], [412, 'dark'], [412, 'light'], [1
       ok('the name step: kept on this device, others do not see it', await E(() => /Kept on this device/.test(document.querySelector('#onb').innerText) && /other people do not see it/.test(document.querySelector('#onb').innerText)));
       await page.fill('#nm', 'Ada'); await page.keyboard.press('Enter'); await page.waitForSelector('#onb [data-o="ok"]', { timeout: 20000 }); await nox(A, 'notice');
       const nt = await E(() => document.querySelector('#onb').innerText);
-      ok('the notice gives why, how and what as plain sentences, with no Why, How or What labels: real browsers, not encrypted, ntfy.sh, Google, network address, both online, other networks through a member device, one step', [/real browsers/, /Nothing is encrypted yet/, /nothing sensitive/, /ntfy\.sh/, /Google/, /network address/, /Both people must be online/, /different networks/, /passes messages on/, /one step/].every(re => re.test(nt)) && !/\b(Why|How|What):/.test(nt), nt);
+      ok('the notice gives why, how and what as plain sentences, with no Why, How or What labels: real browsers, encrypted end to end, ntfy.sh, Google, network address, both online, other networks through a member device, one step', [/real browsers/, /end-to-end encrypted/, /only the devices of the people in a chat/, /ntfy\.sh/, /Google/, /network address/, /Both people must be online/, /different networks/, /passes messages on/, /one step/].every(re => re.test(nt)) && !/\b(Why|How|What):/.test(nt), nt);
       ok('the notice fits one screen', await E(() => document.querySelector('#onb .onb').scrollHeight <= innerHeight));
       await page.click('#onb [data-o="ok"]'); await W(A, () => EN.ready === 1 && !document.querySelector('#onb'));
       ok('onboarding from cleared storage ends on the chats, the name kept on this device', await E(() => U.me.n === 'Ada' && EN.meta.get('myname') === 'Ada' && !!localStorage.getItem('hm-engine-on')));
@@ -59,7 +59,7 @@ const COMBOS = [[320, 'dark'], [320, 'light'], [412, 'dark'], [412, 'light'], [1
       ok('forward: Ben receives a copy marked forwarded', await W(B, () => R(S.cur).ev.filter(e => e.body === 'Sent by the check.' && e.fwd).length === 1));
       await W(A, () => { const e = R(S.cur).ev.find(x => x.body === 'Sent by the check.' && !x.fwd); return e && EN.may.get(e.addr) === true; });
       await E(() => deleteDlg(R(S.cur), [R(S.cur).ev.find(e => e.body === 'Sent by the check.' && !e.fwd)])); await sleep(200);
-      ok('the delete dialog: gone for everyone, nothing encrypted', /removed for everyone/.test(await dlg(A)) && /Nothing is encrypted yet/.test(await dlg(A)));
+      ok('the delete dialog: gone for everyone, anyone who opened it may have read it', /removed for everyone/.test(await dlg(A)) && /already opened it/.test(await dlg(A)));
       await page.click('#ok');
       ok('delete: Ben sees "Message deleted", never the text', await W(B, () => R(S.cur).ev.filter(e => e.gone).length === 1 && R(S.cur).ev.filter(e => e.body === 'Sent by the check.').length === 1 && /Message deleted/.test(document.querySelector('#tl').innerText)));
       ok('nothing to attach: no attach button, no file input, no microphone', await E(() => !document.querySelector('[data-attach]') && !document.querySelector('#comp input[type=file]') && document.querySelector('#send').dataset.k !== 'microphone'));

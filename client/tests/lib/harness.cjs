@@ -57,8 +57,8 @@ exports.start = async ({ engine = 'pinned', realNtfy = false } = {}) => {   // t
   const open = async (o = {}) => {
     const P = {}; P.engineDir = o.engine || engineDir;   // useEngine(dir) points this browser at another engine copy, as an upgrade does
     const ctx = await browser.newContext({ viewport: { width: o.w || 1280, height: o.h || 860 }, colorScheme: o.scheme || 'light', hasTouch: !!o.touch, isMobile: !!o.touch });
-    if (P.engineDir) await ctx.route('https://uor-foundation.github.io/uor-comms/engine/**', route => { const n = route.request().url().split('/').pop(); let b; try { b = fs.readFileSync(path.join(P.engineDir, n)); } catch (e) { return route.fulfill({ status: 404, body: 'nf' }); }
-      if (o.tamper === n) { b = Buffer.from(b); b[n === 'manifest.json' ? b.indexOf('"commit"') + 2 : 200] ^= 1; }   // one byte flipped: the loader must refuse it
+    if (P.engineDir) await ctx.route('https://uor-foundation.github.io/uor-comms/engine/**', route => { const n = route.request().url().split('/engine/')[1].split('/').slice(1).join('/'); let b; try { b = fs.readFileSync(path.join(P.engineDir, n)); } catch (e) { return route.fulfill({ status: 404, body: 'nf' }); }
+      if (o.tamper === n) { b = Buffer.from(b); b[n === 'manifest.json' ? b.indexOf('"commit"') + 2 : 200] ^= 1; }   // one byte flipped: the loader must refuse it. n is the path in the version folder, vendor/noble/... included
       route.fulfill({ status: 200, body: b, headers: { 'access-control-allow-origin': '*', 'content-type': n.endsWith('.json') ? 'application/json' : 'application/octet-stream' } }); });
     if (FR) await ctx.route(FR.lock.host + '**', route => { const f = path.join(FR.dir, route.request().url().slice(FR.lock.host.length).split('?')[0]); if (!path.resolve(f).startsWith(path.resolve(FR.dir)) || !fs.existsSync(f)) return route.fulfill({ status: 404, body: 'nf' });   // the frame's own host, as published
       route.fulfill({ status: 200, body: fs.readFileSync(f), headers: { 'access-control-allow-origin': '*', 'content-type': MIME[path.extname(f)] || 'application/octet-stream' } }); });
