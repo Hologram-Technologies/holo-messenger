@@ -46,14 +46,24 @@ const fs = require('fs'), path = require('path');
     ok('after a reload the marker is kept: still 0 unread in both chats', await A.E(() => S.rooms.every(r => !r.uc || r.uc.count === 0)));
     // Send read receipts off
     await B.E(() => { setTab('you'); settings('privacy'); }); await sleep(300);
-    ok('Privacy: Send read receipts, on by default, saying what off does', await B.E(() => /Send read receipts/.test(document.querySelector('#you').innerText) && /sends nobody your receipts/.test(document.querySelector('#you').innerText) && S.set.rcSend === true));
+    ok('Privacy: Send read receipts, on by default, saying that off also hides others\' receipts from you and leaves unread counts', await B.E(() => { const t = document.querySelector('#you').innerText; return /Send read receipts/.test(t) && /nobody sees when you have read/.test(t) && /you do not see when others have read yours/.test(t) && /Unread counts stay/.test(t) && S.set.rcSend === true; }));
     await B.page.click('#you [data-sw2="rcSend"]'); await B.E(() => { setTab('chats'); S.cur = null; drawRoom(); });
     await say(A, 'dm', 'Quietly read.'); await W(B, () => S.rooms.find(r => r.dm).ev.some(e => e.body === 'Quietly read.')); await B.E(() => openRoom(S.rooms.find(r => r.dm).id)); await sleep(4000);
-    ok('Ben reads with receipts off: Ada does not learn it', (await tk(A, 'Quietly read.')).rd.length === 0, await tk(A, 'Quietly read.'));
+    ok('Ben reads with receipts off: Ada does not learn it, and her tick stays one tick, not read', (await tk(A, 'Quietly read.')).rd.length === 0 && !/Read/.test((await tk(A, 'Quietly read.')).tick) && !(await tk(A, 'Quietly read.')).hi, await tk(A, 'Quietly read.'));
     ok('Ben\'s own count still clears on his device', await W(B, () => S.rooms.find(r => r.dm).uc.count === 0));
     await say(B, 'dm', 'Ben with receipts off.'); await A.E(() => openRoom(S.rooms.find(r => r.dm).id));
-    ok('Ben still sees Ada\'s receipts: the engine does not tie the two', await W(B, () => { const e = S.rooms.find(r => r.dm).ev.find(x => x.body === 'Ben with receipts off.'); return e.rd && e.rd.length === 1; }));
-    await B.E(() => { S.set.rcSend = true; applySet(); });
+    ok('the engine still reports Ada\'s marker on Ben\'s message', await W(B, () => { const e = S.rooms.find(r => r.dm).ev.find(x => x.body === 'Ben with receipts off.'); return e.rd && e.rd.length === 1; }));
+    await sleep(500); const off = await tk(B, 'Ben with receipts off.');
+    ok('HM-FEA-072: with his receipts off Ben sees no read tick from Ada', !/Read/.test(off.tick) && !off.hi, off);
+    const io = await info(B, 'Ben with receipts off.');
+    ok('and Message info shows no Read by, saying his receipts are off', !/Read by/.test(io) && /read receipts are off/.test(io), io);
+    ok('his unread counts do not change with it', await B.E(() => S.rooms.find(r => r.dm).uc.count === 0));
+    await B.E(() => { S.set.rcSend = true; applySet(); }); await sleep(500);
+    ok('turned back on, at once with no reload: Ben sees Ada\'s read tick again', /Read/.test((await tk(B, 'Ben with receipts off.')).tick), await tk(B, 'Ben with receipts off.'));
+    const ion = await info(B, 'Ben with receipts off.');
+    ok('and Read by lists Ada again', /Read by\s*A?\s*Ada/.test(ion), ion);
+    await say(A, 'dm', 'Read again.'); await W(B, () => S.rooms.find(r => r.dm).ev.some(e => e.body === 'Read again.')); await B.E(() => openRoom(S.rooms.find(r => r.dm).id));
+    ok('and Ada sees Ben\'s read tick again on what he reads now', await W(A, () => { const e = S.rooms.find(r => r.dm).ev.find(x => x.body === 'Read again.'); return e && e.rd && e.rd.length === 1; }, null, 20000) && /Read/.test((await tk(A, 'Read again.')).tick), await tk(A, 'Read again.'));
     // reachability, per member
     await A.E(() => openRoom(S.rooms.find(r => !r.dm).id)); await sleep(1500);
     const line = () => A.E(() => document.querySelector('#banner').hidden ? '' : document.querySelector('#bannerText').textContent);

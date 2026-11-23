@@ -1,6 +1,8 @@
 # Phase 1 interface coverage
 
-2026-11-23, last: HM-SUR-318 moves to built: a 32 px reaction button beside each bubble opens the reaction menu (the size is the inventory row's; Budget names none, and no rule copy changed). Pins synced from other devices keep the three-pin limit, the same three everywhere. The client suites were not run on it. The counts were taken again from the rows.
+2026-11-23, last: HM-FEA-072 moves to built: with Send read receipts off the page shows nobody's receipts, as WhatsApp (Ilya, amending uor-comms decision 22). The client suites were not run on it. The counts were taken again from the rows.
+
+2026-11-23: HM-SUR-318 moves to built: a 32 px reaction button beside each bubble opens the reaction menu (the size is the inventory row's; Budget names none, and no rule copy changed). Pins synced from other devices keep the three-pin limit, the same three everywhere. The client suites were not run on it. The counts were taken again from the rows.
 
 2026-11-23: pins and notification levels follow you to your other devices over the Prism frame's app channel (decision 32), newest wins; client only, the engine pin is unchanged. HM-JRN-061 was read again and moves to built: saveUi() has answered false on a storage failure since 7a287dd, so setLevel() does put the level back, and the row had not been judged again; saveUi() now also answers false before the chats show. This pass read code only; the client suites were not run on it. The counts were taken again from the rows.
 
@@ -43,14 +45,14 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | rooms and membership | 28 | 23 | 5 | 0 |
 | encryption and verification | 15 | 2 | 5 | 8 |
 | moderation | 2 | 1 | 1 | 0 |
-| timeline and events | 35 | 29 | 5 | 1 |
+| timeline and events | 35 | 30 | 5 | 0 |
 | composer | 24 | 17 | 6 | 1 |
 | media and attachments | 16 | 2 | 0 | 14 |
 | search | 12 | 9 | 0 | 3 |
 | notifications | 11 | 11 | 0 | 0 |
 | settings | 18 | 15 | 2 | 1 |
 | navigation and layout | 41 | 39 | 1 | 1 |
-| Total | 227 | 163 | 34 | 30 |
+| Total | 227 | 164 | 34 | 29 |
 
 | HM ID | domain | name | verdict | where in the page | absent |
 |---|---|---|---|---|---|
@@ -127,7 +129,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-FEA-055 | timeline and events | Reactions | built | engReact() one per person (reactionAfterPick; the engine keeps a member's newest, and changing it redacts every event in mine first): six quick emoji in msgMenu() and .qrow, "More emoji" picker() | - |
 | HM-FEA-056 | timeline and events | Replies | built | engSend() with relates; .quote data-jump runs jump(); chainDlg() "Show the reply chain" | - |
 | HM-FEA-057 | timeline and events | Read receipts and markers | partly | engMarkRead() marks a chat read when its newest messages are on screen and the page is visible; tick(): two ticks once someone has read a message, the read colour once every other member has (read implies delivered); Message info lists the readers from engine.readers(); .day.new unread pill; Shift+PageUp to the first unread | no read times: the engine gives none |
-| HM-FEA-072 | timeline and events | Setting: show read receipts | not built | - | the engine does not tie seeing receipts to sending them (uor-comms #41), so no setting hides others' |
+| HM-FEA-072 | timeline and events | Setting: show read receipts | built | Privacy, Send read receipts (rcSend): off, engine.sendReceipts(false) and, as WhatsApp (Ilya, amending uor-comms decision 22), seeRc() hides others' receipts from you: tick() shows no read state and whyDlg() no Read by. Unread counts unchanged; applySet() redraws every row at once | - |
 | HM-FEA-073 | timeline and events | Setting: send read receipts | built | Privacy "Send read receipts" (rcSend) through engine.sendReceipts() and open({ receipts }); off keeps markers on this device | - |
 | HM-FEA-074 | timeline and events | Setting: timestamps | built | every bubble shows clock() in .meta; the "12-hour clock" switch (data-sw2 h12) changes every time at once, kept in hm-set | - |
 | HM-FEA-084 | timeline and events | Who reacted | built | whoReacted() from msgMenu "Reactions" (doAct "rx") or the .rxc chip, from messages().reactions (engRx) | - |
@@ -149,7 +151,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-SUR-071 | timeline and events | Date separator | built | .day pill per day from dayText() and dayLabel() | - |
 | HM-SUR-072 | timeline and events | Reply chain and reply preview | built | .quote data-jump; chainDlg(); drawCtx() "Replying to" over the field | - |
 | HM-SUR-073 | timeline and events | Reactions row and picker | built | .rxc chip under the bubble (4 px over a received bubble, 8 px over a sent one), emoji stacked, count from two (reactionCountShown), yours outlined (.mine) | - |
-| HM-SUR-074 | timeline and events | Read receipts group | partly | whyDlg "info": "Read by" with each reader by the name you gave, from engine.readers() | no read times: the engine gives none |
+| HM-SUR-074 | timeline and events | Read receipts group | partly | whyDlg "info": "Read by" with each reader by the name you gave, from engine.readers(); hidden, with a sentence saying why, while your own receipts are off (HM-FEA-072) | no read times: the engine gives none |
 | HM-SUR-076 | timeline and events | Jump to bottom and unread bars | built | #toEnd with a count badge (syncEnd); .day.new "N unread messages"; roomMenu "Jump to first unread" | no "Mark as read" inside the open chat: opening it marks it read |
 | HM-SUR-078 | timeline and events | Room status bar | built | drawBanner(): no connection, not connected, nobody else connected (engRoomNet); "Try all again" and "Remove all" (data-unsent) | - |
 | HM-SUR-088 | timeline and events | Shortcut: timeline scrolling | built | keydown: PageUp, PageDown, Ctrl+Home, Ctrl+End on #tl | - |
