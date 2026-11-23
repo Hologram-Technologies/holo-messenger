@@ -68,7 +68,7 @@ exports.start = async ({ engine = 'pinned', realNtfy = false } = {}) => {   // t
     await ctx.addInitScript(offer => { try { const s = JSON.parse(localStorage.getItem('hm-set') || '{}'); if (!('promptOff' in s)) { s.promptOff = true; s.passAsked = !offer; localStorage.setItem('hm-set', JSON.stringify(s)); } } catch (e) {} }, !!o.offer);   // no notification or pass-on offer unless a test asks for it
     const page = await ctx.newPage(), errors = [];
     page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(m.text().slice(0, 300)); });
-    page.on('pageerror', e => errors.push('pageerror ' + String(e.message).slice(0, 300)));
+    page.on('pageerror', e => errors.push('pageerror ' + String(e.message).slice(0, 300) + ' at ' + String(e.stack || '').split('\n').slice(1, 4).map(l => l.trim()).join(' < ').slice(0, 400)));   // the message and where it was thrown
     const E = (f, a) => page.evaluate(f, a);
     const nox = () => E(() => { const bad = [], de = document.documentElement; if (de.scrollWidth > de.clientWidth + 1) bad.push('html ' + de.scrollWidth + '>' + de.clientWidth);   // nothing wider than the screen
       for (const el of document.querySelectorAll('body *')) { if (!el.offsetParent && getComputedStyle(el).position !== 'fixed') continue; if (el.closest('svg,[hidden],#flt,.tabs')) continue; const r = el.getBoundingClientRect(); if (!r.width || !r.height) continue;
