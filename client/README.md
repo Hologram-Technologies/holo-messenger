@@ -8,7 +8,7 @@ Open it from a web server (the engine needs IndexedDB and a secure page, https o
 
 Real people only (2026-11-21). Every chat is a room on the uor-comms engine, between real browsers; nothing is made up. There is no sample mode: its people, chats, scripted replies, simulated situations, sample devices, verification, receipts and recovery kit were removed, and the storage it left in a browser is deleted on load.
 
-First run: a welcome, Create my Prism ID (made in this browser by the Prism frame; your other devices can join it), your name (kept on this device; others do not see it), then one notice, its why, how and what as plain sentences with no labels:
+First run: a welcome, Create my Prism ID (made in this browser by the Prism frame; your other devices can join it), your name (your profile: people in your chats see it; a picture can be added in Account), then one notice, its why, how and what as plain sentences with no labels:
 
 > Messages go between real browsers, and no server keeps them. They are end-to-end encrypted: only the devices of the people in a chat can open them. Browsers find each other through ntfy.sh, a public server, and the people you connect to and a public Google server see your network address. Both people must be online at the same time. On different networks, messages go through a member's device that passes messages on: one step, with both of you online through it.
 
@@ -30,7 +30,7 @@ Every emoji the page shows, in messages, reactions, the picker, the quick reacti
 
 ## Prism ID
 
-The page's only identity (uor-comms #46, decisions 24 to 26 in its docs/DESIGN.md), on engine version 8c2803b9 from uor-comms 1edc0b6, which seals every message, edit and reaction (#47).
+The page's only identity (uor-comms #46, decisions 24 to 26 in its docs/DESIGN.md), on engine version 5405b44d from uor-comms 9c890c0, which seals every message, edit and reaction (#47) and carries profiles (#48).
 
 The page runs the Prism frame, `<prism-frame>`, mounted out of sight as Foundry mounts it: the frame makes the Prism id and links, lists, removes and recovers its devices, and You, Devices opens its own panel. The engine's `prismSigner` (`prism.mjs`), opened with the frame, its `verifySession` and the engine's store, is signer and verdict to the engine and the transport: events are signed with `frame.sign`, the sender is the Prism id and the device the Prism device, and a device whose removal is heard is refused from then on. The welcome makes the Prism ID; your name stays a step of the page, since the frame gives none. An invite link carries only the Prism id, `#p1.` and the 64 hex digits after `sha256:` in its κ, and opening it calls `transport.reach` with those 32 bytes; a group's link, from Group link in its info, adds the room's address (`#pg1.<id>.<room>`). A uc1 or ug1 link says it is from an older version. A browser with an identity or chats from before Prism ID is told once that they cannot be kept, then they are cleared and it starts again under its Prism ID. Chats kept under another Prism id than the frame holds (this browser was removed, or joined another id) are not shown, and Start fresh is offered. `trust.mjs` is never fetched. Every message, edit and reaction is sealed (below).
 
@@ -40,6 +40,10 @@ The frame is the repository's own `frame/` and `identity/`, which `frame.lock` b
 
 Every message, edit and reaction is sealed on the sender's device before it is addressed (uor-comms #47, decisions 27 to 30): the engine is opened with a keyring (`keys.mjs`) whose X-Wing seed is made once per device and kept encrypted with the Prism ID's workspace key, so only a device of that Prism ID opens it after a reload. There is no unsealed send. A message whose key has not reached this device, such as one sent before you joined, shows as "Can't open this message on this device." and is read again when a key arrives. The mark at the top of each chat, "Messages are end-to-end encrypted", opens what is sealed, the key epoch this device sees, and what stays readable: the chat's name, description and picture, who is in it and when they send. The vendored X-Wing is audited by its author only.
 
+## Profiles
+
+Your name and picture are your profile (uor-comms #48): a signed record that reaches everyone who shares a chat with you, so they are public to them. Set the name on the first run, in Profile or in Account (NFC, at most 64 bytes; a longer one is refused with the count) and the picture in Account (scaled to at most 256 px). Every person shows by their profile name and picture where they have one, else by the name you gave them, else by the start of their identity; a change shows live.
+
 ## Why this folder is exempt from the gate
 
 The gate refuses non-Prism code everywhere else in this repository. A browser page cannot be written in LexLean, so files under `client/` are not counted. The exemption is in `xtask/src/audit.rs` and covers this folder only.
@@ -48,7 +52,7 @@ The gate refuses non-Prism code everywhere else in this repository. A browser pa
 
 150 KB, counted as sent: the page's size after compression, which is what a browser downloads. Decided by Ilya on 2026-11-19. The raw size is not the budget.
 
-On 2026-11-21, real users only, the page is 330,728 bytes raw and 107,411 bytes compressed (`gzip -c client/index.html | wc -c`; 107,217 at level 9), down from 406,983 and 131,086 with sample mode, so about 42 KB of the budget is left. On 2026-11-22, with the emoji graphics, it is 336,542 bytes raw and 109,777 compressed (109,576 at level 9), about 40 KB under the budget. On 2026-11-22, with group links, open groups and the Prism ID prep, it is 347,077 bytes raw and 113,217 compressed (113,031 at level 9), about 37 KB under the budget. On 2026-11-22, with Prism ID the only mode, it is 341,332 bytes raw and 111,308 compressed (111,120 at level 9), about 39 KB under the budget. On 2026-11-23, with sealed rooms, 345,489 bytes raw and 112,873 compressed (112,682 at level 9), about 37 KB under. The engine files are fetched at every start and not counted, and neither are the emoji shards, which are fetched only when an emoji is shown.
+On 2026-11-21, real users only, the page is 330,728 bytes raw and 107,411 bytes compressed (`gzip -c client/index.html | wc -c`; 107,217 at level 9), down from 406,983 and 131,086 with sample mode, so about 42 KB of the budget is left. On 2026-11-22, with the emoji graphics, it is 336,542 bytes raw and 109,777 compressed (109,576 at level 9), about 40 KB under the budget. On 2026-11-22, with group links, open groups and the Prism ID prep, it is 347,077 bytes raw and 113,217 compressed (113,031 at level 9), about 37 KB under the budget. On 2026-11-22, with Prism ID the only mode, it is 341,332 bytes raw and 111,308 compressed (111,120 at level 9), about 39 KB under the budget. On 2026-11-23, with sealed rooms, 345,489 bytes raw and 112,873 compressed (112,682 at level 9), about 37 KB under. With profiles, 350,132 bytes raw and 114,273 compressed (114,081 at level 9), about 36 KB under. The engine files are fetched at every start and not counted, and neither are the emoji shards, which are fetched only when an emoji is shown.
 
 ## Tests
 

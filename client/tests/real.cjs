@@ -12,13 +12,13 @@ const COMBOS = [[320, 'dark'], [320, 'light'], [412, 'dark'], [412, 'light'], [1
       await page.waitForSelector('#onb [data-o="create"]', { timeout: 20000 }); await nox(A, 'welcome');
       ok('the welcome offers one step, create my Prism ID; nothing made up', await E(() => { const t = document.querySelector('#onb').innerText; return /Welcome to Holo Messenger/.test(t) && /Create my Prism ID/.test(t) && /other devices can join/.test(t) &&!/sample|recovery kit/i.test(t); }));
       await page.click('#onb [data-o="create"]'); await page.waitForSelector('#onb #nm', { timeout: 60000 }); await nox(A, 'name');
-      ok('the name step: kept on this device, others do not see it', await E(() => /Kept on this device/.test(document.querySelector('#onb').innerText) && /other people do not see it/.test(document.querySelector('#onb').innerText)));
+      ok('the name step: people in your chats see it, a picture can be added in Account', await E(() => /People in your chats see it/.test(document.querySelector('#onb').innerText) && /picture in Account/.test(document.querySelector('#onb').innerText)));
       await page.fill('#nm', 'Ada'); await page.keyboard.press('Enter'); await page.waitForSelector('#onb [data-o="ok"]', { timeout: 20000 }); await nox(A, 'notice');
       const nt = await E(() => document.querySelector('#onb').innerText);
       ok('the notice gives why, how and what as plain sentences, with no Why, How or What labels: real browsers, encrypted end to end, ntfy.sh, Google, network address, both online, other networks through a member device, one step', [/real browsers/, /end-to-end encrypted/, /only the devices of the people in a chat/, /ntfy\.sh/, /Google/, /network address/, /Both people must be online/, /different networks/, /passes messages on/, /one step/].every(re => re.test(nt)) && !/\b(Why|How|What):/.test(nt), nt);
       ok('the notice fits one screen', await E(() => document.querySelector('#onb .onb').scrollHeight <= innerHeight));
       await page.click('#onb [data-o="ok"]'); await W(A, () => EN.ready === 1 && !document.querySelector('#onb'));
-      ok('onboarding from cleared storage ends on the chats, the name kept on this device', await E(() => U.me.n === 'Ada' && EN.meta.get('myname') === 'Ada' && !!localStorage.getItem('hm-engine-on')));
+      ok('onboarding from cleared storage ends on the chats, the name kept here and published as the profile', await E(() => U.me.n === 'Ada' && EN.meta.get('myname') === 'Ada' && (EN.me.engine.profiles.of(EN.me.identity) || {}).name === 'Ada' && !!localStorage.getItem('hm-engine-on')));
       await nox(A, 'chat list');
       ok('the empty list offers Invite someone and Open an invite, and holds nobody made up', await E(() => !!document.querySelector('#rooms [data-nc="code"]') && !!document.querySelector('#rooms [data-nc="open"]') && S.rooms.length === 0 && Object.keys(U).length === 1));
       ok('holo verified, 173 old answers, none differ', await W(A, () => RULES.source === 'the verified holo' && RULES.asked === 173 && !RULES.differ.length), await E(() => RULES));
@@ -29,7 +29,7 @@ const COMBOS = [[320, 'dark'], [320, 'light'], [412, 'dark'], [412, 'light'], [1
       await B.page.goto(inv.link); await sleep(600);
       ok('Ben opens the link: a chat is offered, with a name only he sees', /Start a chat/.test(await dlg(B)) && /Name only you see/.test(await dlg(B)), await dlg(B));
       await B.page.fill('#cn2', 'Ada'); await B.page.click('#ok');
-      ok('Ada receives the chat as an invitation, from the start of Ben\'s identity', await W(A, () => S.rooms.some(r => r.dm && r.invite && /^[0-9a-f]{8}…$/.test(U[r.dm].n))));
+      ok('Ada receives the chat as an invitation, from Ben\'s profile name, or the start of his identity until his profile arrives', await W(A, () => S.rooms.some(r => r.dm && r.invite && /^([0-9a-f]{8}…|Ben)$/.test(U[r.dm].n))));
       await E(() => previewRoom(S.rooms.find(r => r.dm && r.invite).id)); await sleep(300);
       ok('the invitation asks what to call him', /What do you call them/.test(await dlg(A)));
       await page.fill('#cn2', 'Ben'); await page.click('#pj');

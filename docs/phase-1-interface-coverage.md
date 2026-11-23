@@ -1,6 +1,8 @@
 # Phase 1 interface coverage
 
-2026-11-23, last: pinned engine 8c2803b9 (uor-comms 1edc0b6: #47 sealed rooms, on #46). HM-FEA-121, HM-JRN-010 and HM-FEA-021 (direct chats, which waited only on encryption) move to built: every message, edit and reaction is sealed, with no unsealed send. The media rows now name what they wait on, a content version with attachments, no longer encryption; no verdict of theirs changed. This pass read code only; the client suites were not run on it. The counts were taken again from the rows.
+2026-11-23, last: pinned engine 5405b44d (uor-comms 9c890c0: #48 profiles, and sealed rooms meeting on topics from their epoch secrets). A person's name and picture are their profile, public to everyone who shares a chat with them, shown wherever the person appears; HM-FEA-012, HM-SUR-156 and HM-SUR-224 move to built, and HM-FEA-011 and HM-SUR-013 name what is left. This pass read code only; the client suites were not run on it. The counts were taken again from the rows.
+
+2026-11-23: pinned engine 8c2803b9 (uor-comms 1edc0b6: #47 sealed rooms, on #46). HM-FEA-121, HM-JRN-010 and HM-FEA-021 (direct chats, which waited only on encryption) move to built: every message, edit and reaction is sealed, with no unsealed send. The media rows now name what they wait on, a content version with attachments, no longer encryption; no verdict of theirs changed. This pass read code only; the client suites were not run on it. The counts were taken again from the rows.
 
 2026-11-22: pinned engine ff6bb9be (uor-comms d54a44a: #46 Prism ID, on #45 and #44). Prism ID is the page's only identity: the rows of identity, onboarding, recovery and own devices were read again against the page and moved where the Prism frame's panel now holds what they name; those screens are the frame's, so they are partly at most. This pass read code only; the client suites were not run on it. The counts were taken again from the rows.
 
@@ -18,7 +20,7 @@
 
 2026-11-21: sample mode was removed; the page runs only on the uor-comms engine with real people, and this coverage now counts real people only.
 
-The page, `client/index.html`, has no sample people, rooms or messages. Every chat is a room on the uor-comms engine (pinned version 8c2803b9…, commit 1edc0b6), between real browsers that reach each other through invite links carrying a Prism ID. Nothing is encrypted yet, and the page never shows a message as delivered, read, encrypted or verified, or a person as online.
+The page, `client/index.html`, has no sample people, rooms or messages. Every chat is a room on the uor-comms engine (pinned version 5405b44d…, commit 9c890c0), between real browsers that reach each other through invite links carrying a Prism ID. Nothing is encrypted yet, and the page never shows a message as delivered, read, encrypted or verified, or a person as online.
 
 Scope: the 227 Phase 1 items (226 judged on 2026-11-19, two added on 2026-11-20 by the wa-ui pass, `docs/wa-ui-gap.md`, and HM-SUR-317 removed on 2026-11-22) a person can see or use (features, journeys and surfaces; capabilities are left out), judged against `client/index.html` as it stood on 2026-11-21.
 
@@ -32,24 +34,24 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 
 | Domain | items | built | partly | not built |
 |---|---|---|---|---|
-| identity and devices | 10 | 5 | 5 | 0 |
+| identity and devices | 10 | 6 | 4 | 0 |
 | onboarding and recovery | 15 | 9 | 5 | 1 |
 | rooms and membership | 28 | 23 | 5 | 0 |
 | encryption and verification | 15 | 2 | 5 | 8 |
 | moderation | 2 | 1 | 1 | 0 |
 | timeline and events | 35 | 28 | 5 | 2 |
 | composer | 24 | 17 | 6 | 1 |
-| media and attachments | 16 | 1 | 1 | 14 |
+| media and attachments | 16 | 2 | 0 | 14 |
 | search | 12 | 9 | 0 | 3 |
 | notifications | 11 | 10 | 1 | 0 |
-| settings | 18 | 14 | 3 | 1 |
+| settings | 18 | 15 | 2 | 1 |
 | navigation and layout | 41 | 39 | 1 | 1 |
-| Total | 227 | 158 | 38 | 31 |
+| Total | 227 | 161 | 35 | 31 |
 
 | HM ID | domain | name | verdict | where in the page | absent |
 |---|---|---|---|---|---|
-| HM-FEA-011 | identity and devices | User profile | partly | profile(id) opened by data-user from memList(), a bubble's name or picture, and personRow()'s info button: the name you gave, Holo ID (personRows), Message, Mention | no link opens a person's card (share-contact links removed with sample mode); the card shows the name you gave, never one they chose: uor-comms has no profiles |
-| HM-FEA-012 | identity and devices | Edit profile | partly | nameDlg("me") from data-acname and askName(); setName("me") keeps it in the page's database (engMeta "myname") | others never see your name, and there is no picture of your own (myFace is your initial): both wait on profiles, which uor-comms does not have |
+| HM-FEA-011 | identity and devices | User profile | partly | profile(id) opened by data-user from memList(), a bubble's name or picture, and personRow()'s info button: their profile's name and picture (engine.profiles, engProf), else the name you gave, Holo ID (personRows), Message, Mention | no link opens a person's card (share-contact links removed with sample mode) |
+| HM-FEA-012 | identity and devices | Edit profile | built | nameDlg("me") from data-acname (Profile and Account) and askName(); setName("me") normalises the name to NFC, refuses it over 64 bytes in plain words, and publishes it as your profile (engProfSet, engine.profiles.set); Your picture (data-acpic, myPic) scales the picture to at most 256 px as JPEG, stores it (store.put) and publishes its address | - |
 | HM-JRN-001 | identity and devices | Sign out | built | signOut() confirmDlg "Sign out and delete everything here?": your Prism ID stays on your devices and Devices removes this one, then deletes the hm- keys and engWipe() | - |
 | HM-JRN-003 | identity and devices | Session opened in another tab | built | lockScreen("ask"/"moved") over BroadcastChannel "hm-lock", Use it here (data-take) | - |
 | HM-SUR-002 | identity and devices | Session lock screens | built | lockScreen() shows the take-over and moved-tab screens | - |
@@ -57,7 +59,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-SUR-009 | identity and devices | Sign-out dialog | built | signOut(): the dialog says every chat, name and setting here is deleted, the Prism ID stays on your devices, and it cannot be undone | - |
 | HM-SUR-011 | identity and devices | Clear data confirm dialog | built | signOut() asks before deleting; Delete and sign out (danger) | - |
 | HM-SUR-012 | identity and devices | User info sub-views | partly | profile(): picture, name, role line, personRows(), Message, Mention, the moderation rows | no ignore: removed with sample mode, uor-comms has no ignore list |
-| HM-SUR-013 | identity and devices | Edit profile screen | partly | nameDlg("me"): #cn2 marked data-was, guardLeave() asks before leaving changes, Save (data-acsave) | no picture field: a picture of your own waits on profiles; the name is seen only in this browser |
+| HM-SUR-013 | identity and devices | Edit profile screen | partly | nameDlg("me"): #cn2 marked data-was, guardLeave() asks before leaving changes, Save (data-acsave); the 64-byte refusal keeps the dialog open | the picture is its own row, Your picture, not a field of this dialog |
 | HM-FEA-018 | onboarding and recovery | Recovery prompts | partly | the Prism frame's panel, opened from You, Devices: the recovery kit waits there (Save recovery kit) until saved | the page asks nothing itself: the frame asks for no kit, by its design (uor-comms identity/README.md) |
 | HM-JRN-008 | onboarding and recovery | First launch | built | start-up: storageOk() else noStorage() with Try again or Carry on; a new browser gets welcome(), a returning one engineStart(true) | - |
 | HM-JRN-009 | onboarding and recovery | Register | built | welcome() Create my Prism ID, engineStart() has the frame make the Prism id and opens the engine on the prismSigner, askName(), notice(), then the chat list with Invite someone and Open an invite | - |
@@ -190,7 +192,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-SUR-153 | media and attachments | Upload confirm and failure dialogs | not built | - | removed with sample mode: message content version 1 holds text only, so there are no attachments |
 | HM-SUR-154 | media and attachments | Image viewer overlay | not built | - | removed with sample mode: message content version 1 holds text only; the viewer rules are kept as copies only |
 | HM-SUR-155 | media and attachments | Shortcut: upload file | not built | - | removed with sample mode: message content version 1 holds text only, so there are no attachments |
-| HM-SUR-156 | media and attachments | Avatar source sheet | partly | pickPic(): Take a photo, Photo library, Choose a file, Remove the picture; used by createRoom() and editRoom() | no picture of your own (profiles) |
+| HM-SUR-156 | media and attachments | Avatar source sheet | built | pickPic(): Take a photo, Photo library, Choose a file, Remove the picture; used by createRoom(), editRoom() and Your picture (myPic) | - |
 | HM-SUR-157 | media and attachments | Timeline item: image / video / sticker | not built | - | removed with sample mode: message content version 1 holds text only, so there are no attachments |
 | HM-SUR-161 | media and attachments | Avatar preview | built | data-avbig on the info hero, a person's card and the Profile screen opens a .full dialog: the group's picture, else the initial | - |
 | HM-FEA-167 | search | Message search | built | searchDlg(): this chat or all chats, engAllOf() pages each chat back first, snip() context, a result jumps to its message | - |
@@ -222,7 +224,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-FEA-229 | settings | Settings home | partly | drawYou(): Profile, Account (Sign out), Privacy, Devices (the Prism frame's panel), Chats, Notifications, Storage and data, Keyboard shortcuts, Help and about | no recovery row of the page's own: the recovery kit is in the frame's panel |
 | HM-FEA-233 | settings | About and legal | built | Help and about: version 0.2.0, buildAddr() sha256 of the served page, engAbout() with the pinned engine, Licences and Privacy (data-legal) | - |
 | HM-SUR-223 | settings | User settings dialog | built | settings() opens the You column (drawYou): eight screens from youSub(), each with a back arrow (data-yback) to where it was opened from (settingsBack) | - |
-| HM-SUR-224 | settings | Settings tab: Account | partly | Profile screen: Your name (data-acname, nameDlg), Holo ID copy (personRows), Your invite link | no picture, and the name stays in this browser: both wait on profiles |
+| HM-SUR-224 | settings | Settings tab: Account | built | Account: You chat as your Prism ID, Your name and Your picture (each says people in your chats see it), Sign out; Profile screen: Your name, Holo ID copy (personRows), Your invite link | - |
 | HM-SUR-226 | settings | Settings tab: Appearance | built | Chats screen: theme, contrast and text size apply at once via applySet() | - |
 | HM-SUR-227 | settings | Settings tab: Notifications | built | Notifications screen: master switch, default level, Mentions, sound | - |
 | HM-SUR-228 | settings | Settings tab: Preferences | built | Chats and Privacy screens: switches (data-sw2) and segments, saved to hm-set | - |

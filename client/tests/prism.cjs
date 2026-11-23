@@ -3,15 +3,17 @@
 // engine signing as it, Devices opening the frame's panel, the wording, a reload; the start-fresh notice over a store the live page before Prism ID made;
 // two browsers on a #p1 invite, events naming the Prism id and device, the message sealed and the chat's encryption state (uor-comms #47); a member invited later
 // seeing an earlier message as a locked row and later ones open, across a reload; a second device linked through the frame, then removed, and its later events
-// refused once the removal is heard. Usage: node prism.cjs
+// refused once the removal is heard; profiles (uor-comms #48): a name and picture set in Account, seen by another browser and after reloads, a name over 64 bytes refused.
+// Usage: node prism.cjs
 const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep, connect, group } = require('./lib/check.cjs'), path = require('path'), fs = require('fs'), os = require('os'), crypto = require('crypto'), { execSync } = require('child_process');
 const REPO = path.join(__dirname, '..'), ROOT = path.join(REPO, '..'), src = fs.readFileSync(path.join(REPO, 'index.html'), 'utf8'), lock = JSON.parse(fs.readFileSync(path.join(REPO, 'prism-frame.lock'), 'utf8'));
 const sha = f => crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, f))).digest('hex');
 const OLD = { page: '4f53a68', engine: 'd25ea604d725c04aaf34cbea288a31aea10f5bbd44d539691d06ee45d5bdb661' };   // the live page before Prism ID and the engine it pinned
 (async () => { const C = counter(), { ok } = C;
   ok('one mode: no PRISM switch and no stand-in signer in the page', !/\bconst PRISM\b|\bPRISM \?|!PRISM\b|prismSignerStub/.test(src));
-  ok('the page pins engine 8c2803b9 from uor-comms 1edc0b6, loads prism.mjs and keys.mjs and never trust.mjs', /version: "8c2803b9[0-9a-f]{56}", commit: "1edc0b668536d000aa76c45e5d2ae357df52285c"/.test(src) && src.includes('mods = ["event.mjs", "content.mjs", "kernel.mjs", "store.mjs", "prism.mjs", "keys.mjs", "transport.mjs", "engine.mjs"]') && !/trust\.mjs"/.test(src));
-  ok('every engine is opened with a keyring: no unsealed send path', (src.match(/L\.open\(\{/g) || []).length === 1 && /keys: holders => L\.ky\.keyring\(\{/.test(src) && !/store\.put\(/.test(src));
+  ok('the page pins engine 5405b44d from uor-comms 9c890c0, loads prism.mjs and keys.mjs and never trust.mjs', /version: "5405b44d[0-9a-f]{56}", commit: "9c890c0fdc2148e7b693fb4176f31701e6befe09"/.test(src) && src.includes('mods = ["event.mjs", "content.mjs", "kernel.mjs", "store.mjs", "prism.mjs", "keys.mjs", "profiles.mjs", "transport.mjs", "engine.mjs"]') && !/trust\.mjs"/.test(src));
+  ok('every engine is opened with a keyring: no unsealed send path', (src.match(/L\.open\(\{/g) || []).length === 1 && /keys: holders => L\.ky\.keyring\(\{/.test(src) && (src.match(/store\.put\(/g) || []).length === 1 && /function myPic\(anchor\)[^\n]*EN\.me\.store\.put\(b\)/.test(src));   // the one store.put: the profile picture
+  ok('the page opens the engine with a profile book from profiles.mjs, kept like the wraps', /profiles: L\.pf\.profileBook\(\{ hash: L\.hash, signer: sig, verdict, identity: sig\.identity, device: sig\.device, saved: EN\.meta\.get\("profiles"\)/.test(src) && src.includes('"keys.mjs", "profiles.mjs", "transport.mjs"'));
   ok('the page pins the frame client/prism-frame.lock names', src.includes(`const PRFRAME = "${lock.published}";`), lock.published);
   ok('client/prism-frame.lock names a uor-comms commit and the frame\'s host on this site', lock.source.repository === 'UOR-Foundation/uor-comms' && /^[0-9a-f]{40}$/.test(lock.source.commit) && lock.host.endsWith('/messenger/frame/'));
   const fl = JSON.parse(fs.readFileSync(path.join(ROOT, 'frame.lock'), 'utf8')), bl = fs.readFileSync(path.join(ROOT, 'brand.lock'), 'utf8');
@@ -122,6 +124,37 @@ const OLD = { page: '4f53a68', engine: 'd25ea604d725c04aaf34cbea288a31aea10f5bbd
         ok('Cam reloads: his key, kept sealed with his Prism ID, still opens the later message', await W(Cm, () => R(S.cur).ev.some(e => e.body === 'After Cam'), null, 30000) && await Cm.E(() => !!EN.meta.get('seed') && !(EN.meta.get('seed') instanceof Uint8Array) && (EN.meta.get('wraps') || []).length > 0));
         ok('no console errors', !A.errors.length && !B.errors.length && !Cm.errors.length, [A.errors, B.errors, Cm.errors]);
       } catch (e) { C.threw(e, 'sealed: '); } finally { for (const p of all.splice(0)) await p.ctx.close(); } }
+    // profiles (decision 31): Ada sets her name and picture in Account; Ben sees them in the chat list, the chat header, her messages and the members, live and after reloads
+    { const A = await S0.open({ name: 'Ada' }), B = await S0.open({ name: 'Ben' }); all.push(A, B);
+      const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';   // the 1 px picture preview.cjs uses
+      try { const bid = await connect(A, B, 'Ada', 'Ben'), ah = await A.E(() => EN.me.hex);
+        await B.E(h => setName(EN.who.get(h), 'Ada as Ben calls her'), ah);
+        await A.E(() => settings('account')); await sleep(200);
+        ok('Account offers your name and your picture, each said to be seen by people in your chats', await A.E(() => { const t = document.querySelector('#you').innerText; return /Your name/.test(t) && /Your picture/.test(t) && (t.match(/people in your chats see it/g) || []).length >= 2; }));
+        await A.page.click('#you [data-acname]'); await A.page.fill('#cn2', 'Ä'.repeat(33)); await A.page.click('[data-acsave]'); await sleep(300);
+        const long = await A.E(() => ({ toast: [...document.querySelectorAll('.toast')].map(t => t.textContent).join(' '), open: !!document.querySelector('#cn2'), prof: EN.me.engine.profiles.of(EN.me.identity) }));
+        ok('a name over 64 bytes (33 letters of 2 bytes) is refused in plain words, the dialog stays and no profile changes', /too long/.test(long.toast) && /64 bytes/.test(long.toast) && /66/.test(long.toast) && long.open && (!long.prof || long.prof.name === 'Ada'), long);
+        await A.page.fill('#cn2', 'A\u0301da Lovelace'); await A.page.click('[data-acsave]'); await sleep(300);
+        ok('a name is kept NFC: the combining accent becomes one letter in the profile', await A.E(() => EN.me.engine.profiles.of(EN.me.identity).name === 'Áda Lovelace'.normalize('NFC') && U.me.n === EN.me.engine.profiles.of(EN.me.identity).name));
+        await A.E(async u => { const b = await engScale(u), a = await EN.me.store.put(b); await engProfSet({ picture: a }); }, PNG);
+        const mine = await A.E(async () => { const p = EN.me.engine.profiles.of(EN.me.identity), b = p.picture && await EN.me.store.get(p.picture); return { addr: p.picture && EN.lib.ev.hex(p.picture), jpeg: !!b && b[0] === 0xff && b[1] === 0xd8, size: b ? b.length : 0 }; });
+        ok('the picture is scaled and stored as a JPEG, and the profile names its address', mine.addr && mine.jpeg && mine.size < 30000, mine);
+        await W(A, () => !!U.me.pic, null, 10000); await A.E(() => settings('account')); await sleep(200);
+        ok('Account says the picture is set', await A.E(() => /Your picture\s*Set · people in your chats see it/.test(document.querySelector('#you').innerText)));
+        const name = 'Áda Lovelace'.normalize('NFC');
+        ok('Ben sees Ada\'s profile name over the name he gave her, live', await W(B, ([h, n]) => U[EN.who.get(h)].n === n, [ah, name], 30000), await B.E(h => U[EN.who.get(h)], ah));
+        ok('and her picture, fetched from her browser', await W(B, h => /^data:image\/jpeg/.test(U[EN.who.get(h)].pic || ''), ah, 30000));
+        await B.E(() => { setTab('chats'); openRoom(S.rooms.find(r => r.dm && !r.invite).id); S.panel = true; drawPanel(); }); await A.E(() => { openRoom(S.rooms.find(r => r.dm && !r.invite).id); document.querySelector('#ta').value = 'Profile hello'; send(); });
+        await W(B, () => S.rooms.some(r => r.ev.some(e => e.body === 'Profile hello')), null, 30000); await sleep(500);
+        const seen = await B.E(n => { const t = s => (document.querySelector(s) || {}).innerHTML || ''; return { list: t('#rooms').includes(n) && /<img class="meimg/.test(t('#rooms')), head: t('#rbar').includes(n) && /<img class="meimg/.test(t('#rbar')), msgs: R(S.cur).ev.some(e => e.body === 'Profile hello' && U[e.from].n === n), members: /<img class="meimg/.test(t('#panel')) }; }, name);
+        ok('Ben sees her name and picture in the chat list, the chat header and the members, and her messages under her name', seen.list && seen.head && seen.members && seen.msgs, seen);
+        await B.page.reload(); await W(B, () => EN.ready === 1, null, 60000);
+        ok('after Ben reloads: her name from the kept record, and her picture again', await W(B, ([h, n]) => U[EN.who.get(h)].n === n && /^data:image\/jpeg/.test(U[EN.who.get(h)].pic || ''), [ah, name], 40000) && await B.E(() => (EN.meta.get('profiles') || []).length >= 1));
+        await A.page.reload(); await W(A, () => EN.ready === 1, null, 60000);
+        ok('after Ada reloads: her own name and picture stay', await W(A, n => U.me.n === n && !!U.me.pic, name, 30000));
+        await A.E(() => setName('me', 'Ada L.')); ok('a later change reaches Ben live', await W(B, h => U[EN.who.get(h)].n === 'Ada L.', ah, 30000));
+        ok('no console errors', !A.errors.length && !B.errors.length, [A.errors, B.errors]);
+      } catch (e) { C.threw(e, 'profiles: '); } finally { for (const p of all.splice(0)) await p.ctx.close(); } }
     // a second device of Ada's Prism id, linked through the frame, then removed: its later events are refused once Ben hears the removal (decision 25)
     { const A1 = await S0.open({ name: 'Ada' }), A2 = await S0.open({ name: 'Ada two' }), B = await S0.open({ name: 'Ben' }); all.push(A1, A2, B);
       const panel = P => P.E(() => { const r = document.querySelector('prism-frame').shadowRoot.getElementById('account-panel'); if (!r.matches(':popover-open')) r.showPopover(); });
