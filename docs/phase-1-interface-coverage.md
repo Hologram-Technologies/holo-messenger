@@ -1,6 +1,8 @@
 # Phase 1 interface coverage
 
-2026-11-23, last: pins and notification levels follow you to your other devices over the Prism frame's app channel (decision 32), newest wins; client only, the engine pin is unchanged. HM-JRN-061 was read again and moves to built: saveUi() has answered false on a storage failure since 7a287dd, so setLevel() does put the level back, and the row had not been judged again; saveUi() now also answers false before the chats show. This pass read code only; the client suites were not run on it. The counts were taken again from the rows.
+2026-11-23, last: HM-SUR-318 moves to built: a 32 px reaction button beside each bubble opens the reaction menu (the size is the inventory row's; Budget names none, and no rule copy changed). Pins synced from other devices keep the three-pin limit, the same three everywhere. The client suites were not run on it. The counts were taken again from the rows.
+
+2026-11-23: pins and notification levels follow you to your other devices over the Prism frame's app channel (decision 32), newest wins; client only, the engine pin is unchanged. HM-JRN-061 was read again and moves to built: saveUi() has answered false on a storage failure since 7a287dd, so setLevel() does put the level back, and the row had not been judged again; saveUi() now also answers false before the chats show. This pass read code only; the client suites were not run on it. The counts were taken again from the rows.
 
 2026-11-23: pinned engine 5405b44d (uor-comms 9c890c0: #48 profiles, and sealed rooms meeting on topics from their epoch secrets). A person's name and picture are their profile, public to everyone who shares a chat with them, shown wherever the person appears; HM-FEA-012, HM-SUR-156 and HM-SUR-224 move to built, and HM-FEA-011 and HM-SUR-013 name what is left. This pass read code only; the client suites were not run on it. The counts were taken again from the rows.
 
@@ -41,14 +43,14 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | rooms and membership | 28 | 23 | 5 | 0 |
 | encryption and verification | 15 | 2 | 5 | 8 |
 | moderation | 2 | 1 | 1 | 0 |
-| timeline and events | 35 | 28 | 5 | 2 |
+| timeline and events | 35 | 29 | 5 | 1 |
 | composer | 24 | 17 | 6 | 1 |
 | media and attachments | 16 | 2 | 0 | 14 |
 | search | 12 | 9 | 0 | 3 |
 | notifications | 11 | 11 | 0 | 0 |
 | settings | 18 | 15 | 2 | 1 |
 | navigation and layout | 41 | 39 | 1 | 1 |
-| Total | 227 | 162 | 34 | 31 |
+| Total | 227 | 163 | 34 | 30 |
 
 | HM ID | domain | name | verdict | where in the page | absent |
 |---|---|---|---|---|---|
@@ -156,7 +158,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-SUR-092 | timeline and events | Double-tap / tap behaviours | partly | a sender's name (.nm) or picture (.mav) opens profile(); data-why on the tick and on "Messages are end-to-end encrypted" opens whyDlg() | no media to open: attachments were removed with sample mode; message content version 1 holds text only |
 | HM-SUR-093 | timeline and events | Reaction summary sheet | built | whoReacted(): a tab per emoji; your own is a button that takes it back | - |
 | HM-SUR-096 | timeline and events | Send-failure dialog | built | "!" (.tkb.bad, data-why) opens whyDlg(): the engine's reason in plain words (engSay), Try again, Remove | - |
-| HM-SUR-318 | timeline and events | Reaction button beside a message | not built | - | page work with no engine need: the bubble arrow (.chv) opens the menu, but no 32 px button beside the bubble |
+| HM-SUR-318 | timeline and events | Reaction button beside a message | built | a 32 px round .rxb (data-rxb) beside each bubble where Menu.messageAction allows a reaction, on the side away from it (right of a received bubble, left of your own), shown on hover or focus and never on touch (hover:none); it opens msgMenu(): six quick reactions, more emoji and the actions | - |
 | HM-FEA-095 | composer | Message editing | partly | doAct "edit" runs startEdit(); #send then saveEdit() sends engEdit(); "edited" shows from messages() | the edited mark opens no history: removed with sample mode (messages() gives the last edit only) |
 | HM-FEA-096 | composer | Typing notifications | built | adapted, as WhatsApp: transport.typingIn() names typists under the chat name (drawSub, headerLine) and in the chat's list row; myTyping() sends transport.typing | - |
 | HM-FEA-097 | composer | Mentions and pills | built | engMentions() sends mentions by identity; rich() pills (mentionPill); mentionsMe() reads e.ment from messages() | - |

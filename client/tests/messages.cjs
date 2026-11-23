@@ -11,6 +11,15 @@ const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep, connect, group
     await say(A, 'Hello from Ada.'); await say(B, 'Hello group.'); await say(Cm, 'Cam here.'); await say(A, 'Ada again.');
     const has = (P, t) => W(P, t => S.rooms.find(r => !r.dm).ev.some(e => e.body === t), t);
     ok('every browser shows the four messages', (await Promise.all(P3.map(async p => (await Promise.all(['Hello from Ada.', 'Hello group.', 'Cam here.', 'Ada again.'].map(t => has(p, t)))).every(Boolean)))).every(Boolean));
+    // HM-SUR-318: the round reaction button beside a bubble, on a computer only
+    const rxb = await A.E(() => { const box = t => { const m = [...document.querySelectorAll('#ml .msg')].find(x => x.querySelector('.body') && x.querySelector('.body').textContent.includes(t)), b = m && m.querySelector('[data-rxb]'), u = m && m.querySelector('.bub'); if (!b || !u) return null; const r = b.getBoundingClientRect(), q = u.getBoundingClientRect(); return { w: r.width, h: r.height, right: r.left >= q.right, left: r.right <= q.left, hidden: getComputedStyle(b).opacity === '0' }; }; return { got: box('Hello group.'), mine: box('Ada again.') }; });
+    ok('a 32 px button beside each bubble, right of a received one and left of your own, hidden until hover', rxb.got && rxb.mine && [rxb.got, rxb.mine].every(x => x.w === 32 && x.h === 32 && x.hidden) && rxb.got.right && rxb.mine.left, rxb);
+    await A.page.hover('#ml .msg:has(.body) >> nth=1'); await sleep(250);
+    ok('hovering a message shows its button', await A.E(() => [...document.querySelectorAll('#ml .msg')].some(m => m.matches(':hover') && m.querySelector('[data-rxb]') && getComputedStyle(m.querySelector('[data-rxb]')).opacity === '1')));
+    await A.E(() => [...document.querySelectorAll('#ml .msg')].find(m => m.querySelector('.body') && m.querySelector('.body').textContent.includes('Hello group.')).querySelector('[data-rxb]').click()); await sleep(300);
+    ok('it opens the six quick reactions, more emoji and the actions', await A.E(() => { const m = document.querySelector('#menu'); return !!m && m.querySelectorAll('.emo [data-q]').length === 7 && [...m.querySelectorAll('button')].some(b => /Reply/.test(b.textContent)); }));
+    await A.E(() => closeOverlay());
+    ok('on a touch phone the button never shows', await B.E(() => [...document.querySelectorAll('#ml [data-rxb]')].every(b => getComputedStyle(b).display === 'none')));
     await B.E(() => { const e = R(S.cur).ev.find(x => x.body === 'Hello group.'); startEdit(e.id); document.querySelector('#ta').value = 'Hello group, edited.'; saveEdit(); });
     ok('Ben edits his message: every browser shows the new text, marked edited', (await Promise.all(P3.map(p => W(p, () => S.rooms.find(r => !r.dm).ev.some(e => e.body === 'Hello group, edited.' && e.edited))))).every(Boolean), await views(P3, 'Hello group, edited.'));
     ok('the edit is the text everywhere a preview shows it: no browser keeps the old text', await Cm.E(() => { const r = S.rooms.find(x => !x.dm); return !r.ev.some(e => e.t === 'm' && e.body === 'Hello group.'); }));

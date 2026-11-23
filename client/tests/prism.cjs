@@ -148,8 +148,11 @@ const OLD = { page: '4f53a68', engine: 'd25ea604d725c04aaf34cbea288a31aea10f5bbd
         await W(B, () => S.rooms.some(r => r.ev.some(e => e.body === 'Profile hello')), null, 30000); await sleep(500);
         const seen = await B.E(n => { const t = s => (document.querySelector(s) || {}).innerHTML || ''; return { list: t('#rooms').includes(n) && /<img class="meimg/.test(t('#rooms')), head: t('#rbar').includes(n) && /<img class="meimg/.test(t('#rbar')), msgs: R(S.cur).ev.some(e => e.body === 'Profile hello' && U[e.from].n === n), members: /<img class="meimg/.test(t('#panel')) }; }, name);
         ok('Ben sees her name and picture in the chat list, the chat header and the members, and her messages under her name', seen.list && seen.head && seen.members && seen.msgs, seen);
+        const before = await B.E(h => { const r = EN.me.engine.profiles.recordOf(h); return r && r.counter; }, ah);
         await B.page.reload(); await W(B, () => EN.ready === 1, null, 60000);
+        ok('right after the reload Ben shows her first letter while the picture is fetched, never a broken image', await B.E(h => { const u = U[EN.who.get(h)]; return !!u && (u.pic === null || /^data:image\/jpeg/.test(u.pic)) && !document.querySelector('img.meimg:not([src])'); }, ah));
         ok('after Ben reloads: her name from the kept record, and her picture again', await W(B, ([h, n]) => U[EN.who.get(h)].n === n && /^data:image\/jpeg/.test(U[EN.who.get(h)].pic || ''), [ah, name], 40000) && await B.E(() => (EN.meta.get('profiles') || []).length >= 1));
+        ok('the picture came back without a new record: Ada did not rename or set it again', await B.E(([h, c]) => EN.me.engine.profiles.recordOf(h).counter === c, [ah, before]));
         await A.page.reload(); await W(A, () => EN.ready === 1, null, 60000);
         ok('after Ada reloads: her own name and picture stay', await W(A, n => U.me.n === n && !!U.me.pic, name, 30000));
         await A.E(() => setName('me', 'Ada L.')); ok('a later change reaches Ben live', await W(B, h => U[EN.who.get(h)].n === 'Ada L.', ah, 30000));
