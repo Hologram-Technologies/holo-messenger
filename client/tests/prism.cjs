@@ -133,7 +133,8 @@ const OLD = { page: '4f53a68', engine: 'd25ea604d725c04aaf34cbea288a31aea10f5bbd
         ok('Cam sees the earlier message as a plain row: "Can\'t open this message on this device", not an error', await W(Cm, () => R(S.cur).ev.some(e => e.lock && e.notice && !e.ewhy && e.status !== 'failed' && /Can't open this message on this device/.test(e.body)), null, 40000), await Cm.E(() => R(S.cur).ev.map(e => [e.body, e.lock, e.miss])));
         ok('the row is drawn in the chat, and Cam\'s page never shows the text', await Cm.E(() => /Can't open this message on this device/.test(document.querySelector('#ml').innerText) && !/Before Cam/.test(document.body.innerText)));
         ok('messages() counts it locked', await Cm.E(async () => (await EN.me.engine.messages(R(S.cur).room, { limit: 50 })).locked >= 1));
-        await A.E(id => { openRoom(id); document.querySelector('#ta').value = 'After Cam'; send(); }, gid);
+        const tAfter = Date.now(); await A.E(id => { openRoom(id); document.querySelector('#ta').value = 'After Cam'; send(); }, gid);
+        W(Cm, () => R(S.cur).ev.some(e => e.body === 'After Cam' && !e.lock), null, 120000).then(r => console.log(`JOIN-TIMING prism Sealed Cam, invited after a message: the first message after his join ${r ? 'read ' + ((Date.now() - tAfter) / 1000).toFixed(1) + ' s after it was sent' : 'NOT read within 120 s'}`));
         ok('a message sent after Cam joined opens for him, and for Ben', await W(Cm, () => R(S.cur).ev.some(e => e.body === 'After Cam' && !e.lock), null, 40000) && await W(B, () => S.rooms.some(r => r.ev.some(e => e.body === 'After Cam')), null, 30000));
         ok('the earlier one stays locked for Cam', await Cm.E(() => R(S.cur).ev.some(e => e.lock) && !R(S.cur).ev.some(e => e.body === 'Before Cam')));
         await Cm.page.reload(); await W(Cm, () => EN.ready === 1, null, 60000); await Cm.E(() => openRoom(S.rooms.find(r => r.rname === 'Sealed').id));

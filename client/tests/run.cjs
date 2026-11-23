@@ -9,6 +9,6 @@ const results = [];
 for (const s of suites) { const f = free(); if (f < 2 * 2 ** 30) { console.log(`STOP: ${(f / 2 ** 30).toFixed(1)} GB free, under 2 GB, before ${s}`); break; }
   const t0 = Date.now(), r = spawnSync(process.execPath, [path.join(__dirname, s), ...(s === 'real-ntfy.cjs' ? ['--real-ntfy'] : [])], { encoding: 'utf8', maxBuffer: 64 * 2 ** 20 });
   const out = (r.stdout || '') + (r.stderr || ''), last = out.trim().split('\n').filter(l => /passed|differ|skipped/.test(l)).pop() || 'no result line';
-  for (const l of out.split('\n')) if (/^FAIL/.test(l)) console.log(`  ${s}: ${l.slice(0, 300)}`);
+  for (const l of out.split('\n')) if (/^(FAIL|JOIN-TIMING)/.test(l)) console.log(`  ${s}: ${l.slice(0, 300)}`);
   results.push([s, last, r.status, Math.round((Date.now() - t0) / 1000)]); console.log(`${s}: ${last} (${Math.round((Date.now() - t0) / 1000)} s)`); }
 process.exitCode = results.some(r => r[2] !== 0) ? 1 : 0;
