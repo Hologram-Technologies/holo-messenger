@@ -767,7 +767,7 @@ const PICMAX = 256 * 1024;   // a profile picture larger than this is not drawn 
 async function engProf(h) {   // a person's profile (host/profiles.mjs, decision 31): the name and picture they set, public to everyone who shares a chat with them. The picture is fetched from connected browsers (transport.fetch) and kept in memory
   const id = EN.who.get(h), P = EN.me && EN.me.engine && EN.me.engine.profiles; if (!id || !U[id] || !P) return; const p = P.of(EN.lib.ev.unhex(h)), u = U[id]; let pic = null; u.pq = p && p.picture ? 1 : 0;
   if (u.pq) { const a = EN.lib.ev.hex(p.picture); if (!EN.pics.has(a)) { EN.pics.set(a, null); const b = await EN.me.store.get(p.picture).catch(() => null) || await EN.me.transport.fetch(p.picture).catch(() => null); b && b.length <= PICMAX ? EN.pics.set(a, engDataUrl(b)) : b ? EN.pics.set(a, false) : EN.pics.delete(a); } pic = EN.pics.get(a) || null; u.pq = EN.pics.get(a) === false ? 0 : u.pq; }
-  const n = (p && typeof p.name === "string" ? p.name : "").trim(); if (u.pn === n && u.pic === pic) return;   // a blank profile name is no name u.pn = n; u.pic = pic;
+  const n = (p && typeof p.name === "string" ? p.name : "").trim(); if (u.pn === n && u.pic === pic) return; u.pn = n; u.pic = pic;   // a blank profile name is no name
   if (id === "me") U.me.n = n || EN.meta.get("myname") || "You"; else { engName(id); for (const r of S.rooms) if (r.dm === id) r.name = u.n; }
   S.epoch++; S.nk = S.yk = null; drawAll(); }
 async function engProfSet(x) {   // your profile, from this device: the name and the picture's address, signed and passed to everyone who shares a chat with you. Fields not given stay as they were

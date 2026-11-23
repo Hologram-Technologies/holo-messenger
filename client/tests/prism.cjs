@@ -108,8 +108,8 @@ const OLD = { page: '4f53a68', engine: 'd25ea604d725c04aaf34cbea288a31aea10f5bbd
         ok('the message is stored sealed on both sides: the bytes hold no text and do not decode as content, and each device holds their key', [sa, sb].every(s => s.holds === true && !s.plain && !s.decodes), [sa, sb]);
         ok('encryption(room) says the chat is sealed, with the epoch each side sees', [sa, sb].every(s => s.ep && s.ep.sealed === true && Number.isInteger(s.ep.epoch)) && sa.ep.epoch === sb.ep.epoch, [sa.ep, sb.ep]);
         await B.E(() => { openRoom(S.rooms.find(r => r.dm && !r.invite).id); drawTimeline(true); }); await sleep(300);
-        ok('the top of the chat says its messages are end-to-end encrypted, not "Not encrypted yet"', await B.E(() => /Messages are end-to-end encrypted/.test(document.querySelector('#ml').innerText) && !/Not encrypted yet/.test(document.body.innerText)));
-        await B.page.click('#ml [data-why="lock"]'); await sleep(300);
+        ok('the top of the chat says its messages are end-to-end encrypted, not "Not encrypted yet"', await B.E(() => /Messages are end-to-end encrypted/.test(document.querySelector('#tl').innerText) && !/Not encrypted yet/.test(document.body.innerText)));
+        await B.page.click('#tl [data-why="lock"]'); await sleep(300);
         const ld = await dlg(B);
         ok('its info says what is sealed, the key change this device sees, and what stays readable', /sealed on the sender's device/.test(ld) && new RegExp(`key change ${sb.ep.epoch}\\b`).test(ld) && /stay readable/.test(ld) && /audited by its author only/.test(ld), ld); await B.E(() => closeOverlay());
         const f = await B.E(t => { const r = S.rooms.find(x => x.ev.some(e => e.body === t)), e = r.ev.find(x => x.body === t), d = EN.lib.ev.decode(EN.me.engine.eventOf(r.room, EN.lib.ev.unhex(e.addr)).bytes); return { sender: prHex(d.sender), device: prHex(d.device) }; }, 'Hello under Prism ID');
@@ -131,14 +131,14 @@ const OLD = { page: '4f53a68', engine: 'd25ea604d725c04aaf34cbea288a31aea10f5bbd
         await W(Cm, () => S.rooms.some(r => r.rname === 'Sealed' && r.invite), null, 30000); await Cm.E(() => previewRoom(S.rooms.find(r => r.rname === 'Sealed').id, 'joining'));
         await W(Cm, () => S.rooms.some(r => r.rname === 'Sealed' && !r.invite), null, 30000); await Cm.E(() => { closeOverlay(); openRoom(S.rooms.find(r => r.rname === 'Sealed').id); });
         ok('Cam sees the earlier message as a plain row: "Can\'t open this message on this device", not an error', await W(Cm, () => R(S.cur).ev.some(e => e.lock && e.notice && !e.ewhy && e.status !== 'failed' && /Can't open this message on this device/.test(e.body)), null, 40000), await Cm.E(() => R(S.cur).ev.map(e => [e.body, e.lock, e.miss])));
-        ok('the row is drawn in the chat, and Cam\'s page never shows the text', await Cm.E(() => /Can't open this message on this device/.test(document.querySelector('#ml').innerText) && !/Before Cam/.test(document.body.innerText)));
+        ok('the row is drawn in the chat, and Cam\'s page never shows the text', await Cm.E(() => /Can't open this message on this device/.test(document.querySelector('#tl').innerText) && !/Before Cam/.test(document.body.innerText)));
         ok('messages() counts it locked', await Cm.E(async () => (await EN.me.engine.messages(R(S.cur).room, { limit: 50 })).locked >= 1));
         const tAfter = Date.now(); await A.E(id => { openRoom(id); document.querySelector('#ta').value = 'After Cam'; send(); }, gid);
         W(Cm, () => R(S.cur).ev.some(e => e.body === 'After Cam' && !e.lock), null, 120000).then(r => console.log(`JOIN-TIMING prism Sealed Cam, invited after a message: the first message after his join ${r ? 'read ' + ((Date.now() - tAfter) / 1000).toFixed(1) + ' s after it was sent' : 'NOT read within 120 s'}`));
         ok('a message sent after Cam joined opens for him, and for Ben', await W(Cm, () => R(S.cur).ev.some(e => e.body === 'After Cam' && !e.lock), null, 40000) && await W(B, () => S.rooms.some(r => r.ev.some(e => e.body === 'After Cam')), null, 30000));
         ok('the earlier one stays locked for Cam', await Cm.E(() => R(S.cur).ev.some(e => e.lock) && !R(S.cur).ev.some(e => e.body === 'Before Cam')));
         await Cm.page.reload(); await W(Cm, () => EN.ready === 1, null, 60000); await Cm.E(() => openRoom(S.rooms.find(r => r.rname === 'Sealed').id));
-        ok('Cam reloads: his key, kept sealed with his Prism ID, still opens the later message', await W(Cm, () => R(S.cur).ev.some(e => e.body === 'After Cam'), null, 30000) && await Cm.E(() => !!EN.meta.get('seed') && !(EN.meta.get('seed') instanceof Uint8Array) && (EN.meta.get('wraps') || []).length > 0));
+        ok('Cam reloads: his key, kept sealed with his Prism ID, still opens the later message', await W(Cm, () => R(S.cur).ev.some(e => e.body === 'After Cam'), null, 30000) && await Cm.E(() => (x => !!x && !!x.ct && !/^[0-9a-f]{64}$/.test(x.ct))(JSON.parse(localStorage.getItem('holo-messenger-seed') || 'null')) && (EN.meta.get('wraps') || []).length > 0));
         ok('no console errors', !A.errors.length && !B.errors.length && !Cm.errors.length, [A.errors, B.errors, Cm.errors]);
       } catch (e) { C.threw(e, 'sealed: '); } finally { for (const p of all.splice(0)) await p.ctx.close(); } }
     // profiles (decision 31): Ada sets her name and picture in Account; Ben sees them in the chat list, the chat header, her messages and the members, live and after reloads
