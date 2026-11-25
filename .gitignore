@@ -34,3 +34,6 @@ screens/
 # The proof `just app` keeps for bootstrap.yml to cache (see Justfile).
 .prism-proof/
 .prism-proof.log
+
+# The app's own page, written from client/ by bootstrap/view.mjs
+app/view/
