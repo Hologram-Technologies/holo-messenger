@@ -49,7 +49,7 @@ theorem{
   parameters: [oldValue : Nat, newValue : Nat],
   statement: ((Messenger.Settings::shownValue 1 oldValue newValue) = newValue),
   proof: linear_arithmetic{definitions: [Messenger.Settings::shownValue]},
-  axioms: [propext]
+  axioms: [Quot.sound, propext]
 }
 
 theorem{
@@ -73,7 +73,7 @@ theorem{
   parameters: [reopened : Nat],
   statement: ((Messenger.Settings::activates 0 reopened) = 0),
   proof: linear_arithmetic{definitions: [Messenger.Settings::activates]},
-  axioms: [propext]
+  axioms: [Quot.sound, propext]
 }
 
 theorem{
@@ -121,7 +121,7 @@ theorem{
   parameters: [openedFromChats : Nat],
   statement: ((Messenger.Settings::settingsBack 0 openedFromChats) = 0),
   proof: linear_arithmetic{definitions: [Messenger.Settings::settingsBack]},
-  axioms: [propext]
+  axioms: [Quot.sound, propext]
 }
 
 theorem{

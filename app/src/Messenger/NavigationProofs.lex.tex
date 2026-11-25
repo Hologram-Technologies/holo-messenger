@@ -17,7 +17,7 @@ theorem{
   parameters: [kind : Nat, status : Nat],
   statement: ((Messenger.Navigation::routeTarget kind 0 status) = 0),
   proof: linear_arithmetic{definitions: [Messenger.Navigation::routeTarget]},
-  axioms: [propext]
+  axioms: [Quot.sound, propext]
 }
 
 theorem{
@@ -51,7 +51,7 @@ theorem{
   parameters: [saved : Nat, bottom : Nat],
   statement: ((Messenger.Navigation::restoredScroll 0 saved bottom) = bottom),
   proof: linear_arithmetic{definitions: [Messenger.Navigation::restoredScroll]},
-  axioms: [propext]
+  axioms: [Quot.sound, propext]
 }
 
 theorem{

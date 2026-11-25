@@ -9,7 +9,7 @@ theorem{
   parameters: [state : Nat],
   statement: ((Messenger.Search::searchStep state 1) = 0),
   proof: linear_arithmetic{definitions: [Messenger.Search::searchStep]},
-  axioms: [propext]
+  axioms: [Quot.sound, propext]
 }
 
 theorem{
@@ -57,7 +57,7 @@ theorem{
   parameters: [state : Nat],
   statement: ((Messenger.Search::indexStep state 5) = 0),
   proof: linear_arithmetic{definitions: [Messenger.Search::indexStep]},
-  axioms: [propext]
+  axioms: [Quot.sound, propext]
 }
 
 theorem{

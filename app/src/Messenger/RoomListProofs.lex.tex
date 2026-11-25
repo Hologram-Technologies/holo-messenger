@@ -57,7 +57,7 @@ theorem{
   parameters: [matches : Nat],
   statement: ((Messenger.RoomList::filterMatch 0 matches) = 1),
   proof: linear_arithmetic{definitions: [Messenger.RoomList::filterMatch]},
-  axioms: [propext]
+  axioms: [Quot.sound, propext]
 }
 
 theorem{
@@ -89,7 +89,7 @@ theorem{
   parameters: [unread : Nat, favourite : Nat, group : Nat, invite : Nat],
   statement: ((Messenger.RoomList::chipMatches 0 unread favourite group invite) = 1),
   proof: linear_arithmetic{definitions: [Messenger.RoomList::chipMatches]},
-  axioms: [propext]
+  axioms: [Quot.sound, propext]
 }
 
 theorem{
@@ -325,7 +325,7 @@ theorem{
   parameters: [unread : Nat],
   statement: ((Messenger.RoomList::previewTicks 0 unread) = 0),
   proof: linear_arithmetic{definitions: [Messenger.RoomList::previewTicks]},
-  axioms: [propext]
+  axioms: [Quot.sound, propext]
 }
 
 theorem{
