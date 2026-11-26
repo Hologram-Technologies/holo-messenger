@@ -1104,7 +1104,7 @@ function engAbout() {
 }
 
 const isMac =/Mac|iPhone|iPad/.test(navigator.platform), modKey = isMac ? "⌘" : "Ctrl";
-const touch = matchMedia("(pointer:coarse)").matches;   // on a touch keyboard Enter adds a line and the button sends
+const touch = !!(navigator.userAgentData && navigator.userAgentData.mobile) || /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent) || /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;   // a phone or tablet, whose keyboard is on the screen: there Enter adds a line and the button sends. A computer sends on Enter, touch screen or not, as WhatsApp does; its pointer cannot tell, since a touch-screen laptop reports a coarse pointer and no fine one
 const WIN = 80, MAXW = 240, tpl = document.createElement("template");
 const keyOf = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36) + s.length.toString(36); };
 
