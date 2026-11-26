@@ -1,6 +1,6 @@
 # Phase 1 interface coverage
 
-2026-11-26: pinned engine 4e73f948 (uor-comms b16185b: #49 sealed attachments, #50 locked rows). The page sends and shows files through engine.attach and engine.file, and four page-only items were built. Twenty-one rows were judged again against the page, media.cjs and fixes.cjs: nineteen moved to built and two to partly (HM-FEA-146, the camera, and HM-SUR-146, the upload bar). The counts were taken again from the rows: 183 built, 30 partly, 14 not built.
+2026-11-26: pinned engine 4e73f948 (uor-comms b16185b: #49 sealed attachments, #50 locked rows). The page sends and shows files through engine.attach and engine.file, and four page-only items were built. Twenty-one rows were judged again against the page, media.cjs and fixes.cjs: twenty-one moved to built, the camera (HM-FEA-146) and the upload bar (HM-SUR-146) among them. The counts were taken again from the rows: 185 built, 28 partly, 14 not built.
 
 2026-11-23, last: Ilya ruled the name order: the name you gave someone, else their profile name, else the start of their identity; a person's card shows their profile name when you have named them (HM-FEA-011). No verdict changed.
 
@@ -51,12 +51,12 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | moderation | 2 | 1 | 1 | 0 |
 | timeline and events | 35 | 31 | 4 | 0 |
 | composer | 24 | 21 | 3 | 0 |
-| media and attachments | 16 | 14 | 2 | 0 |
+| media and attachments | 16 | 16 | 0 | 0 |
 | search | 12 | 9 | 0 | 3 |
 | notifications | 11 | 11 | 0 | 0 |
 | settings | 18 | 15 | 2 | 1 |
 | navigation and layout | 41 | 40 | 0 | 1 |
-| Total | 227 | 183 | 30 | 14 |
+| Total | 227 | 185 | 28 | 14 |
 
 | HM ID | domain | name | verdict | where in the page | absent |
 |---|---|---|---|---|---|
@@ -192,12 +192,12 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-FEA-138 | media and attachments | File and media sharing | built | attStage() checks the engine's limits (four files, 1 byte to 25 MB each, none in an edit); engSend() seals each with engine.attach and sends one message naming them; media.cjs between two browsers | - |
 | HM-FEA-139 | media and attachments | Image viewer | built | viewer(): fetches the picture with engine.file, zoom by buttons, wheel and keys, rotate, Save, arrows through the chat's pictures and videos (Render.viewerNext, viewerPreviousWraps, viewerArrowsShown) | - |
 | HM-FEA-145 | media and attachments | Attach photo or video from library | built | attachMenu(): Photo or video opens the browser's chooser for image/* and video/*, several at once | the chooser itself is the browser's, so the tests stage files as it would hand them over |
-| HM-FEA-146 | media and attachments | Camera capture | partly | attachMenu(): Camera; on a phone the chooser opens the camera, on a computer camDlg() shows the live view and Take photo | photos only, no video recording; neither camera path was run in the tests |
+| HM-FEA-146 | media and attachments | Camera capture | built | attachMenu(): Camera; on a computer camDlg() shows the live view with Take photo and Record video (MediaRecorder, stopped before 25 MB); on a phone the chooser opens the phone's camera; media.cjs with a made-up device | a phone's camera was not run in the tests |
 | HM-FEA-147 | media and attachments | Paste or drop media | built | paste into the message box and drop on an open chat both go to attStage(); the drop target shows while files are dragged (Render.dropOverlay) | - |
 | HM-FEA-148 | media and attachments | Captions | built | the text in the box is sent as the caption of the files staged with it; a file can be sent with no text | - |
 | HM-JRN-050 | media and attachments | Send a file or image | built | attach, the staged strip, Send; the other browser shows the thumbnail, opens the picture, or fetches and saves the file (media.cjs) | - |
 | HM-SUR-141 | media and attachments | Image, video, file and audio bodies | built | rowAtt(): a picture or video as its thumbnail, a sound as a player once fetched, any other file as a card with its size, then its name | a video and a sound were not sent in the tests |
-| HM-SUR-146 | media and attachments | Upload bar | partly | an own message shows the clock while its files are read and sealed; a file being fetched shows how much has arrived on its card or in the viewer | no bar over the composer, and no Cancel |
+| HM-SUR-146 | media and attachments | Upload bar | built | #upbar over the composer (drawUp): the file being read and sealed, how many of how many, and Cancel, which stops before the message is sent; a file being fetched shows how much has arrived on its card or in the viewer; media.cjs | - |
 | HM-SUR-147 | media and attachments | File drop target | built | #drop over an open chat while files are dragged (dropShow, Render.dropOverlay), not in an invitation, a chat you were removed from, or Q's chat | - |
 | HM-SUR-153 | media and attachments | Upload confirm and failure dialogs | built | adapted: the staged strip stands for the confirm step, each file with its size and Remove; a file that is empty or over 25 MB, a fifth file, and a file during an edit are each refused in plain words; a send the engine refuses shows Not sent with its reason | - |
 | HM-SUR-154 | media and attachments | Image viewer overlay | built | viewer(): full screen, who sent it and when, zoom, rotate, Save, Previous and Next with the count | - |

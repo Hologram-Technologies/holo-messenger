@@ -1,5 +1,5 @@
 // Media (uor-comms #49, decision 33): pictures and files between two browsers, through engine.attach and engine.file.
-// Staging and its limits, a picture with a caption, its thumbnail and the viewer, a file card, forwarding, deleting, a reload. Usage: node media.cjs
+// Staging and its limits, a picture with a caption, its thumbnail and the viewer, a file card, forwarding, deleting, a reload, the upload bar and Cancel, and the camera of a computer with a made-up device. Usage: node media.cjs
 const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep, closeAll, connect } = require('./lib/check.cjs');
 (async () => { const S0 = await H.start(), C = counter(), { ok } = C, all = [];
   // a 64 by 48 PNG drawn in the page, and a text file, staged as a person's picked files would be
@@ -50,6 +50,27 @@ const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep, closeAll, conn
     await B.page.click('#tl .file');
     ok('a tap fetches it and saves it under its name; the card then shows the name', await W(B, () => saved.length === 1 && saved[0][0] === 'notes.txt' && /notes\.txt/.test(document.querySelector('#tl .file').innerText)), await B.E(() => saved));
     ok('the bytes are the file Ada sent', await B.E(async () => (await (await fetch(saved[0][1])).text()) === 'Plain notes, sealed on the way.'));
+    // the upload bar and Cancel: a file that is slow to read, cancelled before its message is sent
+    await A.E(() => { window.slowRead = File.prototype.arrayBuffer; File.prototype.arrayBuffer = function () { return new Promise(f => setTimeout(f, 2500)).then(() => slowRead.call(this)); }; });
+    const n0 = await A.E(() => EN.me.engine.eventsOf(R(S.cur).room).length);
+    await stageText(A, 'slow.txt', 'Never sent.'); await A.E(() => { document.querySelector('#ta').value = 'Cancel me'; send(); });
+    ok('while a file is read and sealed, a bar over the composer names it and offers Cancel', await W(A, () => { const b = document.querySelector('#upbar'); return !!b && !b.hidden && /Sealing 1 of 1: slow\.txt/.test(b.innerText) && !!b.querySelector('[data-upx]'); }, null, 3000), await A.E(() => (document.querySelector('#upbar') || {}).innerText));
+    await A.page.click('#upbar [data-upx]');
+    ok('Cancel: the bar goes, the row goes, and no message was sent', await W(A, () => document.querySelector('#upbar').hidden && !R(S.cur).ev.some(x => x.body === 'Cancel me'), null, 8000) && await A.E(n => EN.me.engine.eventsOf(R(S.cur).room).length === n, n0));
+    await A.E(() => { File.prototype.arrayBuffer = slowRead; }); await sleep(500);
+    ok('Ben never hears of it', await B.E(() => !R(S.cur).ev.some(x => x.body === 'Cancel me')));
+    // the camera on a computer: a photo, and a recorded video
+    await A.E(() => camDlg()); ok('Camera shows a live view, Take photo and Record video', await W(A, () => { const s = document.querySelector('#scrim'); return !!s && !s.querySelector('#cs').disabled && !!s.querySelector('#cr') && s.querySelector('#cv').videoWidth > 0; }, null, 15000), await dlg(A));
+    await A.page.click('#cs');
+    ok('Take photo stages a JPEG picture', await W(A, () => STG.length === 1 && STG[0].f.name === 'photo.jpg' && STG[0].f.type === 'image/jpeg' && STG[0].f.size > 0 && STG[0].kind === 0, null, 8000), await A.E(() => STG.map(x => [x.f.name, x.f.size])));
+    await A.E(() => { STG.length = 0; drawStg(); camDlg(); }); await W(A, () => { const b = document.querySelector('#scrim #cr'); return b && !b.disabled; }, null, 15000);
+    await A.page.click('#cr'); ok('Record starts and says so', await W(A, () => /Recording/.test(document.querySelector('#scrim #ct').textContent) && document.querySelector('#scrim #cr').textContent === 'Stop', null, 8000));
+    await sleep(1800); await A.page.click('#cr');
+    ok('Stop stages the recorded video', await W(A, () => STG.length === 1 && /^video\.(webm|mp4)$/.test(STG[0].f.name) && STG[0].kind === 1 && STG[0].f.size > 0, null, 8000), await A.E(() => STG.map(x => [x.f.name, x.f.type, x.f.size])));
+    await A.E(() => send());
+    ok('the video is sent, and Ben\'s row offers to play it', await W(B, () => R(S.cur).ev.some(x => x.att && x.att[0].kind === 1) && !!document.querySelector('#tl .img .play'), null, 20000), await B.E(() => R(S.cur).ev.filter(x => x.att).map(x => x.att)));
+    await B.E(() => { const e = R(S.cur).ev.find(x => x.att && x.att[0].kind === 1); viewer(e, 0); });
+    ok('Ben opens it: the viewer fetches the video and plays it', await W(B, () => { const v = document.querySelector('#scrim video#vi'); return !!v && /^blob:/.test(v.src); }, null, 20000), await dlg(B)); await closeAll(B);
     // an edit carries none; deleting withdraws
     await A.E(() => { const e = R(S.cur).ev.find(x => x.body === 'Look at this'); startEdit(e.id); attStage([new File(['x'], 'late.txt')]); });
     ok('while editing, a file is not added', await A.E(() => STG.length === 0 && [...document.querySelectorAll('.toast')].some(t => /An edit carries no files/.test(t.textContent)))); await A.E(() => startEdit(null)); await closeAll(A);
@@ -60,7 +81,7 @@ const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep, closeAll, conn
     // deleted for everyone
     const addr = await B.E(() => R(S.cur).ev.find(x => x.body === 'Look at this').att[0].a);
     await A.E(async () => { const e = R(S.cur).ev.find(x => x.body === 'Look at this'); await EN.me.engine.redact(R(S.cur).room, EN.lib.ev.unhex(e.addr)); await engSync(); engRedraw(); });
-    ok('deleted for everyone: Ben\'s row shows Message deleted and no picture, and his store drops the file', await W(B, () => { const e = R(S.cur).ev.find(x => x.gone); return !!e && !document.querySelector('#tl .img'); }) && await W(B, async a => !(await EN.me.store.has(EN.lib.ev.unhex(a))), addr, 10000));
+    ok('deleted for everyone: Ben\'s row shows Message deleted and no picture, and his store drops the file', await W(B, () => { const e = R(S.cur).ev.find(x => x.gone); return !!e && document.querySelectorAll('#tl .img').length === 1 && !document.querySelector('#tl .img:not(:has(.play))'); })   /* the one picture box left is the video's */ && await W(B, async a => !(await EN.me.store.has(EN.lib.ev.unhex(a))), addr, 10000));
     // a reload
     await B.page.reload(); await W(B, () => EN.ready === 1, null, 60000); await B.E(() => openRoom(S.rooms.find(r => r.dm).id));
     ok('after a reload the file card is back, and opens from this browser\'s store with nobody asked', await W(B, () => !!document.querySelector('#tl .file')) && await B.E(async () => { const e = R(S.cur).ev.find(x => x.att && x.att[0].kind === 3), f = await EN.me.engine.file(EN.lib.ev.unhex(e.att[0].a), attSender(e)); return !!f && f.name === 'notes.txt'; }));

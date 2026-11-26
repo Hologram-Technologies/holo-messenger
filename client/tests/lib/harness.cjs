@@ -53,7 +53,7 @@ exports.start = async ({ engine = 'pinned', realNtfy = false } = {}) => {   // t
     if (f !== PAGE && !path.resolve(f).startsWith(path.resolve(f.startsWith(emo) ? emo : f.startsWith(fr) ? fr : cache))) { s.writeHead(403); return s.end(); }
     fs.readFile(f, (e, b) => { if (e) { s.writeHead(404); return s.end('nf'); } s.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); s.end(b); }); });
   await new Promise(f => srv.listen(0, '127.0.0.1', f));
-  const ORIGIN = `http://127.0.0.1:${srv.address().port}`, URL = ORIGIN + '/messenger/', browser = await playwright().chromium.launch(); let seq = 0;
+  const ORIGIN = `http://127.0.0.1:${srv.address().port}`, URL = ORIGIN + '/messenger/', browser = await playwright().chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] }); let seq = 0;   // a made-up camera and microphone, allowed without a prompt, for the camera checks of media.cjs
   // A phone says so in its user agent, as the page reads it (touch, above Composer.enterWith); touch and a small screen alone are a touch-screen computer.
   const PHONE = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
   const open = async (o = {}) => {
