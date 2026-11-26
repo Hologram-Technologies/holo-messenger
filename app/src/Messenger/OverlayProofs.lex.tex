@@ -75,7 +75,7 @@ theorem{
   parameters: [panes : Nat],
   statement: ((Messenger.Overlay::surfaceFor 2 panes) = 2),
   proof: linear_arithmetic{definitions: [Messenger.Overlay::surfaceFor]},
-  axioms: [propext]
+  axioms: [Quot.sound, propext]
 }
 
 theorem{

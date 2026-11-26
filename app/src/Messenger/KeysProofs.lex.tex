@@ -57,7 +57,7 @@ theorem{
   parameters: [key : Nat, shift : Nat],
   statement: ((Messenger.Keys::composerKey key 0 shift) = 0),
   proof: linear_arithmetic{definitions: [Messenger.Keys::composerKey]},
-  axioms: [propext]
+  axioms: [Quot.sound, propext]
 }
 
 theorem{

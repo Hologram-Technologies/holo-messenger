@@ -1,0 +1,41 @@
+name: Prism ID and the frame
+
+# The Prism frame the messenger's standalone page runs (pages.yml publishes it beside the page): its Prism ID
+# checks, and that it still builds from the locked frame/ and identity/.
+
+on:
+  push:
+    branches: [main]
+    paths: [frame/**, identity/**, site/brand/**, brand.lock, package.json, package-lock.json, .github/workflows/frame.yml]
+  pull_request:
+    paths: [frame/**, identity/**, site/brand/**, brand.lock, package.json, package-lock.json, .github/workflows/frame.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frame-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Prism ID checks, and the frame builds
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the exact event revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22
+      - name: Install the frame's minifier and the test runner, the exact versions package-lock.json pins
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Prism ids - the pinned stitch copy matches its lock, every session check refuses, and two apps share one id
+        run: npm run test:identity
+      - name: Build the frame the messenger loads
+        run: node frame/publish.mjs "$RUNNER_TEMP/frame" "$GITHUB_SHA"

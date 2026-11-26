@@ -25,7 +25,7 @@ theorem{
   parameters: [started : Nat, hasIdentity : Nat, holdsLock : Nat],
   statement: ((Messenger.Session::rootView 0 started hasIdentity holdsLock) = 4),
   proof: linear_arithmetic{definitions: [Messenger.Session::rootView]},
-  axioms: [propext]
+  axioms: [Quot.sound, propext]
 }
 
 theorem{
@@ -131,7 +131,7 @@ theorem{
   proof: linear_arithmetic{
     definitions: [Messenger.Session::homeBanner, Messenger.Session::recoveryBanner]
   },
-  axioms: [propext]
+  axioms: [Quot.sound, propext]
 }
 
 theorem{

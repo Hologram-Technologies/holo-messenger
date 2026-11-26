@@ -57,7 +57,7 @@ theorem{
   parameters: [popupOpen : Nat, hasOwnMessage : Nat],
   statement: ((Messenger.Composer::upEditsPrevious 0 popupOpen hasOwnMessage) = 0),
   proof: linear_arithmetic{definitions: [Messenger.Composer::upEditsPrevious]},
-  axioms: [propext]
+  axioms: [Quot.sound, propext]
 }
 
 theorem{
@@ -243,7 +243,7 @@ theorem{
   parameters: [tone : Nat],
   statement: ((Messenger.Composer::toneApplied 0 tone) = 0),
   proof: linear_arithmetic{definitions: [Messenger.Composer::toneApplied]},
-  axioms: [propext]
+  axioms: [Quot.sound, propext]
 }
 
 theorem{

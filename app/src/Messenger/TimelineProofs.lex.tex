@@ -49,7 +49,7 @@ theorem{
   parameters: [kindB : Nat, sameDay : Nat],
   statement: ((Messenger.Timeline::collapses 0 kindB sameDay) = 0),
   proof: linear_arithmetic{definitions: [Messenger.Timeline::collapses]},
-  axioms: [propext]
+  axioms: [Quot.sound, propext]
 }
 
 theorem{
@@ -73,7 +73,7 @@ theorem{
   parameters: [sameTarget : Nat],
   statement: ((Messenger.Timeline::asksBeforeOpening 0 sameTarget) = 0),
   proof: linear_arithmetic{definitions: [Messenger.Timeline::asksBeforeOpening]},
-  axioms: [propext]
+  axioms: [Quot.sound, propext]
 }
 
 theorem{
@@ -81,7 +81,7 @@ theorem{
   parameters: [unsent : Nat],
   statement: ((Messenger.Timeline::statusBar 0 unsent) = 1),
   proof: linear_arithmetic{definitions: [Messenger.Timeline::statusBar]},
-  axioms: [propext]
+  axioms: [Quot.sound, propext]
 }
 
 theorem{
@@ -121,7 +121,7 @@ theorem{
   parameters: [hour : Nat],
   statement: ((Messenger.Timeline::hourShown hour 0) = hour),
   proof: linear_arithmetic{definitions: [Messenger.Timeline::hourShown]},
-  axioms: [propext]
+  axioms: [Quot.sound, propext]
 }
 
 theorem{
@@ -205,7 +205,7 @@ theorem{
   proof: linear_arithmetic{
     definitions: [Messenger.Timeline::groupMinutes, Messenger.Timeline::groupsWith]
   },
-  axioms: [propext]
+  axioms: [Quot.sound, propext]
 }
 
 theorem{
@@ -283,7 +283,7 @@ theorem{
   parameters: [engineKnowsDelivery : Nat, engineKnowsRead : Nat],
   statement: ((Messenger.Timeline::tickShown 1 engineKnowsDelivery engineKnowsRead) = 1),
   proof: linear_arithmetic{definitions: [Messenger.Timeline::tickShown]},
-  axioms: [propext]
+  axioms: [Quot.sound, propext]
 }
 
 theorem{
@@ -459,7 +459,7 @@ theorem{
   parameters: [isDirect : Nat, othersTyping : Nat],
   statement: ((Messenger.Timeline::typingBubble isDirect othersTyping 0) = 0),
   proof: linear_arithmetic{definitions: [Messenger.Timeline::typingBubble]},
-  axioms: [propext]
+  axioms: [Quot.sound, propext]
 }
 
 theorem{
@@ -531,7 +531,7 @@ theorem{
   parameters: [hasCaption : Nat],
   statement: ((Messenger.Timeline::timeOnMedia 0 hasCaption) = 0),
   proof: linear_arithmetic{definitions: [Messenger.Timeline::timeOnMedia]},
-  axioms: [propext]
+  axioms: [Quot.sound, propext]
 }
 
 theorem{

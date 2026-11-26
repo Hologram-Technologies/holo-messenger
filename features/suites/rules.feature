@@ -9,7 +9,7 @@ Feature: rules
   @MR-01 @build
   Scenario: The main screen shows only with an identity and the tab lock, and an unsupported browser always gets the fatal page
     Given the session rules in app/src/Messenger/Session.lex.tex
-    When the Lean kernel checks the theorems of SessionProofs during prismpm verify
+    When the Lean kernel checks the theorems of SessionProofs during prism-code check
     Then mainNeedsIdentity in Messenger/SessionProofs.lex.tex states (((Messenger.Session::rootView supported started 0 holdsLock) =? 2) = false)
     And mainNeedsLock in Messenger/SessionProofs.lex.tex states (((Messenger.Session::rootView supported started hasIdentity 0) =? 2) = false)
     And unsupportedIsFatal in Messenger/SessionProofs.lex.tex states ((Messenger.Session::rootView 0 started hasIdentity holdsLock) = 4)
@@ -22,7 +22,7 @@ Feature: rules
   @MR-02 @build
   Scenario: A muted room, an own message and the room being viewed never notify
     Given the notification rules in app/src/Messenger/Notify.lex.tex
-    When the Lean kernel checks the theorems of NotifyProofs during prismpm verify
+    When the Lean kernel checks the theorems of NotifyProofs during prism-code check
     Then mutedNeverNotifies in Messenger/NotifyProofs.lex.tex states ((Messenger.Notify::notifyLevel enabled 2 mention viewing isOwn) = 0)
     And ownMessageNeverNotifies in Messenger/NotifyProofs.lex.tex states ((Messenger.Notify::notifyLevel enabled mode mention viewing 1) = 0)
     And viewedRoomNeverNotifies in Messenger/NotifyProofs.lex.tex states ((Messenger.Notify::notifyLevel enabled mode mention 1 isOwn) = 0)
@@ -30,7 +30,7 @@ Feature: rules
   @MR-03 @build
   Scenario: A non-member is offered only copy, edit is offered only on an own message, and picking your own reaction again takes it back
     Given the menu rules in app/src/Messenger/Menu.lex.tex
-    When the Lean kernel checks the theorems of MenuProofs during prismpm verify
+    When the Lean kernel checks the theorems of MenuProofs during prism-code check
     Then nonMemberOnlyCopies in Messenger/MenuProofs.lex.tex states ((((status <? 2) || (2 <? status)) && ((1 <=? (Messenger.Menu::messageAction action isOwn status moderator failed)) && ((action <? 3) || (3 <? action)))) = false)
     And editOnlyOwnMessage in Messenger/MenuProofs.lex.tex states ((Messenger.Menu::messageAction 2 0 status moderator failed) = 0)
     And samePickTakesBack in Messenger/MenuProofs.lex.tex states ((Messenger.Menu::reactionAfterPick picked picked) = 0)
@@ -39,14 +39,14 @@ Feature: rules
   @MR-04 @build
   Scenario: A link never lands a non-member in a timeline, and an unknown link goes home
     Given the navigation rules in app/src/Messenger/Navigation.lex.tex
-    When the Lean kernel checks the theorems of NavigationProofs during prismpm verify
+    When the Lean kernel checks the theorems of NavigationProofs during prism-code check
     Then nonMemberNeverLandsInTimeline in Messenger/NavigationProofs.lex.tex states ((((status <? 2) || (2 <? status)) && ((Messenger.Navigation::routeTarget kind known status) =? 1)) = false)
     And unknownLinkGoesHome in Messenger/NavigationProofs.lex.tex states ((Messenger.Navigation::routeTarget kind 0 status) = 0)
 
   @MR-05 @build
   Scenario: Shift and Enter never sends, Enter completes a suggestion while the popup is open, and Enter never sends while an input method is composing or on a touch screen
     Given the composer rules in app/src/Messenger/Composer.lex.tex
-    When the Lean kernel checks the theorems of ComposerProofs during prismpm verify
+    When the Lean kernel checks the theorems of ComposerProofs during prism-code check
     Then shiftEnterNeverSends in Messenger/ComposerProofs.lex.tex states (((Messenger.Composer::enterAction 1 modifier requireModifier popupOpen) =? 1) = false)
     And openPopupEnterCompletes in Messenger/ComposerProofs.lex.tex states ((Messenger.Composer::enterAction shift modifier requireModifier 1) = 3)
     And textAlwaysGivesSend in Messenger/ComposerProofs.lex.tex states (((1 <=? hasText) && (1 <=? (Messenger.Composer::mainButton hasText voiceBuilt))) = false)
@@ -65,7 +65,7 @@ Feature: rules
   @MR-06 @build
   Scenario: Unknown markup never renders, an unsafe link scheme never opens, and an emoji is drawn as a graphic only when its pinned graphic passed its hash check
     Given the rendering rules in app/src/Messenger/Render.lex.tex
-    When the Lean kernel checks the theorems of RenderProofs during prismpm verify
+    When the Lean kernel checks the theorems of RenderProofs during prism-code check
     Then unknownMarkupNeverRenders in Messenger/RenderProofs.lex.tex states (((4 <=? kind) && (1 <=? (Messenger.Render::markupAllowed kind))) = false)
     And unsafeSchemeNeverOpens in Messenger/RenderProofs.lex.tex states (((3 <=? scheme) && (1 <=? (Messenger.Render::schemeAllowed scheme))) = false)
     And unresolvedNameStaysText in Messenger/RenderProofs.lex.tex states ((Messenger.Render::mentionPill 0 0 isDirect) = 0)
@@ -84,7 +84,7 @@ Feature: rules
   @MR-07 @build
   Scenario: The layout has one to three panes, a phone never shows the list and the timeline together, and nobody is shown online unless the engine reports it
     Given the layout rules in app/src/Messenger/Layout.lex.tex
-    When the Lean kernel checks the theorems of LayoutProofs during prismpm verify
+    When the Lean kernel checks the theorems of LayoutProofs during prism-code check
     Then atLeastOnePane in Messenger/LayoutProofs.lex.tex states ((1 <=? (Messenger.Layout::panes width)) = true)
     And atMostThreePanes in Messenger/LayoutProofs.lex.tex states (((Messenger.Layout::panes width) <=? 3) = true)
     And phoneNeverShowsListAndTimeline in Messenger/LayoutProofs.lex.tex states (((width <? 768) && (2 <=? ((Messenger.Layout::listVisible width roomOpen) + (Messenger.Layout::timelineVisible width roomOpen)))) = false)
@@ -165,10 +165,10 @@ Feature: rules
     And emojiCellsHoldEmoji in Messenger/BudgetProofs.lex.tex states ((((Messenger.Budget::pickerEmojiSize) <? (Messenger.Budget::pickerCellSize)) && (((Messenger.Budget::quickReactionSize) <? (Messenger.Budget::quickReactionCell)) && (((Messenger.Budget::moreReactionSize) <? (Messenger.Budget::moreReactionCell)) && (((Messenger.Budget::stackedEmojiSize) <? (Messenger.Budget::stackedEmojiCircle)) && ((Messenger.Budget::pillEmojiSize) <? (Messenger.Budget::reactionPillHeight)))))) = true)
     And wideSizeExamples in Messenger/BudgetProofs.lex.tex states ((((Messenger.Budget::wideHeaderHeight) =? 59) && (((Messenger.Budget::wideHeaderPicture) =? 40) && (((Messenger.Budget::wideRowPicture) =? 49) && (((Messenger.Budget::wideRowPadding) =? 10) && (((Messenger.Budget::wideNameSize) =? 17) && (((Messenger.Budget::widePreviewSize) =? 13) && (((Messenger.Budget::wideListTimeSize) =? 12) && (((Messenger.Budget::wideHeaderNameSize) =? 16) && (((Messenger.Budget::wideMessageTenths) =? 142) && (((Messenger.Budget::wideMetaSize) =? 11) && (((Messenger.Budget::wideBubbleMaxPercent) =? 60) && (((Messenger.Budget::wideBubbleCorner) =? 8) && (((Messenger.Budget::tailWidth) =? 8) && (((Messenger.Budget::tailHeight) =? 13) && (((Messenger.Budget::mediaMaxWidth) =? 336) && (((Messenger.Budget::mediaMaxHeight) =? 330) && (((Messenger.Budget::albumCell) =? 165) && (((Messenger.Budget::albumGap) =? 2) && (((Messenger.Budget::composerTextSize) =? 15) && (((Messenger.Budget::composerLineHeight) =? 24) && (((Messenger.Budget::composerMaxHeight) =? 120) && (((Messenger.Budget::unreadBadgeHeight) =? 20) && ((Messenger.Budget::reactionPillHeight) =? 24))))))))))))))))))))))) = true)
 
-  @MR-08 @build
+  @MR-08 @build @rejects
   Scenario: The application answers each of its eleven questions with the function the theorems are about, and invalid request for anything else
     Given the application in app/src/MessengerRules.lex.tex
-    When prismpm verify replays the acceptance vectors in the compiled guest
+    When prism-code build replays the acceptance vectors in the built holo
     Then viewAnswer in MessengerRules.lex.tex contains (viewName (Messenger.Session::rootView (natAt value 1 1 0)
     And notifyAnswer in MessengerRules.lex.tex contains (levelName (Messenger.Notify::notifyLevel (natAt value 1 1 0)
     And actionAnswer in MessengerRules.lex.tex contains (if ((Messenger.Menu::messageAction (natAt value 1 1 0)
