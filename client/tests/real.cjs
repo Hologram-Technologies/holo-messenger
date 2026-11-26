@@ -10,12 +10,12 @@ const COMBOS = [[320, 'dark'], [320, 'light'], [412, 'dark'], [412, 'light'], [1
     try {
       const A = await S0.open({ fresh: true, w, h: one ? 780 : 860, touch: one, scheme }); all.push(A); const { page, E } = A;
       await page.waitForSelector('#onb [data-o="create"]', { timeout: 20000 }); await nox(A, 'welcome');
-      ok('the welcome offers one step, create my identity; nothing made up', await E(() => { const t = document.querySelector('#onb').innerText; return /Welcome to Holo Messenger/.test(t) && /Create my identity/.test(t) && !/sample|recovery kit/i.test(t); }));
+      ok('the welcome offers one step, create my Prism ID; nothing made up', await E(() => { const t = document.querySelector('#onb').innerText; return /Welcome to Holo Messenger/.test(t) && /Create my Prism ID/.test(t) && !/sample/i.test(t); }));
       await page.click('#onb [data-o="create"]'); await page.waitForSelector('#onb #nm', { timeout: 60000 }); await nox(A, 'name');
       ok('the name step: kept on this device, others do not see it', await E(() => /Kept on this device/.test(document.querySelector('#onb').innerText) && /other people do not see it/.test(document.querySelector('#onb').innerText)));
       await page.fill('#nm', 'Ada'); await page.keyboard.press('Enter'); await page.waitForSelector('#onb [data-o="ok"]', { timeout: 20000 }); await nox(A, 'notice');
       const nt = await E(() => document.querySelector('#onb').innerText);
-      ok('the notice gives why, how and what as plain sentences, with no Why, How or What labels: real browsers, not encrypted, ntfy.sh, Google, network address, both online, other networks through a member device, one step', [/real browsers/, /Nothing is encrypted yet/, /nothing sensitive/, /ntfy\.sh/, /Google/, /network address/, /Both people must be online/, /different networks/, /passes messages on/, /one step/].every(re => re.test(nt)) && !/\b(Why|How|What):/.test(nt), nt);
+      ok('the notice gives why, how and what as plain sentences, with no Why, How or What labels: real browsers, encrypted for the people in each chat, ntfy.sh, Google, network address, both online, other networks through a member device, one step', [/real browsers/, /encrypted for the people in each chat/, /ntfy\.sh/, /Google/, /network address/, /Both people must be online/, /different networks/, /passes messages on/, /one step/].every(re => re.test(nt)) && !/not encrypted|nothing sensitive/i.test(nt) && !/\b(Why|How|What):/.test(nt), nt);
       ok('the notice fits one screen', await E(() => document.querySelector('#onb .onb').scrollHeight <= innerHeight));
       await page.click('#onb [data-o="ok"]'); await W(A, () => EN.ready === 1 && !document.querySelector('#onb'));
       ok('onboarding from cleared storage ends on the chats, the name kept on this device', await E(() => U.me.n === 'Ada' && EN.meta.get('myname') === 'Ada' && !!localStorage.getItem('hm-engine-on')));
@@ -25,7 +25,7 @@ const COMBOS = [[320, 'dark'], [320, 'light'], [412, 'dark'], [412, 'light'], [1
       const B = await S0.open({ name: 'Ben' }); all.push(B);
       await page.click('#rooms [data-nc="code"]'); await sleep(300);
       const inv = await E(() => ({ link: document.querySelector('#scrim .addr').textContent, qr: !!document.querySelector('#scrim img.qr'), t: document.querySelector('#scrim').innerText }));
-      ok('Invite someone: a uc1 link and its picture code, good once', /#uc1\./.test(inv.link) && inv.qr && /once/.test(inv.t), inv.t); await nox(A, 'invite'); await E(() => closeOverlay());
+      ok('Invite someone: a p1 link that carries only the Prism ID, and its picture code', /#p1\.[0-9a-f]{64}$/.test(inv.link) && inv.qr && /only your Prism ID/.test(inv.t), inv.t); await nox(A, 'invite'); await E(() => closeOverlay());
       await B.page.goto(inv.link); await sleep(600);
       ok('Ben opens the link: a chat is offered, with a name only he sees', /Start a chat/.test(await dlg(B)) && /Name only you see/.test(await dlg(B)), await dlg(B));
       await B.page.fill('#cn2', 'Ada'); await B.page.click('#ok');
@@ -41,6 +41,10 @@ const COMBOS = [[320, 'dark'], [320, 'light'], [412, 'dark'], [412, 'light'], [1
       await nox(A, 'chat');
       await say(A, 'Sent by the check.');
       ok('send: one tick once announced, and Ben receives it', await W(A, () => (R(S.cur).ev.find(e => e.body === 'Sent by the check.') || {}).status === 'sent') && await W(B, () => S.rooms.some(r => r.ev.some(e => e.body === 'Sent by the check.'))));
+      const sealed = await B.E(async () => { const r = S.rooms.find(r => r.ev.some(e => e.body === 'Sent by the check.')), ev = r.ev.find(e => e.body === 'Sent by the check.'), f = EN.lib.ev.decode(EN.me.engine.eventOf(r.room, EN.lib.ev.unhex(ev.addr)).bytes), b = await EN.me.store.get(f.content);
+        return { enc: EN.me.engine.encryption(r.room), plain: new TextDecoder().decode(b).includes('Sent by the check.'), reads: !!EN.lib.ct.decodeContent(b), holds: EN.me.engine.keys.holds(b) }; });
+      ok('the engine says the chat is sealed, and what Ben\'s store holds for the message is ciphertext his keyring opens', sealed.enc.sealed === true && !sealed.plain && !sealed.reads && sealed.holds === true, sealed);
+      ok('the chat says its messages are encrypted, in Ada\'s open chat', await E(() => /Messages here are encrypted/.test((document.querySelector('[data-why="lock"]') || {}).innerText || '')));
       await B.E(() => openRoom(S.rooms.find(x => x.dm).id)); await say(B, 'Hello Ada.'); await W(A, () => R(S.cur).ev.some(e => e.body === 'Hello Ada.'));
       const hb = await ev(A, 'Hello Ada.');
       await E(id => doAct('reply', [R(S.cur).ev.find(e => e.id === id)]), hb.id); await sleep(150);
@@ -59,7 +63,7 @@ const COMBOS = [[320, 'dark'], [320, 'light'], [412, 'dark'], [412, 'light'], [1
       ok('forward: Ben receives a copy marked forwarded', await W(B, () => R(S.cur).ev.filter(e => e.body === 'Sent by the check.' && e.fwd).length === 1));
       await W(A, () => { const e = R(S.cur).ev.find(x => x.body === 'Sent by the check.' && !x.fwd); return e && EN.may.get(e.addr) === true; });
       await E(() => deleteDlg(R(S.cur), [R(S.cur).ev.find(e => e.body === 'Sent by the check.' && !e.fwd)])); await sleep(200);
-      ok('the delete dialog: gone for everyone, nothing encrypted', /removed for everyone/.test(await dlg(A)) && /Nothing is encrypted yet/.test(await dlg(A)));
+      ok('the delete dialog: gone for everyone, and whoever had it may have read it', /removed for everyone/.test(await dlg(A)) && /may have read it/.test(await dlg(A)) && !/encrypted yet/.test(await dlg(A)));
       await page.click('#ok');
       ok('delete: Ben sees "Message deleted", never the text', await W(B, () => R(S.cur).ev.filter(e => e.gone).length === 1 && R(S.cur).ev.filter(e => e.body === 'Sent by the check.').length === 1 && /Message deleted/.test(document.querySelector('#tl').innerText)));
       ok('nothing to attach: no attach button, no file input, no microphone', await E(() => !document.querySelector('[data-attach]') && !document.querySelector('#comp input[type=file]') && document.querySelector('#send').dataset.k !== 'microphone'));

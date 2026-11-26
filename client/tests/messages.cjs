@@ -38,7 +38,7 @@ const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep, connect, group
     const hold = (P, t) => P.E(async t => { const r = S.rooms.find(x => !x.dm), e = r.ev.find(x => x.was === t); const tl = EN.me.engine.timeline(r.room, { limit: 50 }).events.find(x => EN.lib.ev.hex(x.address) === e.addr); return tl ? EN.me.store.has(tl.content) : null; }, t);
     ok('before the delete every browser holds its text', (await Promise.all(P3.map(p => hold(p, 'Hello group, edited.')))).every(x => x === true));
     await B.E(() => deleteDlg(R(S.cur), [R(S.cur).ev.find(x => x.body === 'Hello group, edited.')])); await sleep(200);
-    ok('the delete dialog: removed for everyone, each browser deletes its copy, nothing encrypted', /removed for everyone/.test(await dlg(B)) && /deletes its copy/.test(await dlg(B)) && /Nothing is encrypted yet/.test(await dlg(B)), await dlg(B));
+    ok('the delete dialog: removed for everyone, each browser deletes its copy, and whoever had it may have read it', /removed for everyone/.test(await dlg(B)) && /deletes its copy/.test(await dlg(B)) && /may have read it/.test(await dlg(B)) && !/encrypted yet/.test(await dlg(B)), await dlg(B));
     await B.page.click('#ok');
     const gone = (P, t) => W(P, t => { const e = S.rooms.find(r => !r.dm).ev.find(x => x.was === t); return e && e.gone && !e.body; }, t);
     ok('Ben deletes his own: every browser shows "Message deleted", never the text', (await Promise.all(P3.map(p => gone(p, 'Hello group, edited.')))).every(Boolean));

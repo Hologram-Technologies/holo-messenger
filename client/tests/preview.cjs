@@ -20,23 +20,23 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     ok('the group\'s info offers a Group link', await A.E(() => !!document.querySelector('#panel [data-glink]')));
     await A.page.click('#panel [data-glink]'); await sleep(300);
     const link = await A.E(() => document.querySelector('#scrim .addr').textContent);
-    ok('the group link: the room and a one-time invite, with what it shows and that it works once', /#ug1\.[0-9a-f]{64}\.uc1\./.test(link) && /never its messages or its members/.test(await dlg(A)) && /works for one person/.test(await dlg(A)), link); await closeAll(A);
+    ok('the group link: the Prism ID and the room, with what it shows and that anyone who has it can reach you', /#pg1\.[0-9a-f]{64}\.[0-9a-f]{64}$/.test(link) && /never its messages or its members/.test(await dlg(A)) && /anyone who has it can reach you/.test(await dlg(A)), link); await closeAll(A);
     const D = await S0.open({ name: 'Dan', w: 412, h: 860, touch: true }); all.push(D);
     await D.page.goto(link);
     ok('Dan, linked to nobody in the group, sees the preview: name, picture, member count, Join', await W(D, () => { const s = document.querySelector('#scrim'); return s && /Open house/.test(s.innerText) && /2 members/.test(s.innerText) && !!s.querySelector('img.meimg') && !!s.querySelector('#gj'); }, null, 40000), await dlg(D));
     const pv = await D.E(() => ({ t: document.querySelector('#scrim').innerText, rooms: EN.me.engine.rooms().length, list: S.rooms.length }));
     ok('the preview shows no messages and no members, and Dan holds no room before joining', !/secret|Ben|Come in/.test(pv.t) && pv.rooms === 0 && pv.list === 0, pv);
     ok('the preview asks what to call the person who sent the link', /What do you call them/.test(pv.t));
-    ok('the preview of an open group says honestly that anyone with the link can join and read its messages', /Anyone with the link can join and read this group/.test(pv.t), pv.t);
+    ok('the preview of an open group says honestly that anyone with the link can join, and that earlier messages stay locked', /Anyone with the link can join\./.test(pv.t) && /earlier messages stay locked/.test(pv.t), pv.t);
     await D.page.fill('#cn2', 'Ada'); await D.page.click('#gj');
     ok('Dan joins the open group', await W(D, k => { const r = S.rooms.find(x => x.eng === k); return r && !r.invite && r.members.length === 3 && S.cur === r.id; }, k, 30000), await D.E(() => S.rooms.map(r => [r.name, !!r.invite])));
-    ok('as a member Dan now sees the group and its history', await W(D, () => R(S.cur).name === 'Open house' && R(S.cur).ev.some(e => e.body === 'A secret for members.'), null, 20000));
+    ok('as a member Dan now sees the group; the message sent before he joined keeps its place, locked, and its text never shows (sealed per epoch, uor-comms decision 28)', await W(D, () => R(S.cur).name === 'Open house' && R(S.cur).ev.some(e => e.lock), null, 20000) && await D.E(() => !R(S.cur).ev.some(e => e.body === 'A secret for members.') && /This message is locked/.test(document.querySelector('#tl').innerText)), await D.E(() => R(S.cur).ev.map(e => [e.body, e.lock])));
     await D.E(() => { document.querySelector('#ta').value = 'Hi from Dan.'; send(); });
     ok('Dan sends: Ada receives it', await W(A, () => S.rooms.some(r => r.ev.some(e => e.body === 'Hi from Dan.'))), await D.E(() => R(S.cur).ev.slice(-2).map(e => [e.body, e.status, e.ewhy])));
     ok('Ben, in the group before Dan and never met by him, receives his join and message live (uor-comms #45: a member vouches for a link joiner)', await W(B, () => S.rooms.some(r => r.ev.some(e => e.body === 'Hi from Dan.')), null, 30000), await B.E(() => S.rooms.filter(r => !r.dm).map(r => [r.name, r.members.length])));
     await A.E(k => { const r = S.rooms.find(x => x.eng === k); r.ph = []; openRoom(r.id); S.panel = true; drawPanel(); }, k); await sleep(300);
     ok('on Ada\'s page Dan, unnamed, shows by the start of his identity with Add name', await A.E(() => { const t = document.querySelector('#ml').innerText; return /[0-9a-f]{8}…/.test(t) && /Add name/.test(t); }));
-    ok('Dan\'s name for Ada applies: his message list shows Ada', await D.E(() => R(S.cur).ev.some(e => e.body === 'A secret for members.' && U[e.from].n === 'Ada')));
+    ok('Dan\'s name for Ada applies: his message list shows Ada', await D.E(() => R(S.cur).ev.some(e => e.lock && U[e.from].n === 'Ada')));
     // an invite-only group's link: the preview, then the engine's refusal in plain words
     await A.E(b => makeRoom({ name: 'Closed', topic: '', members: ['me', b] }), bid); await sleep(500); await closeAll(A);
     await W(B, () => S.rooms.some(r => r.rname === 'Closed' && r.invite)); await B.E(() => previewRoom(S.rooms.find(r => r.rname === 'Closed').id, 'joining')); await W(A, () => S.rooms.find(r => r.rname === 'Closed').members.length === 2); await closeAll(B);

@@ -35,7 +35,7 @@ async function frameSite() {
 }
 
 /** engine: 'pinned' (the page's pin, downloaded and checked), a folder, or null for the published files. realNtfy: the real ntfy.sh, not the local subset */
-exports.start = async ({ engine = 'pinned', realNtfy = false, frame = false } = {}) => {
+exports.start = async ({ engine = 'pinned', realNtfy = false, frame = true } = {}) => {   // frame: the page runs on Prism ID, so every browser needs the frame; false only to show what the page does without it
   const FR = frame ? await frameSite() : null, cache = await site(), FE = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'fetch-engine.mjs')).href);
   const engineDir = engine === 'pinned' ? await FE.fetchEngine((await FE.pinned()).version) : engine;
   const streams = new Map(), blocked = new Set(); let posts = 0;
@@ -55,7 +55,7 @@ exports.start = async ({ engine = 'pinned', realNtfy = false, frame = false } = 
   const open = async (o = {}) => {
     const P = {}; P.engineDir = o.engine || engineDir;   // useEngine(dir) points this browser at another engine copy, as an upgrade does
     const ctx = await browser.newContext({ viewport: { width: o.w || 1280, height: o.h || 860 }, colorScheme: o.scheme || 'light', hasTouch: !!o.touch, isMobile: !!o.touch });
-    if (P.engineDir) await ctx.route('https://uor-foundation.github.io/uor-comms/engine/**', route => { const n = route.request().url().split('/').pop(); let b; try { b = fs.readFileSync(path.join(P.engineDir, n)); } catch (e) { return route.fulfill({ status: 404, body: 'nf' }); }
+    if (P.engineDir) await ctx.route('https://uor-foundation.github.io/uor-comms/engine/**', route => { const n = route.request().url().split('?')[0].replace(/^.*\/uor-comms\/engine\/[0-9a-f]{64}\//, ''); let b; try { if (!/^(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_.-]+$/.test(n)) throw 0; b = fs.readFileSync(path.join(P.engineDir, n)); } catch (e) { return route.fulfill({ status: 404, body: 'nf' }); }   // a file of the version, or a path of them (vendor/noble/)
       if (o.tamper === n) { b = Buffer.from(b); b[n === 'manifest.json' ? b.indexOf('"commit"') + 2 : 200] ^= 1; }   // one byte flipped: the loader must refuse it
       route.fulfill({ status: 200, body: b, headers: { 'access-control-allow-origin': '*', 'content-type': n.endsWith('.json') ? 'application/json' : 'application/octet-stream' } }); });
     if (FR) await ctx.route(FR.lock.host + '**', route => { const f = path.join(FR.dir, route.request().url().slice(FR.lock.host.length).split('?')[0]); if (!path.resolve(f).startsWith(path.resolve(FR.dir)) || !fs.existsSync(f)) return route.fulfill({ status: 404, body: 'nf' });   // the frame's own host, as published

@@ -1,5 +1,7 @@
 # Phase 1 interface coverage
 
+2026-11-26: pinned engine 4e73f948 (uor-comms b16185b: #46 Prism ID, #47 sealed rooms, #48 epoch-secret topics and profiles, #49 attachments, #50 locked rows). The page runs on Prism ID and opens the engine with a keyring, so message content is sealed. Two rows were judged again against the page, real.cjs and prism.cjs and moved to built: HM-FEA-021 (direct chats) and HM-FEA-121 (encryption by default); the counts were taken again from the rows. Not judged again in this pass, so their last column still describes the page before Prism ID: the rows on devices, recovery and verification (the frame's Devices panel now links, lists and removes devices and holds the recovery kit; this repository's tests open the panel and exercise nothing more), the rows on profiles (the engine has them since #48; the page does not use them yet) and the rows on media (the engine has attachments since #49; the page does not draw them yet). Where such a row says "waits on uor-comms encryption", "uor-comms has no profiles" or "the device key cannot leave the browser", read it as page work that is not done.
+
 2026-11-22, last: pinned engine d25ea604 (uor-comms 3d0f4f2: #43 group link previews and open groups, #44 soft-fail, #45 link joiners reach every member and one reaction per member). HM-SUR-036 was judged again against the page and preview.cjs and moved to built; groups anyone with the link can join are offered. Reactions (HM-FEA-055) and the timeline rows were judged again against messages.cjs and softfail.cjs: changing a reaction replaces it on every browser, and a message written as its sender was banned shows nowhere and is not counted unread; no verdict changed. The counts were taken again from the rows.
 
 2026-11-22: the page draws every emoji from the pinned Twemoji 17.0.3 graphics (HM-CAP-228, `docs/emoji.md`); HM-FEA-098 and HM-SUR-104 were judged again against the page and emoji.cjs, and neither verdict changed.
@@ -14,7 +16,7 @@
 
 2026-11-21: sample mode was removed; the page runs only on the uor-comms engine with real people, and this coverage now counts real people only.
 
-The page, `client/index.html`, has no sample people, rooms or messages. Every chat is a room on the uor-comms engine (pinned version d25ea604…, commit 3d0f4f2), between real browsers that reach each other through invite links. Nothing is encrypted yet, and the page never shows a message as delivered, read, encrypted or verified, or a person as online.
+The page, `client/index.html`, has no sample people, rooms or messages. Every chat is a room on the uor-comms engine (pinned version 4e73f948…, commit b16185b), between real browsers that reach each other through invite links. Message content is sealed, and a chat says so only when the engine does; the page never shows a message as delivered or verified, or a person as online.
 
 Scope: the 227 Phase 1 items (226 judged on 2026-11-19, two added on 2026-11-20 by the wa-ui pass, `docs/wa-ui-gap.md`, and HM-SUR-317 removed on 2026-11-22) a person can see or use (features, journeys and surfaces; capabilities are left out), judged against `client/index.html` as it stood on 2026-11-21.
 
@@ -30,8 +32,8 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 |---|---|---|---|---|
 | identity and devices | 10 | 5 | 5 | 0 |
 | onboarding and recovery | 15 | 8 | 2 | 5 |
-| rooms and membership | 28 | 22 | 6 | 0 |
-| encryption and verification | 15 | 1 | 0 | 14 |
+| rooms and membership | 28 | 23 | 5 | 0 |
+| encryption and verification | 15 | 2 | 0 | 13 |
 | moderation | 2 | 1 | 1 | 0 |
 | timeline and events | 35 | 28 | 5 | 2 |
 | composer | 24 | 17 | 6 | 1 |
@@ -40,7 +42,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | notifications | 11 | 10 | 1 | 0 |
 | settings | 18 | 14 | 3 | 1 |
 | navigation and layout | 41 | 39 | 1 | 1 |
-| Total | 227 | 155 | 31 | 41 |
+| Total | 227 | 157 | 30 | 40 |
 
 | HM ID | domain | name | verdict | where in the page | absent |
 |---|---|---|---|---|---|
@@ -69,7 +71,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-SUR-024 | onboarding and recovery | Encryption setup after registration | built | adapted to identity setup: welcome() shows "Creating your identity…" with a progress bar while engineStart() runs; a failure opens engFailed() with Try again | - |
 | HM-SUR-028 | onboarding and recovery | Session restore error dialog | built | engLost("keys") and engLost("older"): says what was found, shows nothing partial, Start fresh (engWipe, engineStart) | - |
 | HM-SUR-029 | onboarding and recovery | Storage evicted dialog | built | engLost("evicted") when browserStore reports evicted: "The chats were cleared", Start fresh | - |
-| HM-FEA-021 | rooms and membership | Direct chats | partly | engOpenDm(): findDirect() reuses the one room per pair, else createDirect(); startDm() confirms first | not encrypted: waits on uor-comms encryption |
+| HM-FEA-021 | rooms and membership | Direct chats | built | engOpenDm(): findDirect() reuses the one room per pair, else createDirect(); startDm() confirms first; content sealed by the engine's keyring (real.cjs: the other browser's store holds ciphertext) | - |
 | HM-FEA-037 | rooms and membership | Chat list | built | drawList() rows from engSyncNow(): picture, name, preview(), listTime(), rowMark() count, dot or @, unsent "!", pin and mute marks | - |
 | HM-FEA-038 | rooms and membership | Mark read / unread | partly | chatMenu() "Mark as read" by right-click, the row arrow (data-chev) or selAct; homeMenu Read all (readAll); both call engine.markRead through engMarkRead() | Mark as unread: a read marker only moves forward (uor-comms #41) |
 | HM-FEA-039 | rooms and membership | Invites in the list | built | drawList() Invitations section: "X invited you", Accept (data-accept), Decline (data-decline) | - |
@@ -97,7 +99,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-SUR-051 | rooms and membership | Room topic dialog | built | topicDlg() from data-topic: the whole description, Edit where engMay(r, "description") | - |
 | HM-SUR-054 | rooms and membership | Invite row and decline menu | built | drawList() .inv row with Accept and Decline | - |
 | HM-SUR-055 | rooms and membership | Start-DM confirmation sheet | built | startDm() confirmDlg "Start a chat with <name>?" | - |
-| HM-FEA-121 | encryption and verification | Encryption by default | not built | "Not encrypted yet" (data-why="lock") at the top of every chat and in drawPanel(), whyDlg() explains | waits on uor-comms encryption |
+| HM-FEA-121 | encryption and verification | Encryption by default | built | every chat is opened on the engine's keyring (prSeed(), keys in engineStart()); "Messages here are encrypted" (data-why="lock") at the top of a chat only when engine.encryption(room).sealed, whyDlg() explains; a message whose key has not arrived shows "Waiting for this message" | a chat's name, description and picture are not encrypted (uor-comms decision 30) |
 | HM-FEA-122 | encryption and verification | Verification | not built | - | removed with sample mode: no other device can be linked, since the device key cannot leave the browser; verification waits on Prism ID |
 | HM-FEA-123 | encryption and verification | Recovery | not built | - | removed with sample mode: no recovery kit, since the device key cannot leave the browser |
 | HM-JRN-040 | encryption and verification | Verify own session by emoji | not built | - | removed with sample mode: no other device to verify; waits on Prism ID |
