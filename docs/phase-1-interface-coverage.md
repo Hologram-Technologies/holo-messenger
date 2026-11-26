@@ -1,5 +1,7 @@
 # Phase 1 interface coverage
 
+2026-11-26, later still: the page sends and shows files through the engine's attachments (uor-comms #49, decision 33). Seventeen rows were judged again against the page and media.cjs: fifteen moved to built and two to partly (HM-FEA-146, the camera, and HM-SUR-146, the upload bar); the counts were taken again from the rows.
+
 2026-11-26, later: the page uses the engine's profiles (uor-comms #48, decision 31). Your name and picture are a record your device signs, and a person you have not named shows by the name they chose. Five rows were judged again against the page and profiles.cjs: HM-FEA-012, HM-SUR-013, HM-SUR-156 and HM-SUR-224 moved to built, and HM-FEA-011 stays partly for its link alone; the counts were taken again from the rows.
 
 2026-11-26: pinned engine 4e73f948 (uor-comms b16185b: #46 Prism ID, #47 sealed rooms, #48 epoch-secret topics and profiles, #49 attachments, #50 locked rows). The page runs on Prism ID and opens the engine with a keyring, so message content is sealed. Two rows were judged again against the page, real.cjs and prism.cjs and moved to built: HM-FEA-021 (direct chats) and HM-FEA-121 (encryption by default); the counts were taken again from the rows. Not judged again in this pass, so their last column still describes the page before Prism ID: the rows on devices, recovery and verification (the frame's Devices panel now links, lists and removes devices and holds the recovery kit; this repository's tests open the panel and exercise nothing more), the rows on profiles (the engine has them since #48; the page does not use them yet) and the rows on media (the engine has attachments since #49; the page does not draw them yet). Where such a row says "waits on uor-comms encryption", "uor-comms has no profiles" or "the device key cannot leave the browser", read it as page work that is not done.
@@ -37,14 +39,14 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | rooms and membership | 28 | 23 | 5 | 0 |
 | encryption and verification | 15 | 2 | 0 | 13 |
 | moderation | 2 | 1 | 1 | 0 |
-| timeline and events | 35 | 28 | 5 | 2 |
-| composer | 24 | 17 | 6 | 1 |
-| media and attachments | 16 | 2 | 0 | 14 |
+| timeline and events | 35 | 29 | 4 | 2 |
+| composer | 24 | 19 | 5 | 0 |
+| media and attachments | 16 | 14 | 2 | 0 |
 | search | 12 | 9 | 0 | 3 |
 | notifications | 11 | 10 | 1 | 0 |
 | settings | 18 | 15 | 2 | 1 |
 | navigation and layout | 41 | 39 | 1 | 1 |
-| Total | 227 | 161 | 26 | 40 |
+| Total | 227 | 176 | 26 | 25 |
 
 | HM ID | domain | name | verdict | where in the page | absent |
 |---|---|---|---|---|---|
@@ -149,7 +151,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-SUR-088 | timeline and events | Shortcut: timeline scrolling | built | keydown: PageUp, PageDown, Ctrl+Home, Ctrl+End on #tl | - |
 | HM-SUR-089 | timeline and events | Shortcut: read marker | built | keydown: Escape draws the latest; Shift+PageUp jumps to the oldest unread | - |
 | HM-SUR-091 | timeline and events | Swipe to reply | built | touchstart, touchmove, touchend: a 64 px drag runs doAct("reply") | - |
-| HM-SUR-092 | timeline and events | Double-tap / tap behaviours | partly | a sender's name (.nm) or picture (.mav) opens profile(); data-why on the tick and on "Not encrypted yet" opens whyDlg() | no media to open: attachments were removed with sample mode and wait on uor-comms encryption |
+| HM-SUR-092 | timeline and events | Double-tap / tap behaviours | built | a tap on a picture or video opens the viewer; on a file card it fetches and saves the file | - |
 | HM-SUR-093 | timeline and events | Reaction summary sheet | built | whoReacted(): a tab per emoji; your own is a button that takes it back | - |
 | HM-SUR-096 | timeline and events | Send-failure dialog | built | "!" (.tkb.bad, data-why) opens whyDlg(): the engine's reason in plain words (engSay), Try again, Remove | - |
 | HM-SUR-318 | timeline and events | Reaction button beside a message | not built | - | page work with no engine need: the bubble arrow (.chv) opens the menu, but no 32 px button beside the bubble |
@@ -164,7 +166,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-JRN-038 | composer | Send a message | built | send() then engSend(): clock while signing and storing, one tick once announced, two once someone has read it, the read colour once everyone has; "waiting for a browser" while in the outbox; a refusal shows "!" with Try again | - |
 | HM-JRN-039 | composer | Edit or delete own message | partly | startEdit() puts the text in #ta under "Editing"; #send saves (saveEdit), data-cancel cancels; deleteDlg() confirms | delete asks no reason: engine.redact carries none |
 | HM-SUR-097 | composer | Typing indicator row | built | typingText() from subLine() and headerLine(): one name, two first names, or "N people are typing…"; "typing…" in a direct chat; never yourself | - |
-| HM-SUR-098 | composer | Message composer | partly | #comp: emoji (data-emoji), #ta, #send; .ro notice when sending is not allowed; enterWith() leaves Enter to an input method and adds a line on touch; grow() one to five lines (composerRows) | no attach button: attachments were removed with sample mode and wait on uor-comms encryption (message content version 1 holds text only) |
+| HM-SUR-098 | composer | Message composer | built | the composer with its attach button, the strip of files that wait to be sent (#stg, drawStg) and the send button, on when there is text or a file | - |
 | HM-SUR-099 | composer | Plain composer editor | built | #pre preview of pills and formatting (grow), suggest(), #fbar | - |
 | HM-SUR-101 | composer | Edit composer | built | #ta holds the text, #ctx says "Editing" (drawCtx), #send shows Save (grow), data-cancel | - |
 | HM-SUR-102 | composer | Autocomplete popup | built | suggest() People, Everyone, Rooms, Commands, Emoji; drawPop() group headers; arrows | - |
@@ -176,22 +178,22 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-SUR-110 | composer | Shortcut: cancel reply or edit | built | keydown Escape in #ta calls startEdit(null) or cancelMode() | - |
 | HM-SUR-111 | composer | Shortcut: edit previous or next message | built | Up in an empty #ta edits the last of ownMsgs(); Up and Down step while editing | - |
 | HM-SUR-114 | composer | Shortcut: autocomplete | built | keydown: Enter and Tab complete(), arrows move, Escape closes #pop | - |
-| HM-SUR-116 | composer | Attachment menu | not built | - | removed with sample mode: pictures, files and the camera wait on uor-comms encryption; message content version 1 holds text only |
-| HM-FEA-138 | media and attachments | File and media sharing | not built | - | removed with sample mode: attachments wait on uor-comms encryption; message content version 1 holds text only |
-| HM-FEA-139 | media and attachments | Image viewer | not built | - | removed with sample mode: no pictures in messages yet (uor-comms encryption) |
-| HM-FEA-145 | media and attachments | Attach photo or video from library | not built | - | removed with sample mode: attachments wait on uor-comms encryption |
-| HM-FEA-146 | media and attachments | Camera capture | not built | - | removed with sample mode: attachments wait on uor-comms encryption |
-| HM-FEA-147 | media and attachments | Paste or drop media | not built | - | removed with sample mode: attachments wait on uor-comms encryption |
-| HM-FEA-148 | media and attachments | Captions | not built | - | removed with sample mode: attachments wait on uor-comms encryption |
-| HM-JRN-050 | media and attachments | Send a file or image | not built | - | removed with sample mode: attachments wait on uor-comms encryption |
-| HM-SUR-141 | media and attachments | Image, video, file and audio bodies | not built | - | removed with sample mode: attachments wait on uor-comms encryption |
-| HM-SUR-146 | media and attachments | Upload bar | not built | - | removed with sample mode: attachments wait on uor-comms encryption |
-| HM-SUR-147 | media and attachments | File drop target | not built | - | removed with sample mode: attachments wait on uor-comms encryption |
-| HM-SUR-153 | media and attachments | Upload confirm and failure dialogs | not built | - | removed with sample mode: attachments wait on uor-comms encryption |
-| HM-SUR-154 | media and attachments | Image viewer overlay | not built | - | removed with sample mode: no pictures in messages yet (uor-comms encryption); the viewer rules are kept as copies only |
-| HM-SUR-155 | media and attachments | Shortcut: upload file | not built | - | removed with sample mode: attachments wait on uor-comms encryption |
+| HM-SUR-116 | composer | Attachment menu | built | attachMenu() from the composer's attach button (data-attach): Photo or video, Camera, File (Composer.attachOffered) | - |
+| HM-FEA-138 | media and attachments | File and media sharing | built | attStage() checks the engine's limits (four files, 1 byte to 25 MB each, none in an edit); engSend() seals each with engine.attach and sends one message naming them; media.cjs between two browsers | - |
+| HM-FEA-139 | media and attachments | Image viewer | built | viewer(): fetches the picture with engine.file, zoom by buttons, wheel and keys, rotate, Save, arrows through the chat's pictures and videos (Render.viewerNext, viewerPreviousWraps, viewerArrowsShown) | - |
+| HM-FEA-145 | media and attachments | Attach photo or video from library | built | attachMenu(): Photo or video opens the browser's chooser for image/* and video/*, several at once | the chooser itself is the browser's, so the tests stage files as it would hand them over |
+| HM-FEA-146 | media and attachments | Camera capture | partly | attachMenu(): Camera; on a phone the chooser opens the camera, on a computer camDlg() shows the live view and Take photo | photos only, no video recording; neither camera path was run in the tests |
+| HM-FEA-147 | media and attachments | Paste or drop media | built | paste into the message box and drop on an open chat both go to attStage(); the drop target shows while files are dragged (Render.dropOverlay) | - |
+| HM-FEA-148 | media and attachments | Captions | built | the text in the box is sent as the caption of the files staged with it; a file can be sent with no text | - |
+| HM-JRN-050 | media and attachments | Send a file or image | built | attach, the staged strip, Send; the other browser shows the thumbnail, opens the picture, or fetches and saves the file (media.cjs) | - |
+| HM-SUR-141 | media and attachments | Image, video, file and audio bodies | built | rowAtt(): a picture or video as its thumbnail, a sound as a player once fetched, any other file as a card with its size, then its name | a video and a sound were not sent in the tests |
+| HM-SUR-146 | media and attachments | Upload bar | partly | an own message shows the clock while its files are read and sealed; a file being fetched shows how much has arrived on its card or in the viewer | no bar over the composer, and no Cancel |
+| HM-SUR-147 | media and attachments | File drop target | built | #drop over an open chat while files are dragged (dropShow, Render.dropOverlay), not in an invitation, a chat you were removed from, or Q's chat | - |
+| HM-SUR-153 | media and attachments | Upload confirm and failure dialogs | built | adapted: the staged strip stands for the confirm step, each file with its size and Remove; a file that is empty or over 25 MB, a fifth file, and a file during an edit are each refused in plain words; a send the engine refuses shows Not sent with its reason | - |
+| HM-SUR-154 | media and attachments | Image viewer overlay | built | viewer(): full screen, who sent it and when, zoom, rotate, Save, Previous and Next with the count | - |
+| HM-SUR-155 | media and attachments | Shortcut: upload file | built | Ctrl or Cmd, Shift, U opens the attach menu (Keys.globalAction, upload) | - |
 | HM-SUR-156 | media and attachments | Avatar source sheet | built | pickPic(): Take a photo, Photo library, Choose a file, Remove the picture; used by createRoom(), editRoom() and Your picture (data-mypic) | - |
-| HM-SUR-157 | media and attachments | Timeline item: image / video / sticker | not built | - | removed with sample mode: attachments wait on uor-comms encryption |
+| HM-SUR-157 | media and attachments | Timeline item: image / video / sticker | built | rowAtt(): the thumbnail in the box its size gives (attBox), the time over it when there is no caption (Timeline.timeOnMedia), ▶ and the size on a video | no stickers: the engine has none |
 | HM-SUR-161 | media and attachments | Avatar preview | built | data-avbig on the info hero, a person's card and the Profile screen opens a .full dialog: the group's picture, else the initial | - |
 | HM-FEA-167 | search | Message search | built | searchDlg(): this chat or all chats, engAllOf() pages each chat back first, snip() context, a result jumps to its message | - |
 | HM-FEA-168 | search | Encrypted message search (desktop) | not built | - | removed with sample mode: the index dialog is gone; search reads the loaded messages each time, and nothing is encrypted to index |

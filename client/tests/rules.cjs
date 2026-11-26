@@ -187,7 +187,7 @@ const H = require('./lib/harness.cjs'), { counter, W, sleep, connect, group } = 
     await E(() => { setTab('you'); settings('about'); }); await sleep(250); const about = await E(() => document.querySelector('#you').textContent);
     const want = ["the line under a chat's name", 'the reminder over the chats', 'the sentence for a change', 'mention pills', 'formatting marks', "emoji picker's sections", 'offline dialog', 'what a failure shows', "keys for the chat list's width", 'width steps', 'keys in menus and lists', 'which settings rows show', "side panel's body", 'chip restored'];
     ok('About names all 14 rule copies', want.every(w => about.includes(w)), want.filter(w => !about.includes(w)));
-    ok('About names what is not built, and why', /Not built yet, so not shown/.test(about) && /are not in this page yet/.test(about) && !/wait on encryption/.test(about) && /Typing\./.test(about) && /Anyone with the link/.test(about) && /member relay/.test(about));
+    ok('About names what is not built, and why', /Not built yet, so not shown/.test(about) && /Voice messages are not in this page yet/.test(about) && !/Pictures, files/.test(about) && !/wait on encryption/.test(about) && /Typing\./.test(about) && /Anyone with the link/.test(about) && /member relay/.test(about));
     await E(() => { closeOverlay(); setTab('chats'); });
     await E(() => setTimeout(() => { throw new Error('check: part fails, nothing open'); })); await sleep(250);
     ok('8 failureView: a part fails with nothing open: a dialog that offers reload', await E(() => /Something went wrong/.test(document.querySelector('#scrim').textContent) && !!document.querySelector('#scrim [onclick="location.reload()"]')));

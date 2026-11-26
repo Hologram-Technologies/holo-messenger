@@ -66,7 +66,7 @@ const COMBOS = [[320, 'dark'], [320, 'light'], [412, 'dark'], [412, 'light'], [1
       ok('the delete dialog: gone for everyone, and whoever had it may have read it', /removed for everyone/.test(await dlg(A)) && /may have read it/.test(await dlg(A)) && !/encrypted yet/.test(await dlg(A)));
       await page.click('#ok');
       ok('delete: Ben sees "Message deleted", never the text', await W(B, () => R(S.cur).ev.filter(e => e.gone).length === 1 && R(S.cur).ev.filter(e => e.body === 'Sent by the check.').length === 1 && /Message deleted/.test(document.querySelector('#tl').innerText)));
-      ok('nothing to attach: no attach button, no file input, no microphone', await E(() => !document.querySelector('[data-attach]') && !document.querySelector('#comp input[type=file]') && document.querySelector('#send').dataset.k !== 'microphone'));
+      ok('the composer has an attach button and no microphone', await E(() => !!document.querySelector('#comp [data-attach]') && document.querySelector('#send').dataset.k !== 'microphone'));
       const two = await E(() => R(S.cur).ev.filter(e => e.t === 'm' && !e.gone).slice(-2).map(e => e.id));
       await E(l => { selMsg(l[0]); selMsg(l[1]); }, two); await sleep(150);
       ok('a selection of two, with its bar', await E(() => /2/.test(document.querySelector('#rbar h2').textContent) && !!document.querySelector('#rbar [data-msel="fwd"]')));
