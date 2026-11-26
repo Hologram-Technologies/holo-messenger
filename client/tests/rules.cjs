@@ -5,7 +5,7 @@ const H = require('./lib/harness.cjs'), { counter, W, sleep, connect, group } = 
   try {
     const A = await S0.open({ name: 'Ada' }), B = await S0.open({ name: 'Ben', w: 412, h: 860, touch: true }), Cm = await S0.open({ name: 'Cam' }); all.push(A, B, Cm);
     const { page, E } = A, kb = page.keyboard;
-    const bid = await connect(A, B, 'Ada', 'Ben'), cid = await connect(A, Cm, 'Ada', 'Cam');
+    let bid = await connect(A, B, 'Ada', 'Ben'), cid = await connect(A, Cm, 'Ada', 'Cam');
     const gid = await group(A, [bid, cid], [B, Cm], 'Crew'), did = await E(b => S.rooms.find(r => r.dm === b).id, bid);
     ok('setup: Ada, Ben and Cam in Crew, and Ada in a direct chat with each', await E(id => R(id).members.length === 3, gid));
     ok('holo verified, 173 old answers, none differ', await W(A, () => RULES.source === 'the verified holo' && RULES.asked === 173 && !RULES.differ.length), await E(() => RULES));
@@ -195,6 +195,7 @@ const H = require('./lib/harness.cjs'), { counter, W, sleep, connect, group } = 
     ok('8 failureView: a failure while a dialog is open keeps it and offers reload', await E(() => /No connection/.test(document.querySelector('#scrim').textContent) && !!document.querySelector('#fnote [onclick="location.reload()"]')));
     await E(() => { S.offline = false; closeOverlay(); Promise.reject(new Error('check: a rejected promise')); }); await sleep(250);
     ok('8 failureView: a rejected promise also offers reload', await E(() => !!document.querySelector('#scrim [onclick="location.reload()"]'))); await E(() => closeOverlay());
+    [bid, cid] = await E(() => ['Ben', 'Cam'].map(n => Object.keys(U).find(k => U[k].n === n)));   // Ada's page was reloaded above (restoredChip), and a page names the people it holds afresh after a reload, in the order it meets them: the ids from before it may now be each other's
     const cx = await E(c => engId(c), cid), bx = await E(b => engId(b), bid); await E(id => openRoom(id), gid);
     await E(b => engAct('a role', () => EN.me.engine.setPower(R(S.cur).room, b, 50)), bx);
     await E(c => engAct('a removal', () => EN.me.engine.kick(R(S.cur).room, c)), cx); await sleep(800);
