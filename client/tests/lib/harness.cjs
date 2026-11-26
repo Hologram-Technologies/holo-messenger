@@ -35,7 +35,7 @@ async function frameSite() {
 }
 
 /** engine: 'pinned' (the page's pin, downloaded and checked), a folder, or null for the published files. realNtfy: the real ntfy.sh, not the local subset */
-exports.start = async ({ engine = 'pinned', realNtfy = false } = {}) => {   // the page always runs the Prism frame
+exports.start = async ({ engine = 'pinned', realNtfy = false, camera = false } = {}) => {   // the page always runs the Prism frame
   const FR = await frameSite(), cache = await site(), FE = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'fetch-engine.mjs')).href);
   const engineDir = engine === 'pinned' ? await FE.fetchEngine((await FE.pinned()).version) : engine;
   const streams = new Map(), blocked = new Set(), held = new Map(), sockets = new Map(); let posts = 0;   // held and sockets: the frame's relay, ntfy's GET <topic>/json?poll=1 and wss <topic>/ws, so a Prism id's devices meet
@@ -53,7 +53,7 @@ exports.start = async ({ engine = 'pinned', realNtfy = false } = {}) => {   // t
     if (f !== PAGE && !path.resolve(f).startsWith(path.resolve(f.startsWith(emo) ? emo : f.startsWith(fr) ? fr : cache))) { s.writeHead(403); return s.end(); }
     fs.readFile(f, (e, b) => { if (e) { s.writeHead(404); return s.end('nf'); } s.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); s.end(b); }); });
   await new Promise(f => srv.listen(0, '127.0.0.1', f));
-  const ORIGIN = `http://127.0.0.1:${srv.address().port}`, URL = ORIGIN + '/messenger/', browser = await playwright().chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] }); let seq = 0;   // a made-up camera and microphone, allowed without a prompt, for the camera checks of media.cjs
+  const ORIGIN = `http://127.0.0.1:${srv.address().port}`, URL = ORIGIN + '/messenger/', browser = await playwright().chromium.launch(camera ? { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] } : {}); let seq = 0;   // camera: a made-up camera and microphone, allowed without a prompt, for the camera checks of media.cjs alone
   // A phone says so in its user agent, as the page reads it (touch, above Composer.enterWith); touch and a small screen alone are a touch-screen computer.
   const PHONE = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
   const open = async (o = {}) => {

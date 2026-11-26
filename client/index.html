@@ -596,6 +596,8 @@ let reactionCountShown = total => total >= 2 ? 1 : 0;                           
 let unsupportedShown = (known, isMessage) => known >= 1 ? 0 : isMessage >= 1 ? 1 : 0;                                                       // Timeline.unsupportedShown: 1 a placeholder
 let timeOnMedia = (isMedia, hasCaption) => isMedia === 0 ? 0 : hasCaption >= 1 ? 0 : 1;                                                     // Timeline.timeOnMedia
 let pickerStaysOpen = target => target === 0 ? 1 : 0;                                                                                         // Composer.pickerStaysOpen: 0 the text, 1 a reaction
+let inviteOutcome = (sent, failed) => sent + failed === 0 ? 0 : failed === 0 ? 2 : 3;                                                       // Invite.inviteOutcome: 0 nothing asked, 2 all sent, 3 some failed
+let activates = (verified, reopened) => verified === 0 ? 0 : reopened >= 1 ? 1 : 0;                                                         // Settings.activates: a new version is used only once it was read whole and the page is opened again
 let quickReactions = () => 6;                                                                                                               // Menu.quickReactions
 let reactionAfterPick = (current, picked) => current === picked ? 0 : picked;                                                               // Menu.reactionAfterPick: 0 none, else the one reaction kept
 let enterWith = (composing, coarse, shift, modifier, requireModifier, popupOpen) =>                                                         // Composer.enterWith: 0 nothing (the input method has it), 1 send, 2 a new line, 3 complete
@@ -995,10 +997,21 @@ function engOpenDm(id) {   // a direct room through createDirect: the other pers
   if (!engId(id) || !engKnown(id)) return confirmDlg("You cannot reach this person yet", explain("This browser has no key for them yet.", "Send them your invite link, or open theirs.", ""), "OK", "primary", () => {});
   engOp(() => EN.me.engine.createDirect(engId(id))).then(async d => { await engSync(); const x = EN.rooms.get(EN.lib.ev.hex(d)); closeOverlay(); if (x) openRoom(x.id); }, er => engAct("the new chat", () => { throw er; }));
 }
-async function engInvite(r, ids, kept) { if (!kept) closeOverlay(); const no = ids.filter(id => !engKnown(id));   // an invitation reaches a connected person at once, with the room so far (uor-comms #24)
-  for (const id of ids) if (engId(id) && !no.includes(id)) await engAct("the invitation of " + first(id), () => EN.me.engine.invite(r.room, engId(id)));
-  if (no.length) confirmDlg(`${no.length > 1 ? no.length + " people were" : esc(U[no[0]].n) + " was"} not added`, explain("This browser has no key for them: keys arrive with invite links, or through a group you share.", "Swap invite links with them, then add them.", "Everyone else was invited."), "OK", "primary", () => {});
-  drawPanel(); }
+async function engInvite(r, ids, kept) {   // an invitation reaches a connected person at once, with the room so far (uor-comms #24). One person is invited as before; several show a count while they go out, and what came of it
+  if (!kept) closeOverlay(); const far = ids.filter(id => engId(id) && !engKnown(id)), near = ids.filter(id => engId(id) && !far.includes(id)), bad = [];
+  const one = async id => { try { await engOp(() => EN.me.engine.invite(r.room, engId(id))); return true; } catch (er) { bad.push([id, engSay(er)[0]]); return false; } };
+  const send = async l => { const many = l.length > 1; let sent = 0;
+    if (many) dialog(`<header><h3>Inviting people</h3></header><div class="c"><p id="ivp" role="status" style="margin:0"></p><progress id="ivb" max="${l.length}" value="0" style="width:100%" aria-label="Invitations sent"></progress></div>`);
+    for (const [i, id] of l.entries()) { const p = $("#ivp"); if (p) { p.textContent = `Inviting ${i + 1} of ${l.length}: ${U[id].n}`; $("#ivb").value = i; } if (await one(id)) sent++; }
+    if (many && $("#ivp")) closeOverlay(); await engSync(); engRedraw(); drawPanel();
+    const out = inviteOutcome(sent, bad.length);
+    if (out === 2 && many) toastMsg(`${sent} people invited`, "Each gets the invitation when their browser meets one in this chat.", [], 4000);
+    if (out === 3) { const l2 = bad.splice(0); dialog(`<header><h3>${l2.length > 1 ? l2.length + " people were" : esc(U[l2[0][0]].n) + " was"} not invited</h3>${CLOSE}</header><div class="c">${l2.map(([id, why]) => `<div class="mem">${av(U[id].n)}<span class="grow">${esc(U[id].n)}<small>${esc(why)}</small></span></div>`).join("")}<p style="margin:0">${sent ? (sent > 1 ? sent + " others were" : "One other was") + " invited." : "Nobody was invited."}</p></div><footer><button class="btn primary" data-close autofocus>OK</button></footer>`); } };
+  if (!far.length) return send(near);
+  dialog(`<header><h3>${far.length > 1 ? far.length + " people are" : esc(U[far[0]].n) + " is"} not reachable from this browser yet</h3>${CLOSE}</header><div class="c">${explain("This browser has not met a device of theirs, so it cannot hand them the invitation itself.", "Invited anyway, they get it when their browser meets one that is in this chat, and this browser starts looking for them.", "Until one of their devices is met, they cannot open what is sent here.")}${far.map(id => `<div class="mem">${av(U[id].n)}<span class="grow">${esc(U[id].n)}</span></div>`).join("")}</div>
+    <footer><button class="btn" id="ivs">${near.length ? "Invite the others only" : "Do not invite"}</button><button class="btn primary" id="iva" autofocus>Invite anyway</button></footer>`, sc => {
+    $("#ivs", sc).onclick = () => { closeOverlay(); if (near.length) send(near); };
+    $("#iva", sc).onclick = () => { closeOverlay(); for (const id of far) { try { EN.me.transport.reach(engId(id)); const h = U[id].eid; if (!EN.reach.has(h)) { EN.reach.add(h); engMeta("reach", [...EN.reach]); } } catch (e) {} } send([...near, ...far]); }; }); }
 
 /* ---------- real people (uor-comms host/README.md, "What the caller supplies", "Connecting two browsers"):
    one engine, the Prism id and this browser's Prism device, the prismSigner as signer and verdict, and the WebRTC transport with ntfy.sh as its rendezvous. The signer alone decides whose device is whose ---------- */
@@ -1138,6 +1151,7 @@ async function engineStart(resume) {   // resume: engine mode was on before this
   for (const h of EN.who.keys()) engProf(h); if (EN.meta.has("myname") && !EN.me.engine.profiles.of(EN.me.identity)) engProfSet({});   // the profiles kept here, and your own published once
   syStart();
   setTimeout(() => engCatchUp().catch(er => engLog("the content catch-up failed: " + engWhy(er))), 0);   // after the chats show, never before
+  buildAddr().then(() => { setInterval(updCheck, 30 * 60000); document.addEventListener("visibilitychange", () => updCheck()); });   // the bytes this page was served are noted now, so a later check has something to compare with
   firstRun();   // the steps not yet done: your name, then the notice; then a link that was opened
 }
 /* the content queue: a message's text is fetched as soon as its event is admitted, so it is in this browser's store before anyone scrolls to it and after a reload, even when its sender is offline by then.
@@ -1220,6 +1234,13 @@ const qrPic = (text, alt) => { const q = qr(text); if (!q) return `${P0}This is 
   const n = q.length + 8, c = document.createElement("canvas"), g = c.getContext("2d"); c.width = c.height = n * 4; g.fillStyle = "#fff"; g.fillRect(0, 0, n * 4, n * 4); g.fillStyle = "#000";
   q.forEach((r, y) => r.forEach((b, x) => { if (b) g.fillRect(x * 4 + 16, y * 4 + 16, 4, 4); })); return `<img class="qr" src="${c.toDataURL()}" alt="${alt}"${n > 40 ? ' style="width:240px"' : ""}>`; };
 /* ---------- about: the address of this build, licences, privacy ---------- */
+let UPD = 0;   // a newer page was seen at this address
+async function updCheck(force) {   // the page asks its own address again, at most every half hour while it is in front, and compares the SHA-256 with the bytes it was served. A newer page is never swapped in: it is said once, and used when the page is opened again (Settings.activates)
+  if (UPD || HS || location.protocol === "file:" || document.hidden && !force) return; const mine = await buildAddr(); if (!mine) return; let now = "";
+  try { const r = await fetch(location.href.split("#")[0], { cache: "no-store" }); if (!r.ok) return; const b = await r.arrayBuffer(); if (!new TextDecoder().decode(b.slice(0, 2000)).includes("<title>Holo Messenger")) return;   // read whole, and a page of this app: anything else says nothing
+    now = "sha256:" + [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map(x => x.toString(16).padStart(2, "0")).join(""); } catch (e) { return; }
+  if (now === mine || UPD) return; UPD = 1;
+  toastMsg("A new version is ready", "It is used the next time this page is opened. Your chats stay in this browser.", [["Reload now", () => { if (activates(1, 1)) location.reload(); }], ["Later", () => {}]], 0); }
 let BUILD = null;   // worked out once, from the bytes the browser was served
 const buildAddr = () => BUILD || (BUILD = location.protocol === "file:" || HS ? Promise.resolve("") : fetch(location.href.split("#")[0]).then(r => r.arrayBuffer()).then(b => crypto.subtle.digest("SHA-256", b))
   .then(d => "sha256:" + [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, "0")).join("")).catch(() => ""));
@@ -1943,6 +1964,7 @@ const privacyText = () => { const g = (t, x) => `<div class="grp"><h4>${t}</h4><
   return g("What is kept", "In this browser: every chat and message, the names you give people, your settings, and each chat's marks, draft and how far you have read. Pinned chats and notification levels also go to your other devices, sealed to your Prism ID.")
     + g("What is sent", "Your messages, edits, reactions, deletions and group changes, to the browsers in that chat. To find each other, browsers use ntfy.sh, a public server; the people you connect to and a public Google server see your network address. Never the names you give: they stay here.")
     + g("End-to-end encrypted", "Your messages, edits and reactions travel and are stored sealed; only the devices of the people in the chat hold the keys. A chat's name, description and picture, and who is in it, are not sealed.")
+    + g("This device's key", (() => { try { const k = EN.me.engine.keys.publicKey, h = EN.lib.ev.hex(EN.lib.hash(k)).slice(0, 32).match(/.{4}/g).join(" "); return `<span class="addr" id="devkey" style="display:block">${h}</span>The start of the BLAKE3 of this device's X-Wing public key. Other devices seal the keys of your chats to it; it is made again only if this device starts fresh.`; } catch (e) { return "Made when the chats start."; } })())
     + g("Deleted once", "Data kept by an earlier test version of this page, if any, was deleted on first load. Your chats were not touched.")
     + g("How to remove it", "Sign out, in You under Account. It deletes all of the above from this browser for good."); };
 

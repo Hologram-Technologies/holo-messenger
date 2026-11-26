@@ -1,7 +1,7 @@
 // Media (uor-comms #49, decision 33): pictures and files between two browsers, through engine.attach and engine.file.
 // Staging and its limits, a picture with a caption, its thumbnail and the viewer, a file card, forwarding, deleting, a reload, the upload bar and Cancel, and the camera of a computer with a made-up device. Usage: node media.cjs
 const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep, closeAll, connect } = require('./lib/check.cjs');
-(async () => { const S0 = await H.start(), C = counter(), { ok } = C, all = [];
+(async () => { const S0 = await H.start({ camera: true }), C = counter(), { ok } = C, all = [];
   // a 64 by 48 PNG drawn in the page, and a text file, staged as a person's picked files would be
   const stagePng = (P, name) => P.E(async name => { const c = Object.assign(document.createElement('canvas'), { width: 64, height: 48 }), g = c.getContext('2d'); g.fillStyle = '#c33'; g.fillRect(0, 0, 64, 48); g.fillStyle = '#39c'; g.fillRect(8, 8, 20, 20);
     const b = await new Promise(f => c.toBlob(f, 'image/png')); attStage([new File([b], name, { type: 'image/png' })]); }, name);

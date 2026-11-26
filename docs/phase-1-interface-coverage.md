@@ -1,5 +1,7 @@
 # Phase 1 interface coverage
 
+2026-11-26, last: four more rows built in the page and checked by fixes.cjs: inviting several people with a count and Invite anyway (HM-JRN-027, HM-SUR-049), this device's key (HM-SUR-233) and a notice that a new version of the page is ready (HM-SUR-249). The counts were taken again from the rows: 189 built, 25 partly, 13 not built.
+
 2026-11-26: pinned engine 4e73f948 (uor-comms b16185b: #49 sealed attachments, #50 locked rows). The page sends and shows files through engine.attach and engine.file, and four page-only items were built. Twenty-one rows were judged again against the page, media.cjs and fixes.cjs: twenty-one moved to built, the camera (HM-FEA-146) and the upload bar (HM-SUR-146) among them. The counts were taken again from the rows: 185 built, 28 partly, 14 not built.
 
 2026-11-23, last: Ilya ruled the name order: the name you gave someone, else their profile name, else the start of their identity; a person's card shows their profile name when you have named them (HM-FEA-011). No verdict changed.
@@ -46,7 +48,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 |---|---|---|---|---|
 | identity and devices | 10 | 6 | 4 | 0 |
 | onboarding and recovery | 15 | 9 | 5 | 1 |
-| rooms and membership | 28 | 24 | 4 | 0 |
+| rooms and membership | 28 | 26 | 2 | 0 |
 | encryption and verification | 15 | 2 | 5 | 8 |
 | moderation | 2 | 1 | 1 | 0 |
 | timeline and events | 35 | 31 | 4 | 0 |
@@ -54,9 +56,9 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | media and attachments | 16 | 16 | 0 | 0 |
 | search | 12 | 9 | 0 | 3 |
 | notifications | 11 | 11 | 0 | 0 |
-| settings | 18 | 15 | 2 | 1 |
+| settings | 18 | 17 | 1 | 0 |
 | navigation and layout | 41 | 40 | 0 | 1 |
-| Total | 227 | 185 | 28 | 14 |
+| Total | 227 | 189 | 25 | 13 |
 
 | HM ID | domain | name | verdict | where in the page | absent |
 |---|---|---|---|---|---|
@@ -99,7 +101,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-FEA-050 | rooms and membership | Leave room | built | leaveDlg() confirmDlg "Leave <name>?", then engine.leave | - |
 | HM-JRN-025 | rooms and membership | Start a direct chat | built | startDm() then engOpenDm(); engLinkOpen() offers Start chat with a name; the chat opens ready to type | - |
 | HM-JRN-026 | rooms and membership | Create a room | built | createRoom(): name check, "Creating…" state, duplicate-name refusal; engMakeRoom() opens the room | - |
-| HM-JRN-027 | rooms and membership | Invite people to a room | partly | engInvite(): one engAct per person, each refusal in plain words (ENGSAY); people with no key listed as "not added" | no progress count while the invitations go out |
+| HM-JRN-027 | rooms and membership | Invite people to a room | built | invitePeople() and engInvite(): one person as before; several show Inviting 2 of 5 with the name while they go out, then how many were invited, or one dialog naming who was not and why (Invite.inviteOutcome); fixes.cjs | - |
 | HM-JRN-028 | rooms and membership | Receive and answer an invite | built | drawList() Invitations count badge; previewRoom() Join (engine.join) or Decline (engine.leave), with a name asked for an unnamed person's direct chat | - |
 | HM-JRN-032 | rooms and membership | Leave a room | built | leaveDlg(): "You are the only admin" warning; the chat leaves the list once the engine admits the leave | - |
 | HM-SUR-035 | rooms and membership | Room preview bar | built | previewRoom(id, st): invite, "Joining…", "Declining…", the "Invitation declined" toast; a refusal opens engAct()'s dialog with the engine's reason | - |
@@ -109,7 +111,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-SUR-042 | rooms and membership | Member tile | partly | memList() .rw.m row: picture, name or start of identity with Add name, role .tag, Invited | no trust icon: verifying other people is not built |
 | HM-SUR-047 | rooms and membership | Create room dialog | built | createRoom(): name required, duplicate refused, description, picture, Create group | - |
 | HM-SUR-048 | rooms and membership | Invite and new-chat dialog | built | pickPeople(): typing filters, picked people as removable chips (data-unpick), Invite by link (engInviteDlg) | - |
-| HM-SUR-049 | rooms and membership | Invite progress and invite-anyway dialogs | partly | engInvite(): "N people were not added" dialog for people with no key, refusals per person from engAct() | no progress, and no invite-anyway choice |
+| HM-SUR-049 | rooms and membership | Invite progress and invite-anyway dialogs | built | engInvite(): the progress dialog (#ivp, #ivb), the outcome, and for a person this browser has not met a dialog that says so and offers Invite anyway, which sends the invitation and starts looking for them; fixes.cjs | - |
 | HM-SUR-051 | rooms and membership | Room topic dialog | built | topicDlg() from data-topic: the whole description, Edit where engMay(r, "description") | - |
 | HM-SUR-054 | rooms and membership | Invite row and decline menu | built | drawList() .inv row with Accept and Decline | - |
 | HM-SUR-055 | rooms and membership | Start-DM confirmation sheet | built | startDm() confirmDlg "Start a chat with <name>?" | - |
@@ -239,12 +241,12 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-SUR-227 | settings | Settings tab: Notifications | built | Notifications screen: master switch, default level, Mentions, sound | - |
 | HM-SUR-228 | settings | Settings tab: Preferences | built | Chats and Privacy screens: switches (data-sw2) and segments, saved to hm-set | - |
 | HM-SUR-229 | settings | Settings tab: Keyboard | built | Keyboard shortcuts screen (youSub "keys"): Chats, Messages, Writing, Panels, menus and dialogs; shown on wide screens only (rowShown) | - |
-| HM-SUR-233 | settings | Settings tab: Encryption | partly | Account screen: you chat as your Prism ID, your devices hold it and its recovery kit brings it back; Profile shows the Holo ID | this device's X-Wing key is not shown |
+| HM-SUR-233 | settings | Settings tab: Encryption | built | Privacy: End-to-end encrypted, and This device's key, the start of the BLAKE3 of its X-Wing public key (#devkey); fixes.cjs | - |
 | HM-SUR-236 | settings | Settings tab: Help and about | built | Help and about: "Holo Messenger 0.2.0" and #ba sha256 address from buildAddr() | - |
 | HM-SUR-237 | settings | Room settings dialog | built | editRoom(): General and Notifications tabs; a direct chat has its name only you see and notifications | - |
 | HM-SUR-238 | settings | Room settings: General | built | editRoom() General: pickPic() picture, name, description where engMay() allows, Save (one changeSetting each), Leave | - |
 | HM-SUR-243 | settings | Room settings: Notifications | built | editRoom() data-rlevel segment sets the chat's level | - |
-| HM-SUR-249 | settings | Toast: update available | not built | - | removed with sample mode: the toast was a simulated situation, and the page has no update check |
+| HM-SUR-249 | settings | Toast: update available | built | updCheck(): the page asks its own address again, at most every half hour while in front, and compares the SHA-256 with the bytes it was served; a newer page is said once, with Reload now, and never swapped in (Settings.activates); fixes.cjs | - |
 | HM-SUR-267 | settings | Licences screens | built | legal("lic"): licence list, full MIT text, link to the Apache 2.0 text | - |
 | HM-FEA-256 | navigation and layout | Message previews in room list | built | drawList() shows preview(r) under each chat name | - |
 | HM-FEA-257 | navigation and layout | Keyboard shortcuts | built | keydown handlers cover each shortcut the Keyboard shortcuts screen lists | - |

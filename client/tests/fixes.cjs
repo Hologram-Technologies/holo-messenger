@@ -1,5 +1,6 @@
 // Page-only Phase 1 items: the emoji picker staying open for text and its width (HM-FEA-098, HM-SUR-104), Mark as unread (HM-FEA-038), New group on the home page (HM-SUR-289),
-// and a notification level that could not be saved (HM-JRN-061). Usage: node fixes.cjs
+// a notification level that could not be saved (HM-JRN-061), this device's key (HM-SUR-233), inviting several people and Invite anyway (HM-JRN-027, HM-SUR-049),
+// and a new version of the page (HM-SUR-249). Usage: node fixes.cjs
 const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep, closeAll, connect } = require('./lib/check.cjs');
 (async () => { const S0 = await H.start(), C = counter(), { ok } = C, all = [];
   try {
@@ -32,6 +33,37 @@ const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep, closeAll, conn
     const lv = await A.E(() => { const r = S.rooms.find(x => x.dm), was = r.level, set = Storage.prototype.setItem; Storage.prototype.setItem = function (k) { if (k === 'hm-local') throw new Error('full'); return set.apply(this, arguments); };
       try { setLevel(r, was === 'mute' ? 'all' : 'mute'); } finally { Storage.prototype.setItem = set; } return { was, now: r.level, said: [...document.querySelectorAll('.toast')].some(t => /The level was not changed/.test(t.textContent)) }; });
     ok('a notification level the browser would not save is put back, and said', lv.now === lv.was && lv.said, lv); await closeAll(A);
+    // this device's key, said where encryption is said (HM-SUR-233)
+    await A.E(() => { setTab('you'); settings('privacy'); }); await sleep(200);
+    ok('Privacy shows this device\'s key: the start of the BLAKE3 of its X-Wing public key', await A.E(() => { const k = document.querySelector('#you #devkey'); return !!k && /^([0-9a-f]{4} ){7}[0-9a-f]{4}$/.test(k.textContent) && k.textContent.replace(/ /g, '') === EN.lib.ev.hex(EN.lib.hash(EN.me.engine.keys.publicKey)).slice(0, 32); }), await A.E(() => (document.querySelector('#you #devkey') || {}).textContent));
+    await A.E(() => setTab('chats')).catch(() => {});
+    // inviting several people: a count, then what came of it (HM-JRN-027, HM-SUR-049)
+    const Cm = await S0.open({ name: 'Cam' }); all.push(Cm); await connect(A, Cm, 'Ada', 'Cam');
+    const ids = await A.E(() => ['Ben', 'Cam'].map(n => Object.keys(U).find(k => U[k].n === n)));
+    const gid = await A.E(async () => { const room = await EN.me.engine.createRoom(); await engSync(); const r = S.rooms.find(x => x.eng === EN.lib.ev.hex(room)); openRoom(r.id); return r.id; });
+    await A.E(() => { window.seen = []; new MutationObserver(() => { const p = document.querySelector('#ivp'); if (p && p.textContent && seen[seen.length - 1] !== p.textContent) seen.push(p.textContent); }).observe(document.body, { childList: true, subtree: true, characterData: true }); });
+    await A.E(ids => engInvite(R(S.cur), ids), ids);
+    ok('two people invited at once: a count shows while the invitations go out, by the names Ada gave', await A.E(() => seen.some(t => /^Inviting 1 of 2: /.test(t)) && seen.some(t => /^Inviting 2 of 2: /.test(t)) && seen.join().includes('Ben') && seen.join().includes('Cam')), await A.E(() => seen));
+    ok('then it says both were invited, and both are', await W(A, () => [...document.querySelectorAll('.toast')].some(t => /2 people invited/.test(t.textContent)) && (R(S.cur).invited || []).length === 2, null, 15000), await A.E(() => [R(S.cur).invited, [...document.querySelectorAll('.toast')].map(t => t.textContent)]));
+    ok('Ben and Cam each receive the invitation', await W(B, () => S.rooms.some(r => !r.dm && r.invite), null, 20000) && await W(Cm, () => S.rooms.some(r => !r.dm && r.invite), null, 20000));
+    await closeAll(A); await A.E(ids => engInvite(R(S.cur), ids), ids);
+    ok('inviting them again: the engine refuses, and one dialog names who was not invited and why', await W(A, () => /2 people were not invited/.test((document.querySelector('#scrim') || {}).innerText || ''), null, 15000) && /Nobody was invited/.test(await dlg(A)), await dlg(A)); await closeAll(A);
+    // a person this browser has not met: Invite anyway
+    const far = await A.E(() => { const h = [...crypto.getRandomValues(new Uint8Array(32))].map(x => x.toString(16).padStart(2, '0')).join(''), id = engPerson(h); setName(id, 'Far'); return id; });
+    await A.E(id => { openRoom(S.rooms.find(r => !r.dm && !r.q).id); engInvite(R(S.cur), [id]); }, far);
+    ok('someone this browser has not met: it says so and offers Invite anyway', await W(A, () => /Far is not reachable from this browser yet/.test((document.querySelector('#scrim') || {}).innerText || '') && !!document.querySelector('#iva'), null, 8000), await dlg(A));
+    await A.page.click('#iva');
+    ok('Invite anyway: the engine admits the invitation, and the chat lists Far as invited', await W(A, () => (R(S.cur).invited || []).some(id => U[id].n === 'Far'), null, 15000), await A.E(() => (R(S.cur).invited || []).map(id => U[id].n)));
+    // a new version of the page (HM-SUR-249)
+    await A.E(() => updCheck(true)); await sleep(800);
+    ok('the same page at its address: nothing is said', await A.E(() => ![...document.querySelectorAll('.toast')].some(t => /A new version is ready/.test(t.textContent))));
+    const fs = require('fs'), path = require('path'), os = require('os'), newer = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'hm-upd-')), 'index.html');
+    fs.writeFileSync(newer, fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8') + '\n<!-- a later build -->\n'); S0.setPage(newer);
+    await A.E(() => updCheck(true));
+    ok('a newer page at its address: said once, used when the page is opened again, with Reload now', await W(A, () => [...document.querySelectorAll('.toast')].some(t => /A new version is ready/.test(t.textContent) && /next time this page is opened/.test(t.textContent) && /Reload now/.test(t.textContent)), null, 8000) && await A.E(() => typeof EN.me.engine.rooms === 'function' && EN.ready === 1));
+    await A.E(() => updCheck(true)); await sleep(500);
+    ok('it is not said twice', await A.E(() => [...document.querySelectorAll('.toast')].filter(t => /A new version is ready/.test(t.textContent)).length === 1));
+    S0.setPage(null); fs.rmSync(path.dirname(newer), { recursive: true, force: true }); await closeAll(A);
     for (const [n, p] of [['Ada', A], ['Ben', B]]) { const x = await p.nox(); ok(`${n}: no sideways scroll`, !x.length, x); ok(`${n}: no console errors`, !p.errors.length, p.errors); }
   } catch (e) { C.threw(e); }
   for (const p of all) await p.ctx.close().catch(() => {}); await S0.stop(); C.done(); })();
