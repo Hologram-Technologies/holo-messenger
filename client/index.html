@@ -2336,6 +2336,7 @@ function passOffer() {   // once, on a computer, after the first chat exists: an
   toastMsg("Pass messages on for your chats?", PASSON.join(" ") + " You can change it in Privacy.", [["Turn on", () => { S.set.passOn = true; applySet(); drawYou(1); }], ["Not now", () => {}]], 0);
 }
 function welcome() {   // the first screen of a browser with no identity
+  if (HS && globalThis.holospace.prism) return engineStart();   // a holospace that offers the visitor's Prism ID (Prism Foundry, or the holospace itself): there is nothing to create, so no screen asks; the chats start under it
   const o = stage(`<h2>Welcome to Holo Messenger</h2><p>Chat browser to browser, with no account and no password. You chat as your Prism ID, which your other devices can join.</p>${EN.link ? `<p>You opened an invite link. You can chat with its sender once your Prism ID is made.</p>` : ""}${acts(["create", "Create my Prism ID"])}`);
   o.onclick = e => { if (!e.target.closest("[data-o]")) return; stage(`<h2>Creating your Prism ID…</h2><p>Making it in this browser.</p><progress style="width:100%" aria-label="Creating your Prism ID"></progress>`); engineStart(); };
 }
@@ -2345,7 +2346,9 @@ function firstRun() {   // once the engine runs: the steps not yet done, then th
   unstage(); drawAll(); engNet(); if (!S.cur && R(UI.cur) && panes(innerWidth) > 1) { openRoom(UI.cur, true); if (UI.panel) { S.panel = true; drawPanel(); } }
   if (EN.link) { const l = EN.link; EN.link = null; engLinkOpen(l); }
 }
-function askName() {
+function askName() {   // the name is the visitor's Prism ID's where it can be asked (a holospace's holospace.prism): shared, there is no step here; not shared, this step asks
+  const P = HS && globalThis.holospace.prism;
+  if (P && P.details && !S.prismAsked) { S.prismAsked = 1; return P.details(["name"], "People in your chats see your name.").then(d => d && d.name && setName("me", d.name) ? firstRun() : askName(), () => askName()); }
   const o = stage(`<div class="steps"><i class="on"></i><i></i></div><h2>Your name</h2><p>People in your chats see it. You can add a picture in Account.</p><input id="nm" type="text" aria-label="Your name" autocomplete="off">${acts(["go", "Continue"])}`);
   const go = () => { const v = $("#nm").value.trim(); if (!v || !setName("me", v)) return $("#nm").focus(); firstRun(); };
   o.onclick = e => { if (e.target.closest("[data-o]")) go(); }; o.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); go(); } };   // the Enter that saves the name must not also press the next screen's button
