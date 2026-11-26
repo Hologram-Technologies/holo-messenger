@@ -52,9 +52,11 @@ exports.start = async ({ engine = 'pinned', realNtfy = false, frame = false } = 
     fs.readFile(f, (e, b) => { if (e) { s.writeHead(404); return s.end('nf'); } s.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); s.end(b); }); });
   await new Promise(f => srv.listen(0, '127.0.0.1', f));
   const ORIGIN = `http://127.0.0.1:${srv.address().port}`, URL = ORIGIN + '/messenger/', browser = await playwright().chromium.launch(); let seq = 0;
+  // A phone says so in its user agent, as the page reads it (touch, above Composer.enterWith); touch and a small screen alone are a touch-screen computer.
+  const PHONE = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
   const open = async (o = {}) => {
     const P = {}; P.engineDir = o.engine || engineDir;   // useEngine(dir) points this browser at another engine copy, as an upgrade does
-    const ctx = await browser.newContext({ viewport: { width: o.w || 1280, height: o.h || 860 }, colorScheme: o.scheme || 'light', hasTouch: !!o.touch, isMobile: !!o.touch });
+    const ctx = await browser.newContext({ viewport: { width: o.w || 1280, height: o.h || 860 }, colorScheme: o.scheme || 'light', hasTouch: !!o.touch, isMobile: !!o.touch, ...(o.touch ? { userAgent: PHONE } : {}) });
     if (P.engineDir) await ctx.route('https://uor-foundation.github.io/uor-comms/engine/**', route => { const n = route.request().url().split('/').pop(); let b; try { b = fs.readFileSync(path.join(P.engineDir, n)); } catch (e) { return route.fulfill({ status: 404, body: 'nf' }); }
       if (o.tamper === n) { b = Buffer.from(b); b[n === 'manifest.json' ? b.indexOf('"commit"') + 2 : 200] ^= 1; }   // one byte flipped: the loader must refuse it
       route.fulfill({ status: 200, body: b, headers: { 'access-control-allow-origin': '*', 'content-type': n.endsWith('.json') ? 'application/json' : 'application/octet-stream' } }); });
