@@ -1,5 +1,7 @@
 # Phase 1 interface coverage
 
+2026-11-26, later: the page uses the engine's profiles (uor-comms #48, decision 31). Your name and picture are a record your device signs, and a person you have not named shows by the name they chose. Five rows were judged again against the page and profiles.cjs: HM-FEA-012, HM-SUR-013, HM-SUR-156 and HM-SUR-224 moved to built, and HM-FEA-011 stays partly for its link alone; the counts were taken again from the rows.
+
 2026-11-26: pinned engine 4e73f948 (uor-comms b16185b: #46 Prism ID, #47 sealed rooms, #48 epoch-secret topics and profiles, #49 attachments, #50 locked rows). The page runs on Prism ID and opens the engine with a keyring, so message content is sealed. Two rows were judged again against the page, real.cjs and prism.cjs and moved to built: HM-FEA-021 (direct chats) and HM-FEA-121 (encryption by default); the counts were taken again from the rows. Not judged again in this pass, so their last column still describes the page before Prism ID: the rows on devices, recovery and verification (the frame's Devices panel now links, lists and removes devices and holds the recovery kit; this repository's tests open the panel and exercise nothing more), the rows on profiles (the engine has them since #48; the page does not use them yet) and the rows on media (the engine has attachments since #49; the page does not draw them yet). Where such a row says "waits on uor-comms encryption", "uor-comms has no profiles" or "the device key cannot leave the browser", read it as page work that is not done.
 
 2026-11-22, last: pinned engine d25ea604 (uor-comms 3d0f4f2: #43 group link previews and open groups, #44 soft-fail, #45 link joiners reach every member and one reaction per member). HM-SUR-036 was judged again against the page and preview.cjs and moved to built; groups anyone with the link can join are offered. Reactions (HM-FEA-055) and the timeline rows were judged again against messages.cjs and softfail.cjs: changing a reaction replaces it on every browser, and a message written as its sender was banned shows nowhere and is not counted unread; no verdict changed. The counts were taken again from the rows.
@@ -30,24 +32,24 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 
 | Domain | items | built | partly | not built |
 |---|---|---|---|---|
-| identity and devices | 10 | 5 | 5 | 0 |
+| identity and devices | 10 | 7 | 3 | 0 |
 | onboarding and recovery | 15 | 8 | 2 | 5 |
 | rooms and membership | 28 | 23 | 5 | 0 |
 | encryption and verification | 15 | 2 | 0 | 13 |
 | moderation | 2 | 1 | 1 | 0 |
 | timeline and events | 35 | 28 | 5 | 2 |
 | composer | 24 | 17 | 6 | 1 |
-| media and attachments | 16 | 1 | 1 | 14 |
+| media and attachments | 16 | 2 | 0 | 14 |
 | search | 12 | 9 | 0 | 3 |
 | notifications | 11 | 10 | 1 | 0 |
-| settings | 18 | 14 | 3 | 1 |
+| settings | 18 | 15 | 2 | 1 |
 | navigation and layout | 41 | 39 | 1 | 1 |
-| Total | 227 | 157 | 30 | 40 |
+| Total | 227 | 161 | 26 | 40 |
 
 | HM ID | domain | name | verdict | where in the page | absent |
 |---|---|---|---|---|---|
-| HM-FEA-011 | identity and devices | User profile | partly | profile(id) opened by data-user from memList(), a bubble's name or picture, and personRow()'s info button: the name you gave, Holo ID (personRows), Message, Mention | no link opens a person's card (share-contact links removed with sample mode); the card shows the name you gave, never one they chose: uor-comms has no profiles |
-| HM-FEA-012 | identity and devices | Edit profile | partly | nameDlg("me") from data-acname and askName(); setName("me") keeps it in the page's database (engMeta "myname") | others never see your name, and there is no picture of your own (myFace is your initial): both wait on profiles, which uor-comms does not have |
+| HM-FEA-011 | identity and devices | User profile | partly | profile(id) opened by data-user from memList(), a bubble's name or picture, and personRow()'s info button: the name you gave, else the name and picture they chose (engName, engFace), Holo ID (personRows), Message, Mention | no link opens a person's card (share-contact links removed with sample mode) |
+| HM-FEA-012 | identity and devices | Edit profile | built | nameDlg("me") from data-acname and askName(); setName("me") publishes it with engPublish() as a signed profile; Your picture (data-mypic) through pickPic(); profiles.cjs: the other browser shows the name and fetches the picture | - |
 | HM-JRN-001 | identity and devices | Sign out | built | signOut() confirmDlg "Sign out and delete everything here?": says there is no recovery kit, then deletes the hm- keys and engWipe() | - |
 | HM-JRN-003 | identity and devices | Session opened in another tab | built | lockScreen("ask"/"moved") over BroadcastChannel "hm-lock", Use it here (data-take) | - |
 | HM-SUR-002 | identity and devices | Session lock screens | built | lockScreen() shows the take-over and moved-tab screens | - |
@@ -55,7 +57,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-SUR-009 | identity and devices | Sign-out dialog | built | signOut(): the dialog says the identity lives in this browser only and there is no recovery kit, and that it cannot be undone | - |
 | HM-SUR-011 | identity and devices | Clear data confirm dialog | built | signOut() asks before deleting; Delete and sign out (danger) | - |
 | HM-SUR-012 | identity and devices | User info sub-views | partly | profile(): picture, name, role line, personRows(), Message, Mention, the moderation rows | no ignore: removed with sample mode, uor-comms has no ignore list |
-| HM-SUR-013 | identity and devices | Edit profile screen | partly | nameDlg("me"): #cn2 marked data-was, guardLeave() asks before leaving changes, Save (data-acsave) | no picture field: a picture of your own waits on profiles; the name is seen only in this browser |
+| HM-SUR-013 | identity and devices | Edit profile screen | built | Profile: your picture (pav("me")), Your name (nameDlg("me"): #cn2 marked data-was, guardLeave(), Save) and Your picture (data-mypic), each saying people you chat with see it | - |
 | HM-FEA-018 | onboarding and recovery | Recovery prompts | not built | - | removed with sample mode: there is no recovery kit, since the device key cannot leave the browser |
 | HM-JRN-008 | onboarding and recovery | First launch | built | start-up: storageOk() else noStorage() with Try again or Carry on; a new browser gets welcome(), a returning one engineStart(true) | - |
 | HM-JRN-009 | onboarding and recovery | Register | built | welcome() Create my identity, engineStart() makes the identity and a non-extractable device key, askName(), notice(), then the chat list with Invite someone and Open an invite | - |
@@ -188,7 +190,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-SUR-153 | media and attachments | Upload confirm and failure dialogs | not built | - | removed with sample mode: attachments wait on uor-comms encryption |
 | HM-SUR-154 | media and attachments | Image viewer overlay | not built | - | removed with sample mode: no pictures in messages yet (uor-comms encryption); the viewer rules are kept as copies only |
 | HM-SUR-155 | media and attachments | Shortcut: upload file | not built | - | removed with sample mode: attachments wait on uor-comms encryption |
-| HM-SUR-156 | media and attachments | Avatar source sheet | partly | pickPic(): Take a photo, Photo library, Choose a file, Remove the picture; used by createRoom() and editRoom() | no picture of your own (profiles) |
+| HM-SUR-156 | media and attachments | Avatar source sheet | built | pickPic(): Take a photo, Photo library, Choose a file, Remove the picture; used by createRoom(), editRoom() and Your picture (data-mypic) | - |
 | HM-SUR-157 | media and attachments | Timeline item: image / video / sticker | not built | - | removed with sample mode: attachments wait on uor-comms encryption |
 | HM-SUR-161 | media and attachments | Avatar preview | built | data-avbig on the info hero, a person's card and the Profile screen opens a .full dialog: the group's picture, else the initial | - |
 | HM-FEA-167 | search | Message search | built | searchDlg(): this chat or all chats, engAllOf() pages each chat back first, snip() context, a result jumps to its message | - |
@@ -220,7 +222,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-FEA-229 | settings | Settings home | partly | drawYou(): Profile, Account (Sign out), Privacy, Chats, Notifications, Storage and data, Keyboard shortcuts, Help and about | no devices and no recovery rows: removed with sample mode, since the device key cannot leave the browser |
 | HM-FEA-233 | settings | About and legal | built | Help and about: version 0.2.0, buildAddr() sha256 of the served page, engAbout() with the pinned engine, Licences and Privacy (data-legal) | - |
 | HM-SUR-223 | settings | User settings dialog | built | settings() opens the You column (drawYou): eight screens from youSub(), each with a back arrow (data-yback) to where it was opened from (settingsBack) | - |
-| HM-SUR-224 | settings | Settings tab: Account | partly | Profile screen: Your name (data-acname, nameDlg), Holo ID copy (personRows), Your invite link | no picture, and the name stays in this browser: both wait on profiles |
+| HM-SUR-224 | settings | Settings tab: Account | built | Profile screen: Your name (data-acname, nameDlg), Your picture (data-mypic), Holo ID copy (personRows), Your invite link | - |
 | HM-SUR-226 | settings | Settings tab: Appearance | built | Chats screen: theme, contrast and text size apply at once via applySet() | - |
 | HM-SUR-227 | settings | Settings tab: Notifications | built | Notifications screen: master switch, default level, Mentions, sound | - |
 | HM-SUR-228 | settings | Settings tab: Preferences | built | Chats and Privacy screens: switches (data-sw2) and segments, saved to hm-set | - |

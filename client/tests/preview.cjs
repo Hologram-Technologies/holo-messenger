@@ -35,7 +35,7 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
     ok('Dan sends: Ada receives it', await W(A, () => S.rooms.some(r => r.ev.some(e => e.body === 'Hi from Dan.'))), await D.E(() => R(S.cur).ev.slice(-2).map(e => [e.body, e.status, e.ewhy])));
     ok('Ben, in the group before Dan and never met by him, receives his join and message live (uor-comms #45: a member vouches for a link joiner)', await W(B, () => S.rooms.some(r => r.ev.some(e => e.body === 'Hi from Dan.')), null, 30000), await B.E(() => S.rooms.filter(r => !r.dm).map(r => [r.name, r.members.length])));
     await A.E(k => { const r = S.rooms.find(x => x.eng === k); r.ph = []; openRoom(r.id); S.panel = true; drawPanel(); }, k); await sleep(300);
-    ok('on Ada\'s page Dan, unnamed, shows by the start of his identity with Add name', await A.E(() => { const t = document.querySelector('#ml').innerText; return /[0-9a-f]{8}…/.test(t) && /Add name/.test(t); }));
+    ok('on Ada\'s page Dan, whom she has not named, shows by the name he chose, with Add name', await A.E(() => { const t = document.querySelector('#ml').innerText, d = Object.values(U).find(u => u.pn && !u.named); return !!d && t.includes(d.pn) && /Add name/.test(t); }), await A.E(() => document.querySelector('#ml').innerText));
     ok('Dan\'s name for Ada applies: his message list shows Ada', await D.E(() => R(S.cur).ev.some(e => e.lock && U[e.from].n === 'Ada')));
     // an invite-only group's link: the preview, then the engine's refusal in plain words
     await A.E(b => makeRoom({ name: 'Closed', topic: '', members: ['me', b] }), bid); await sleep(500); await closeAll(A);

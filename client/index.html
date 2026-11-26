@@ -294,7 +294,7 @@ button.mem:hover{background:var(--hover)}
 .qr{display:block;width:144px;max-width:100%;margin:0 auto;border-radius:8px;image-rendering:pixelated}
 .chips{display:flex;flex-wrap:wrap;gap:4px} .chip{display:flex;align-items:center;gap:4px;height:var(--chip);padding:0 12px;border-radius:99px;background:var(--sel);color:var(--accent);font-weight:600;font-size:var(--meta)}
 .home .btn{margin:4px}
-.meimg{flex:none;width:32px;height:32px;border-radius:50%;object-fit:cover;display:block} .meimg.l{width:56px;height:56px}
+.meimg{flex:none;width:32px;height:32px;border-radius:50%;object-fit:cover;display:block} .meimg.l{width:56px;height:56px}.meimg.s{width:20px;height:20px}
 :root[data-contrast="1"],:root.prism[data-contrast="1"]{--ink2:var(--ink);--ink3:color-mix(in srgb,var(--ink) 78%,var(--bg));--line:color-mix(in srgb,var(--ink) 55%,var(--bg))}
 .ri:focus-visible{outline-offset:-2px}
 
@@ -470,7 +470,9 @@ const R = id => S.rooms.find(r => r.id === id);
 const first = id => U[id].n.split(" ")[0];
 const hue = t => { let h = 0; for (const c of t) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
 const av = (name, cls = "") => `<span class="av ${cls}" style="background:hsl(${hue(name)} 42% 44%)" aria-hidden="true">${esc(name.trim()[0].toUpperCase())}</span>`;
-const rav = (r, cls = "") => r.pic ? `<img class="meimg ${cls}" src="${r.pic}" alt="">` : av(r.name, cls);   // a person and a group both show round
+const rpic = r => r.pic || r.dm && U[r.dm] && U[r.dm].pic || null;   // a chat's picture: the room's own, else in a direct chat the other person's
+const rav = (r, cls = "") => { const p = rpic(r); return p ? `<img class="meimg ${cls}" src="${p}" alt="">` : av(r.name, cls); };
+const pav = (id, cls = "") => U[id].pic ? `<img class="meimg ${cls}" src="${U[id].pic}" alt="">` : av(U[id].n, cls);   // a person: the picture of their profile (uor-comms decision 31) once this browser holds it, else their initial   // a person and a group both show round
 const pad = n => String(n).padStart(2, "0");
 const clock = t => { const d = new Date(t), h = d.getHours();   // Timeline.hourShown
   return S.set.h12 ? ((h % 12) || 12) + ":" + pad(d.getMinutes()) + (h < 12 ? " am" : " pm") : pad(h) + ":" + pad(d.getMinutes()); };
@@ -773,10 +775,26 @@ function engFailed(e) {   // the engine is the page: when it cannot be loaded an
 function engSched() { if (EN.dirty || EN.restoring) return;   /* while restore() admits the kept events, nothing is read: a room is shown whole or not at all */ EN.dirty = 1; setTimeout(() => { EN.dirty = 0; engSync().then(engRedraw); }, 0); }
 const engSync = () => (EN.sp = EN.sp.then(engSyncNow).catch(e => engLog("reading the engine failed: " + engWhy(e))));
 const engPerson = h => { let id = EN.who.get(h); if (!id) { id = "x" + (++seq); U[id] = { eid: h, addr: h }; engName(id); EN.who.set(h, id); } if (EN.ids && id !== "me") EN.ids.set(id, EN.lib.ev.unhex(h)); return id; };   // a person shows by the name you gave them, else by the start of their identity: the engine has no names
-const engName = id => { const u = U[id], v = EN.names && EN.names.get(u.eid); u.n = v || u.eid.slice(0, 8) + "…"; u.named = !!v; };
+/* profiles (uor-comms decision 31, host/profiles.mjs): a person's name and picture as a record one of their devices signed, passed on by the transport to everyone who shares a room with them.
+   A person shows by the name you gave them, else by the name they chose, else by the start of their identity. Profiles are public: whoever a record reaches reads the name and may fetch the picture */
+const engProf = h => { try { return EN.me.engine.profiles.of(EN.lib.ev.unhex(h)); } catch (e) { return null; } };   // null where the engine runs without profiles, or holds none for them
+const engName = id => { const u = U[id], v = EN.names && EN.names.get(u.eid), p = engProf(u.eid); u.pn = p && p.name || ""; u.n = v || u.pn || u.eid.slice(0, 8) + "…"; u.named = !!v; engFace(id); };
+function engFace(id) {   // the picture a profile names: from this browser's store, else asked of the connected browsers once, and again when they change
+  const u = U[id], p = engProf(id === "me" ? EN.me && EN.me.hex || "" : u.eid), a = p && p.picture, k = a ? EN.lib.ev.hex(a) : ""; if (u.pk === k) return; u.pk = k; if (!a) { u.pic = null; return; }
+  (async () => { const b = await EN.me.store.get(a) || await EN.me.engine.content(a).catch(() => null); if (u.pk !== k) return; if (!b) { u.pk = null; return; } u.pic = engDataUrl(b); S.epoch++; S.nk = S.yk = null; drawAll(); })(); }
+const engFaces = () => { for (const id of ["me", ...EN.who.values()]) if (U[id]) engFace(id); };
+const engClip = t => { t = String(t || "").normalize("NFC"); while (new TextEncoder().encode(t).length > 64) t = [...t].slice(0, -1).join(""); return t; };   // a profile's name: NFC, at most 64 bytes
+function engPublish(pic) {   // this person's profile, signed by this device: the name, and the picture's address (kept as it is unless one is given; null removes it)
+  const pf = EN.me && EN.me.engine && EN.me.engine.profiles; if (!pf) return Promise.resolve(); const cur = pf.of(EN.me.identity);
+  return pf.set({ name: engClip(U.me.n === "You" ? "" : U.me.n), picture: pic === undefined ? cur && cur.picture : pic }).then(() => engFace("me"), er => engLog("the profile was not published: " + engWhy(er))); }
+function engProfiled(r) {   // a profile became someone's latest here: theirs, or this person's own from another of their devices
+  const h = EN.lib.ev.hex(r.identity);
+  if (h === EN.me.hex) { if (r.name && r.name !== (EN.meta.get("myname") || "")) { U.me.n = r.name; engMeta("myname", r.name); } engFace("me"); }
+  else { const id = engPerson(h); engName(id); for (const x of S.rooms) if (x.dm === id) x.name = U[id].n; }
+  S.epoch++; S.nk = S.yk = null; if (EN.ready) { engSched(); drawAll(); } }
 const tagOf = id => first(id).replace(/…$/, "");   // what @ writes for a person: the first word of the name you gave, else the start of their identity
-function setName(id, v) {   // a name only you see: kept in this browser with the keys, never sent. Every place that shows the person shows it
-  v = String(v || "").trim().slice(0, 40); if (id === "me") { U.me.n = v || "You"; engMeta("myname", v); }
+function setName(id, v) {   // for someone else, a name only you see: kept in this browser with the keys, never sent. Your own name is published as your profile where the engine has profiles. Every place that shows the person shows it
+  v = String(v || "").trim().slice(0, 40); if (id === "me") { U.me.n = v || "You"; engMeta("myname", v); engPublish(); }
   else { const h = U[id].eid; v ? EN.names.set(h, v) : EN.names.delete(h); engMeta("names", Object.fromEntries(EN.names)); engName(id); for (const r of S.rooms) if (r.dm === id) r.name = U[id].n; }
   S.epoch++; S.nk = S.yk = null; drawAll(); }
 const ENGKIND = ["join", "leave", "invited", "removed", "banned", "unbanned", , "role", "redacted", "created"];   // by the event's action, 0 to 9 (Comms.Rules); 6, a send, is a message; 10, a change of setting, below
@@ -996,8 +1014,8 @@ async function engGroupLink(rh, person) {   // a group link opened: the preview,
 const nameField = id => `<label>What do you call them?<input type="text" id="cn2" maxlength="40" value="${U[id].named ? esc(U[id].n) : ""}" placeholder="A name" autocomplete="off" autofocus></label><small style="margin-top:-8px">Name only you see. Without one they show as ${esc(U[id].eid.slice(0, 8))}.</small>`;
 function nameDlg(id) {   // your own name, or the name only you see for someone
   const me = id === "me", cur = me ? (U.me.n === "You" ? "" : U.me.n) : U[id].named ? U[id].n : "";
-  dialog(`<header><h3>${me ? "Your name" : "Name only you see"}</h3></header><div class="c">${me ? `<input type="text" id="cn2" aria-label="Your name" value="${esc(cur)}" maxlength="40" data-was="${esc(cur)}" autofocus><small>Kept on this device; other people do not see it.</small>` : nameField(id).replace('autocomplete="off"', `autocomplete="off" data-was="${esc(cur)}"`)}</div><footer><button class="btn" data-close>Cancel</button><button class="btn primary" data-acsave>Save</button></footer>`,
-    sc => { $("[data-acsave]", sc).onclick = () => { setName(id, $("#cn2", sc).value); closeOverlay(); toastMsg("Name saved", "Kept in this browser, never sent.", [], 3000); }; $("#cn2", sc).onkeydown = e => { if (e.key === "Enter") $("[data-acsave]", sc).click(); }; }, true);
+  dialog(`<header><h3>${me ? "Your name" : "Name only you see"}</h3></header><div class="c">${me ? `<input type="text" id="cn2" aria-label="Your name" value="${esc(cur)}" maxlength="40" data-was="${esc(cur)}" autofocus><small>${PRISM ? "People you chat with see it." : "Kept on this device; other people do not see it."}</small>` : nameField(id).replace('autocomplete="off"', `autocomplete="off" data-was="${esc(cur)}"`)}</div><footer><button class="btn" data-close>Cancel</button><button class="btn primary" data-acsave>Save</button></footer>`,
+    sc => { $("[data-acsave]", sc).onclick = () => { setName(id, $("#cn2", sc).value); closeOverlay(); toastMsg("Name saved", me && PRISM ? "People you chat with see it." : "Kept in this browser, never sent.", [], 3000); }; $("#cn2", sc).onkeydown = e => { if (e.key === "Enter") $("[data-acsave]", sc).click(); }; }, true);
 }
 function engReached(h) {   // a key learned: if nobody in a chat of yours has it and you did not open their link, they opened yours. They are asked a name for
   if (h === EN.me.hex || EN.names.has(h) || EN.reach.has(h) || EN.asked.has(h)) return; const id = EN.who.get(h);
@@ -1041,13 +1059,17 @@ async function engineStart(resume) {   // resume: engine mode was on before this
       EN.side = new Set(EN.meta.get("side") || []); EN.names = new Map(Object.entries(EN.meta.get("names") || {})); U.me.n = EN.meta.get("myname") || "You";
       const book = sig ? prBook(sig, L) : L.tr.deviceBook({ hash: L.hash, own, saved: EN.meta.get("book") || null, save: s => engMeta("book", s) });
       const transport = L.tp.webrtcTransport({ rendezvous: L.tp.ntfyRendezvous(), signer: book, verdict: book.verdict, hash: L.hash, store: kept, forward: S.set.passOn === true });   // forward: the person's consent to pass content on (Privacy, Pass messages on), off unless given
+      const profiles = PRISM ? L.pf.profileBook({ hash: L.hash, signer: book, verdict: (i, d) => book.verdict(i, d), identity: own.identity, device: book.device, saved: EN.meta.get("profiles") || [], save: r => engMeta("profiles", r) }) : null;   // names and pictures as signed records; the transport passes them on
       const seed = sig && await prSeed(), keys = seed && (holders =>
         L.ky.keyring({ hash: L.hash, signer: book, verdict: (i, d) => book.verdict(i, d), identity: own.identity, device: book.device, seed, recipients: holders, saved: EN.meta.get("wraps") || [], save: w => engMeta("wraps", w) }));   // with a keyring the engine seals message content before it is addressed, and refuses unsealed content
-      const engine = L.open({ identity: own.identity, device: book.device, kernel: L.kernel, hash: L.hash, store: kept, signer: book, verdict: book.verdict, transport, receipts: S.set.rcSend !== false, keys });
+      const engine = L.open({ identity: own.identity, device: book.device, kernel: L.kernel, hash: L.hash, store: kept, signer: book, verdict: book.verdict, transport, receipts: S.set.rcSend !== false, keys, profiles });
       EN.me = { id: "me", identity: own.identity, hex: L.ev.hex(own.identity), engine, book, transport, kept, store: kept }; EN.who.set(EN.me.hex, "me");
       for (const h of Object.keys((EN.meta.get("book") || {}).people || {})) if (h !== EN.me.hex) engPerson(h);   // the people this browser holds a key for
       const r0 = performance.now(); EN.restoring = 1;   // host/README.md: restore() once; it admits every kept event again, parents first
       const n = await engOp(async () => { await engine.restore(); return (await kept.events()).length; }); EN.restoring = 0; EN.restored = { ms: performance.now() - r0, events: n, all: performance.now() - t0 };
+      if (profiles) { await profiles.ready; profiles.onProfile(engProfiled); const mine = profiles.of(own.identity);   // a second device takes the name its person already published; a name kept here from before profiles is published once
+        if (mine && mine.name && !EN.meta.get("myname")) { U.me.n = mine.name; engMeta("myname", mine.name); } else if (!mine && EN.meta.get("myname")) engPublish();
+        for (const id of EN.who.values()) if (id !== "me") engName(id); engFace("me"); }
       for (const h of EN.meta.get("reach") || []) { EN.reach.add(h); transport.reach(L.ev.unhex(h)); }
       transport.onStatus(s => { EN.status = s; engNet(); });
       if (transport.onReachability) transport.onReachability(() => drawBanner());   // who this browser reaches, per member, after each change of connected peers
@@ -1062,7 +1084,7 @@ async function engineStart(resume) {   // resume: engine mode was on before this
   closeOverlay(); EN.on = 1; engReset(); $("#demo").textContent = engStrip();
   try { localStorage.setItem(ENGON, (PRISM ? "prism " : "real ") + ENGV.version); } catch (e) {}   // a reload resumes on the chats kept here, until Sign out
   await engSync(); EN.ready = 1; EN.starting = 0; clearTimeout(slow); busy(); drawAll(); drawRoom(); engNet();
-  EN.tick = setInterval(() => { const k = EN.me.transport.peers().sort().join(); if (k !== EN.pk) { EN.pk = k; for (const [a, v] of EN.sv) if (v === null) EN.sv.delete(a); engNet(); engAgain(); engSched(); } }, 2000);   // who is connected, for the banner in each chat; a change of peers asks again for content nobody held
+  EN.tick = setInterval(() => { const k = EN.me.transport.peers().sort().join(); if (k !== EN.pk) { EN.pk = k; engFaces(); for (const [a, v] of EN.sv) if (v === null) EN.sv.delete(a); engNet(); engAgain(); engSched(); } }, 2000);   // who is connected, for the banner in each chat; a change of peers asks again for content nobody held
   setTimeout(() => engCatchUp().catch(er => engLog("the content catch-up failed: " + engWhy(er))), 0);   // after the chats show, never before
   firstRun();   // the steps not yet done: your name, then the notice; then a link that was opened
 }
@@ -1089,7 +1111,7 @@ function engAbout() {
   const pin = `version <span class="addr">${ENGV.version}</span>, built from uor-comms commit <span class="addr">${ENGV.commit.slice(0, 12)}</span>`;
   if (!EN.on) return `${P0}The uor-comms engine, ${pin}, is not running in this tab yet. It is loaded from uor-foundation.github.io and runs only after every file matches the BLAKE3 this page pins.</p>${explain(...ENGHONEST)}`;
   return `${P0}<b>Every chat runs on the uor-comms engine</b>, ${pin}, loaded from uor-foundation.github.io and checked file by file against its BLAKE3 manifest before it ran (${ENGV.size.toLocaleString()} bytes, ${ENGV.ms.toFixed(0)} ms). ${esc(engNetWord())}</p>${explain(...ENGHONEST)}
-    ${P0}<b>Whose key is whose.</b> ${PRISM ? "Your identity is your Prism ID. Each event names it and the device that signed it, and is checked against the Prism ID's own record of its devices; an event from a device removed from it is refused once that removal is heard." : "Your identity is 32 random bytes made in this browser; its private key cannot be read out. Until Prism ID, a key is learned four ways only: you open someone's invite link; someone opens yours and shows its one-time token; a trusted device of theirs vouches for a new one; or a group member passes on the keys of the others in it, so you trust whoever let you in. Anyone else is refused."} The engine has no names: each person shows by the name you gave them, kept only here, else by the start of their identity.</p>
+    ${P0}<b>Whose key is whose.</b> ${PRISM ? "Your identity is your Prism ID. Each event names it and the device that signed it, and is checked against the Prism ID's own record of its devices; an event from a device removed from it is refused once that removal is heard." : "Your identity is 32 random bytes made in this browser; its private key cannot be read out. Until Prism ID, a key is learned four ways only: you open someone's invite link; someone opens yours and shows its one-time token; a trusted device of theirs vouches for a new one; or a group member passes on the keys of the others in it, so you trust whoever let you in. Anyone else is refused."} ${PRISM ? "Each person shows by the name you gave them, kept only here, else by the name they chose for their profile, else by the start of their identity. Your own name and picture are a profile your device signs: public to whoever it reaches, which is everyone you connect to and everyone who shares a chat with you." : "The engine has no names: each person shows by the name you gave them, kept only here, else by the start of their identity."}</p>
     ${P0}<b>Read in windows.</b> A chat opens on its newest 50 events and reads 50 more as you scroll up; a message that arrives late takes its place. Each message's text is fetched as soon as its event arrives, so it is kept here while its sender is offline; missing text is asked for again whenever a browser connects. Search reads each chat back to its start first, at most ${ENGPAGE.search.toLocaleString()} events, and says when it stopped short. Links lists the messages loaded so far.</p>
     ${P0}<b>Kept in this browser.</b> The engine's store keeps every event and its text; this page keeps ${PRISM ? "the names you give" : "your identity, keys and the names you give"}. A reload admits every kept event again before anything shows${EN.restored ? ` (this load: ${EN.restored.events.toLocaleString()} events in ${EN.restored.ms.toFixed(0)} ms)` : ""}. ${PRISM ? "Your devices hold your Prism ID; Devices links, lists and removes them, and its recovery kit brings it back." : "Your device key cannot be read out, so this identity lives here only: there is no recovery kit and no other device yet."} Messages that were not sent are not kept.</p>
     ${P0}What you may do to a person, each role you may give and whether you may leave are the engine's answer (offered()); a refusal shows in plain words with the engine's own word. Only people whose key this browser holds can be added to a chat. Each new group is a room of its own, and its members pass on each other's keys, so everyone can check everyone's messages. An invitation reaches a connected person at once, with the room so far. Someone removed or banned keeps the chat, readable and closed, with the reason.</p>
@@ -1099,7 +1121,7 @@ function engAbout() {
     ${P0}<b>Kept on this page only.</b> Favourites, pinned chats, notification levels, drafts, what you have read and recent searches: preferences of this browser, never sent.</p>
     ${P0}<b>The member relay.</b> Two people with no direct path reach each other through a member both can reach. Every member passes on the events it admits; message text goes one step only, and only if that member's person turned on Pass messages on (Privacy, off by default) and the engine allows it. The member keeps no copy, and what it passes on is ${PRISM ? "the encrypted bytes" : "the bytes as they are, not encrypted here yet"}, checked against their address. Typing notices are not passed on, and nothing connects when no such device is open. This device: ${S.set.passOn ? "passes messages on" : "does not pass messages on"}. Whether another device does, the engine does not say.</p>
     ${P0}<b>Typing.</b> While you type, the connected members of the chat are told every 3 seconds; a notice lasts 6 seconds and is never stored. A message of a newer kind than this version reads shows as a placeholder.</p>
-    ${P0}<b>Not built yet, so not shown.</b> Pictures, files, the camera and voice are not in this page yet. “Online”, read times and identity checks are not offered: the engine cannot tell them. Others see the name you chose only once profiles exist.</p>`;
+    ${P0}<b>Not built yet, so not shown.</b> Pictures, files, the camera and voice are not in this page yet. “Online”, read times and identity checks are not offered: the engine cannot tell them.${PRISM ? "" : " Others see the name you chose only once profiles exist."}</p>`;
 }
 
 const isMac =/Mac|iPhone|iPad/.test(navigator.platform), modKey = isMac ? "⌘" : "Ctrl";
@@ -1248,7 +1270,7 @@ function drawList() { qEnsure();
   const row = r => { const on = S.cur === r.id, sel = SEL.has(r.id), n = unread(r), lv = lvl(r), mu = lv === "mute", mk = rowMark(n, mu, lv === "mentions", highlight(r)), tm = last(r) ? listTime(last(r).ts) : "";
     const ty = typingText(r), p = ty ? `<span class="ty">${esc(ty)}</span>` : S.set.previews ? S.drafts[r.id] && !on ? `<b class="dr">Draft:</b> ${esc(S.drafts[r.id])}` : preview(r) : ""; let uns = 0;   // a mark for a message that failed to send: only the newest 34 events are looked at
     for (let k = r.ev.length - 1; k >= 0 && k > r.ev.length - 35; k--) if (r.ev[k].status === "failed" && !r.ev[k].del) uns = 1;
-    items.push(["r" + r.id + keyOf([on, sel, SEL.size > 0, r.name, r.pic ? r.pic.length : 0, tm, p, n, mk, mu, !!r.pin, uns].join("\u0001")), () => `<button class="rw ri${on ? " on" : ""}${sel ? " sel" : ""}" data-room="${r.id}"${on ? ' aria-current="true"' : ""}${SEL.size ? ` aria-pressed="${sel}"` : ""}>${rav(r)}
+    items.push(["r" + r.id + keyOf([on, sel, SEL.size > 0, r.name, (rpic(r) || "").length, tm, p, n, mk, mu, !!r.pin, uns].join("\u0001")), () => `<button class="rw ri${on ? " on" : ""}${sel ? " sel" : ""}" data-room="${r.id}"${on ? ' aria-current="true"' : ""}${SEL.size ? ` aria-pressed="${sel}"` : ""}>${rav(r)}
       <span class="grow"><span class="t"><span class="n">${esc(r.name)}</span><span class="tm${timeAccented(n, mu) ? " hi" : ""}">${tm}</span></span>
       <span class="row2"><span class="p">${p}</span>${uns ? `<span class="badge bad" title="Not sent" aria-label="A message was not sent">!</span>` : ""}${r.pin ? mark(pinIcon, "Pinned") : ""}${mu ? mark(I.mute, "Muted") : ""}${["", `<span class="badge dot" title="New messages" aria-label="New messages"></span>`, `<span class="badge" aria-label="${badgeNumber(n)}${badgePlus(n, r.unCap ? 1 : 0) ? " or more" : ""} unread" title="Counted in this browser">${badgeNumber(n) + (badgePlus(n, r.unCap ? 1 : 0) ? "+" : "")}</span>`, `<span class="badge" aria-label="You were mentioned">@</span>`][mk]}<span class="chev" data-chev title="Menu" aria-hidden="true">${I.down}</span></span></span></button>`]); };
   if (find && !q && SQ.length) items.push(["sq" + SQ.join("\u0001"), `<div style="padding:0 16px">${sqChips()}</div>`]);
@@ -1259,7 +1281,7 @@ function drawList() { qEnsure();
   if (z) { const fi = W.big ? rest.findIndex(r => r.id === W.f) : -1; if (inv.length || F) sect(q || !find ? "Chats" : "Recent"); if (fi >= 0 && fi < a) { gap("sf", fi); row(rest[fi]); gap("sa", a - fi - 1); } else gap("sa", a);
     i0 = items.length; for (let k = a; k < z; k++) row(rest[k]); if (fi >= z) { gap("sg", fi - z); row(rest[fi]); gap("sz", rest.length - fi - 1); } else gap("sz", rest.length - z); }
   if (q) { const ppl = F.people, rs = S.rooms.filter(r => !r.invite); let hs = [];   // under the chats: people you have no chat with, the hand-off to message search, then the messages found so far
-    if (ppl.length) { sect("People"); for (const id of ppl) items.push(["u" + id, `<button class="rw ri" data-dm="${id}">${av(U[id].n)}<span class="grow"><span class="n">${esc(U[id].n)}</span><span class="p">No chat yet</span></span></button>`]); }
+    if (ppl.length) { sect("People"); for (const id of ppl) items.push(["u" + id, `<button class="rw ri" data-dm="${id}">${pav(id)}<span class="grow"><span class="n">${esc(U[id].n)}</span><span class="p">No chat yet</span></span></button>`]); }
     if (F.msgs) items.push(["sm" + v, `<button class="rw ri" data-allhits><span class="av" style="background:none;color:var(--ink2)">${I.search}</span><span class="grow"><span class="n" style="font-weight:400">Search messages for "${esc(v)}"</span></span></button>`]);
     if (q.length < 2) MS.q = "";
     else if (rs.reduce((n, r) => n + r.ev.length, 0) < 5000) hs = findMsgs(q, rs);   // a short history is searched at each key; a long one after a pause in the typing
@@ -1411,7 +1433,7 @@ function drawTimeline(toEnd) {
     run = []; };
   if (r.eng && (r.more || start > 0)) items.push(["pg", pill("Earlier messages load as you scroll up")]);   // its key must not start with m, which marks a message row for keeping the reader's place   // engine paging: more of this chat is in the engine, or above the drawn window. Shown in both, so the top row does not change when the window moves
   else if (start === 0) {   // the top of a chat: what it is, and one quiet mark that says its messages are encrypted, only when the engine says they are sealed (engine.encryption); else that they are not
-    if (evs[0] && evs[0].kind === "created") items.push(["i" + keyOf(r.name + "\u0001" + (r.topic || "") + (r.pic ? r.pic.length : "") + mod + U[evs[0].from].n), `<div class="intro">${rav(r, "l")}<h3>${esc(r.name)}</h3><p>${esc(sysText(evs[0], r))} · ${dayText(evs[0].ts)}</p>${r.topic ? `<p>${esc(r.topic)}</p>` : ""}<div class="quick">${!r.topic && !r.dm && engMay(r, "description") ? '<button class="btn small" data-editroom>Add a description</button>' : ""}${r.dm || !engCanAny(r, "invite") ? "" : '<button class="btn small" data-invite>Invite people</button>'}</div></div>`]);
+    if (evs[0] && evs[0].kind === "created") items.push(["i" + keyOf(r.name + "\u0001" + (r.topic || "") + (rpic(r) || "").length + mod + U[evs[0].from].n), `<div class="intro">${rav(r, "l")}<h3>${esc(r.name)}</h3><p>${esc(sysText(evs[0], r))} · ${dayText(evs[0].ts)}</p>${r.topic ? `<p>${esc(r.topic)}</p>` : ""}<div class="quick">${!r.topic && !r.dm && engMay(r, "description") ? '<button class="btn small" data-editroom>Add a description</button>' : ""}${r.dm || !engCanAny(r, "invite") ? "" : '<button class="btn small" data-invite>Invite people</button>'}</div></div>`]);
     items.push(["enc", `<div class="sys"><button data-why="lock">${I.info}${engSealed(r) ? "Messages here are encrypted" : "Not encrypted yet"}</button></div>`]); }
   for (const e of evs) {
     const dk = e._d || (e._d = dayKey(e.ts));   // an event's day never changes, so it is worked out once
@@ -1514,7 +1536,7 @@ function drawPanel() {
 }
 function memList() {   // the people of a room: you first, then by role, then by name. A role shows as a small mark at the right. People invited follow and, for moderators, people banned
   const r = R(S.cur), box = $("#ml"); if (!r || !box) return; const q = $("#mq").value.trim().toLowerCase(), lv = id => r.power[id] || 0, hit = id => U[id].n.toLowerCase().includes(q), n = r.members.length;
-  const row = (id, tag) => { const b = `<button class="rw m${id === "me" || U[id].named ? "" : " grow"}" data-user="${id}">${id === "me" ? myFace() : av(U[id].n)}<span class="grow"><span class="n">${id === "me" ? "You" : esc(U[id].n)}</span></span>${tag ? `<span class="tag">${tag}</span>` : ""}</button>`;   // someone you have not named shows by the start of their identity, with Add name
+  const row = (id, tag) => { const b = `<button class="rw m${id === "me" || U[id].named ? "" : " grow"}" data-user="${id}">${id === "me" ? myFace() : pav(id)}<span class="grow"><span class="n">${id === "me" ? "You" : esc(U[id].n)}</span></span>${tag ? `<span class="tag">${tag}</span>` : ""}</button>`;   // someone you have not named shows by the start of their identity, with Add name
     return id === "me" || U[id].named ? b : `<div class="pr">${b}<button class="btn small" data-pa="name:${id}" style="margin-right:16px">Add name</button></div>`; };
   const act = (attr, icon, t) => `<button class="rw m" ${attr}><span class="av ic">${icon}</span><span class="grow"><span class="n">${t}</span></span></button>`;
   const mem = r.members.filter(hit).sort((a, b) => (b === "me") - (a === "me") || lv(b) - lv(a) || byName(a, b));
@@ -1660,7 +1682,7 @@ function picker(anchor, onPick) {   // every emoji: a sheet on a phone, a box at
 }
 /* ---------- the shell: the tabs, the You screen, the home menu, what a chat row can do ---------- */
 const TAB = { chats: ["Chats", I.chat], you: ["You"] };   // a tab the rule shows is drawn once it has an entry here, which it gets when its feature is built
-const myFace = () => av(U.me.n);   // your own picture: the first letter of your name. A picture of your own waits on profiles, which would carry it to others
+const myFace = () => pav("me");   // your own picture, from your profile, else the first letter of your name
 function drawNav() {   // icon over label, a pill behind the one you are on, the number of chats that wait on the Chats icon. Your own picture stands for You
   const n = S.rooms.filter(r => r.invite || unread(r) > 0 && !muted(r)).length, k = [S.tab, n, U.me.n, RULES.newQ].join(); if (S.nk === k) return; S.nk = k;
   $("#nav").innerHTML = tabsShown(FEATURES.calls, FEATURES.spaces, FEATURES.status).filter(t => TAB[t]).map(t => { const [name, icon] = TAB[t], b = t === "chats" && n;
@@ -1689,8 +1711,8 @@ function youSub(t) {   // one settings screen. Every setting sits under the head
   const sw = (k, n, d = "") => `<button class="set" role="switch" aria-checked="${!!S.set[k]}" data-sw2="${k}"><span class="grow">${n}${d ? `<small>${d}</small>` : ""}</span><span class="sw"></span></button>`;
   const seg = (n, a, opts, cur, d = "") => `<div class="set col" role="group" aria-label="${n}"><span>${n}${d ? `<small>${d}</small>` : ""}</span><div class="seg">${opts.map(([v, x]) => `<button data-${a}="${v}" aria-pressed="${cur === v}">${x}</button>`).join("")}</div></div>`;
   const act = (n, d, btn) => `<div class="set"><span class="grow">${n}<small>${d}</small></span>${btn}</div>`, head = x => `<div class="sect">${x}</div>`;
-  if (t === "profile") return `<div class="hero"><button data-avbig="me" aria-label="Show picture full size">${av(U.me.n, "xl")}</button></div>
-    ${irow("data-acname", I.edit, "Your name", (U.me.n === "You" ? "Not set" : esc(U.me.n)) + " · only you see it")}${personRows("me")}${EN.ready ? irow('data-nc="mine"', I.qr, "Your invite link", "Lets one person reach you") : ""}`;
+  if (t === "profile") return `<div class="hero"><button data-avbig="me" aria-label="Show picture full size">${pav("me", "xl")}</button></div>
+    ${irow("data-acname", I.edit, "Your name", (U.me.n === "You" ? "Not set" : esc(U.me.n)) + (PRISM ? " · people you chat with see it" : " · only you see it"))}${PRISM ? irow("data-mypic", I.photo, "Your picture", U.me.pic ? "People you chat with see it" : "Not set") : ""}${personRows("me")}${EN.ready ? irow('data-nc="mine"', I.qr, "Your invite link", "Lets one person reach you") : ""}`;
   if (t === "account") return (PRISM ? act("You chat as your Prism ID", "Your devices hold it, and its recovery kit brings it back. Devices, in You, links, lists and removes them.", "")
       : act("Your identity lives in this browser", "It cannot move to another device or be backed up yet. Signing out or clearing this site's data ends it for good.", ""))
     + "<hr>" + irow("data-signout", I.out, "Sign out", PRISM ? "Deletes your chats and settings from this browser" : "Deletes your identity, chats and settings from this browser", " bad");
@@ -1817,7 +1839,7 @@ function switcher() {
   dialog(`<header><h3>Find a chat</h3></header><div class="c qs"><input type="text" id="q" placeholder="Name of a person or group" autocomplete="off" autofocus><div id="qr"></div></div>`, sc => {
     let idx = 0, rows = [];
     const inp = $("#q", sc), draw = () => { const v = inp.value.trim(), q = v.toLowerCase(), F = finds(v);
-      rows = [...F.chats.slice(0, 8).map(r => [r.id, rav(r), r.name, r.dm ? "Person" : "Group"]), ...F.people.map(id => ["u:" + id, av(U[id].n), U[id].n, "Start chat"]),   // finds(): the same chats, people and hand-off the home search field lists
+      rows = [...F.chats.slice(0, 8).map(r => [r.id, rav(r), r.name, r.dm ? "Person" : "Group"]), ...F.people.map(id => ["u:" + id, pav(id), U[id].n, "Start chat"]),   // finds(): the same chats, people and hand-off the home search field lists
         ...(F.msgs ? [["s:", `<span class="av" style="color:var(--ink2)">${I.search}</span>`, `Search messages for "${v}"`, ""]] : [])];   // the hand-off to message search
       idx = Math.min(idx, Math.max(rows.length - 1, 0));
       $("#qr", sc).innerHTML = (q ? "" : sqChips() + `<div class="sect" style="padding-left:0">Recent</div>`)
@@ -1841,7 +1863,7 @@ function searchDlg(q0 = "") {
       catch (x) { box.innerHTML = `<div class="note" role="alert"><span>${explain(`The search stopped before it finished: ${esc(x.message)}.`, "Type again to try again.", "")}</span></div>`; return; }
       box.innerHTML = (cut.length ? `<div class="note" role="status"><span>Searched the last ${ENGPAGE.search.toLocaleString()} events of ${cut.map(r => esc(r.name)).join(", ")}; earlier ones were not searched.</span></div>` : "")
         + (hits.length ? `<div class="sect" style="padding-left:0">${hits.length} result${hits.length > 1 ? "s" : ""}${hits.length > lim ? ", showing " + lim : ""}</div>` + hits.slice(0, lim).map(([r, e]) => {
-        return `<button class="o" data-hit="${r.id}|${e.id}">${av(U[e.from].n)}<span class="grow" style="min-width:0"><b>${esc(e.from === "me" ? "You" : first(e.from))}</b> <span style="color:var(--ink3)">${all ? esc(r.name) + " · " : ""}${listTime(e.ts)}</span><span class="snip">${snip(e, q, 12)}</span></span></button>`;
+        return `<button class="o" data-hit="${r.id}|${e.id}">${pav(e.from)}<span class="grow" style="min-width:0"><b>${esc(e.from === "me" ? "You" : first(e.from))}</b> <span style="color:var(--ink3)">${all ? esc(r.name) + " · " : ""}${listTime(e.ts)}</span><span class="snip">${snip(e, q, 12)}</span></span></button>`;
       }).join("") + (hits.length > lim ? `<button class="btn" data-more>Show 30 more</button>` : "") : `<div class="empty">No messages match.</div>`); };
     let cut = [], paging = null; const engAll = () => { if (paging || !scope().some(r => r.eng && r.more)) return false; box.innerHTML = `<div class="empty" role="status">Loading the whole chat…</div>`;   // engine chats load in windows: search pages each back to its start first, at most ENGPAGE.search events
       paging = engAllOf(scope()).then(l => { cut = l; paging = null; draw(); }); return true; };
@@ -1877,7 +1899,7 @@ function profile(id) {   // a person's card: the name you gave them, their ident
   const here = !!room && room.members.includes(id), banned = !!room && (room.banned || []).includes(id), may = a => !!room && engCan(room, id, a), canMod = !me && !!room && ["setPower", "kick", "ban", "unban"].some(may);   // offered() toward this person, setPower asked for each level, so a role shows only at a level the engine offers
   const pa = (a, v = "") => `data-pa="${a}:${id}${v}"`;
   dialog(`${pageHead("")}<div class="c" style="padding:0 0 16px;gap:0">
-    <div class="hero"><button data-avbig="${id}" aria-label="Show picture full size">${av(u.n, "xl")}</button><h3>${esc(u.n)}${me ? " (you)" : ""}</h3><p>${here && role(lvl) ? role(lvl) + " in " + esc(room.name) : banned ? "Banned from " + esc(room.name) : me ? "" : u.named ? "Name only you see" : "Not named yet"}</p></div>
+    <div class="hero"><button data-avbig="${id}" aria-label="Show picture full size">${pav(id, "xl")}</button><h3>${esc(u.n)}${me ? " (you)" : ""}</h3><p>${here && role(lvl) ? role(lvl) + " in " + esc(room.name) : banned ? "Banned from " + esc(room.name) : me ? "" : u.named ? "Name only you see" : u.pn ? "The name they chose" : "Not named yet"}</p></div>
     <div class="qa">${me ? qact(pa("edit"), I.edit, "Edit") : qact(pa("msg"), I.chat, "Message") + (here && $("#ta") ? qact(pa("mention"), "@", "Mention") : "")}</div>
     ${personRows(id)}
     ${canMod ? `<hr><div class="sect">In ${esc(room.name)}</div>${(here && may("setPower") ? [[100, "Make admin"], [50, "Make moderator"], [0, "Dismiss as " + role(tier).toLowerCase()]].filter(([v]) => v !== tier && engCanLv(room, id, v)).map(([v, t]) => irow(pa("role", ":" + v), I.key, t)).join("") : "") + (may("kick") ? irow(pa("kick"), I.out, "Remove from group", "", " bad") : "") + (may("ban") ? irow(pa("ban"), I.x, "Ban", "", " bad") : "") + (may("unban") ? irow(pa("unban"), I.check, "Lift the ban") : "")}` : ""}</div>`, sc => sc.firstChild.classList.add("page"));
@@ -1918,7 +1940,7 @@ function editRoom() {   // one dialog with tabs. A group's name, description and
 function topicDlg() { const r = R(S.cur), mod = engMay(r, "description");
   dialog(`<header><h3>${esc(r.name)}</h3>${CLOSE}</header><div class="c"><p style="margin:0;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere">${esc(r.topic || "No description yet.")}</p></div>
     <footer><button class="btn" data-close>Close</button>${mod ? '<button class="btn primary" data-editroom autofocus>Edit</button>' : ""}</footer>`); }
-const personRow = (id, hint = "") => `<div class="pr"><button class="o" data-dm="${id}">${av(U[id].n)}<span class="grow">${esc(U[id].n)}</span><span style="color:var(--ink3)">${hint}</span></button><button class="icon" data-user="${id}" aria-label="Profile of ${esc(U[id].n)}" title="Profile">${I.info}</button></div>`;
+const personRow = (id, hint = "") => `<div class="pr"><button class="o" data-dm="${id}">${pav(id)}<span class="grow">${esc(U[id].n)}</span><span style="color:var(--ink3)">${hint}</span></button><button class="icon" data-user="${id}" aria-label="Profile of ${esc(U[id].n)}" title="Profile">${I.info}</button></div>`;
 function openInviteDlg() {   // an invite link someone sent you: pasted, typed, or read from its picture code by the camera where the browser can
   dialog(`<header><h3>Open an invite</h3>${CLOSE}</header><div class="c qs"><input type="text" id="cd" placeholder="Paste the link" aria-label="Invite link" autocomplete="off" spellcheck="false" autofocus><div id="cdr" class="kitmsg bad" aria-live="polite"></div>
     <div id="cds"><button class="btn small" id="cdc">Scan the code with your camera</button></div></div><footer><button class="btn" data-close>Cancel</button><button class="btn primary" id="cdo">Open</button></footer>`, sc => {
@@ -1936,7 +1958,7 @@ function pickPeople(o) {   // a picker for invitations: type a name, or pick fro
     const iq = $("#iq", sc), n = () => picked.size;
     const draw = () => { const q = iq.value.trim().toLowerCase(), ids = o.pool.filter(id => U[id].n.toLowerCase().includes(q));
       $("#ic", sc).innerHTML = [...picked].map(id => `<button class="chip" data-unpick="${id}" aria-label="Remove ${esc(U[id].n)}">${esc(first(id))} ×</button>`).join("");
-      $("#il", sc).innerHTML = ids.length ? ids.map(id => `<button class="o${picked.has(id) ? " on" : ""}" data-pickp="${id}" aria-pressed="${picked.has(id)}">${av(U[id].n)}<span class="grow">${esc(U[id].n)}</span>${picked.has(id) ? I.check : ""}</button>`).join("") : `<div class="empty">${o.pool.length ? "Nobody matches." : esc(o.empty)}</div>`;
+      $("#il", sc).innerHTML = ids.length ? ids.map(id => `<button class="o${picked.has(id) ? " on" : ""}" data-pickp="${id}" aria-pressed="${picked.has(id)}">${pav(id)}<span class="grow">${esc(U[id].n)}</span>${picked.has(id) ? I.check : ""}</button>`).join("") : `<div class="empty">${o.pool.length ? "Nobody matches." : esc(o.empty)}</div>`;
       $("#ig", sc).disabled = n() < min; $("#ig", sc).textContent = o.verb(n()); };
     iq.oninput = draw; iq.onkeydown = e => { const f = $("#il [data-pickp]", sc); if (e.key === "Enter" && f && iq.value.trim()) { f.click(); iq.value = ""; draw(); iq.focus(); } };
     sc.addEventListener("click", e => { let b = e.target.closest("[data-pickp]");
@@ -2002,12 +2024,12 @@ function whoReacted(ev, at) { let tab = "";   // who reacted, with a tab for eac
   const draw = root => { const all = Object.entries(ev.rx).filter(([, v]) => v.length); if (!all.length) return closeOverlay(); if (!all.some(x => x[0] === tab)) tab = "";
     $("#rxb", root).innerHTML = `<div class="tabs" role="tablist" style="padding:0">${[["", all.flatMap(x => x[1])], ...all].map(([k, v]) => `<button role="tab" aria-selected="${k === tab}" data-rxtab="${k}">${k || "All"} ${v.length}</button>`).join("")}</div>`
       + all.filter(([k]) => !tab || k === tab).map(([k, v]) => v.map(id => id === "me" ? `<button class="o" data-rxme="${k}"><span style="font-size:1.5rem">${k}</span>${av(U.me.n)}<span class="grow">You<small>Tap to remove</small></span></button>`
-        : `<div class="mem"><span style="font-size:1.5rem">${k}</span>${av(U[id].n)}<span>${esc(U[id].n)}</span></div>`).join("")).join(""); };
+        : `<div class="mem"><span style="font-size:1.5rem">${k}</span>${pav(id)}<span>${esc(U[id].n)}</span></div>`).join("")).join(""); };
   choose("Reactions", '<div id="rxb"></div>', root => { draw(root); root.addEventListener("click", e => { let b = e.target.closest("[data-rxtab]");
     if (b) { e.stopPropagation(); tab = b.dataset.rxtab; draw(root); (b = $('[aria-selected="true"]', root)) && b.focus(); } else if ((b = e.target.closest("[data-rxme]"))) { e.stopPropagation(); react(ev, b.dataset.rxme); draw(root); } }); }, at);
 }
 function chainDlg(ev, at) { const r = R(S.cur); let h = "";   // a reply with the messages it answered, oldest first. Each one jumps to its place
-  for (let p = ev, n = 0; p && n < 6; n++, p = p.reply && r.ev.find(x => x.id === p.reply)) h = `<button class="o" data-goto="${p.id}">${av(U[p.from].n)}<span class="grow" style="min-width:0"><b>${esc(p.from === "me" ? "You" : first(p.from))}</b><span style="display:block;overflow-wrap:anywhere;white-space:pre-wrap">${esc(p.gone ? "Message deleted" : p.body)}</span></span></button>` + h;
+  for (let p = ev, n = 0; p && n < 6; n++, p = p.reply && r.ev.find(x => x.id === p.reply)) h = `<button class="o" data-goto="${p.id}">${pav(p.from)}<span class="grow" style="min-width:0"><b>${esc(p.from === "me" ? "You" : first(p.from))}</b><span style="display:block;overflow-wrap:anywhere;white-space:pre-wrap">${esc(p.gone ? "Message deleted" : p.body)}</span></span></button>` + h;
   choose("Reply chain", h, null, at); }
 function deleteDlg(r, l) { l = [].concat(l); const n = l.length;   // engine.redact for what the engine holds; a message it refused was never sent, and just goes from this page
   if (!l.some(ev => ev.addr)) return confirmDlg(`Remove ${n > 1 ? n + " unsent messages" : "this unsent message"}?`, explain("It was never sent, so nobody else has it.", "", ""), "Remove", "danger", () => { for (const ev of l) { ev.del = true; r.delN = (r.delN || 0) + 1; } drawTimeline(); drawList(); drawBanner(); });
@@ -2025,7 +2047,7 @@ function whyDlg(ev, mode) { const r = R(S.cur), lock = mode === "lock" || !ev, i
     waiting: ["Sent, waiting for a browser to take it", explain("No browser in this chat has taken it yet: none was connected, or none has said so since this page loaded.", "It goes out by itself when one connects while this page is open; Try again sends it once more now.", "")],
     sending: ["Sending", explain("It is being signed and stored.", "", "One tick shows once it is sent.")], sent }[ev.status === "sent" && ev.wait ? "waiting" : ev.status], g = (t, x) => `<div class="grp"><h4>${t}</h4>${x}</div>`;
   const rd = own && ev.addr ? (() => { try { return EN.me.engine.readers(r.room, EN.lib.ev.unhex(ev.addr)).map(engPerson); } catch (er) { return []; } })() : null;   // engine.readers: whose marker is at or past it, by the names you gave; the engine gives no time
-  const body = lock ? enc : !info ? st[1] : `<div class="set"><div class="grow">${own ? "You" : esc(U[ev.from].n)}<small>${dayText(ev.ts)}, ${clock(ev.ts)}${ev.edited ? " · edited" : ""}</small></div></div>${st ? g(st[0], st[1]) : ""}${rd ? g("Read by", (rd.map(id => `<div class="mem">${av(U[id].n)}<span class="grow">${esc(U[id].n)}</span></div>`).join("") || "<div>Nobody yet.</div>") + "<small>As their browsers report it. The engine does not say when.</small>") : ""}`;
+  const body = lock ? enc : !info ? st[1] : `<div class="set"><div class="grow">${own ? "You" : esc(U[ev.from].n)}<small>${dayText(ev.ts)}, ${clock(ev.ts)}${ev.edited ? " · edited" : ""}</small></div></div>${st ? g(st[0], st[1]) : ""}${rd ? g("Read by", (rd.map(id => `<div class="mem">${pav(id)}<span class="grow">${esc(U[id].n)}</span></div>`).join("") || "<div>Nobody yet.</div>") + "<small>As their browsers report it. The engine does not say when.</small>") : ""}`;
   const wait = own && ev.status === "sent" && ev.wait && ev.addr;   // engine.retry(address): announced once more, behind the same Try again
   dialog(`<header><h3>${lock ? sealed ? "Encrypted" : "Not encrypted yet" : info ? "Message info" : st[0]}</h3>${CLOSE}</header><div class="c">${body}</div>${f ? '<footer><button class="btn danger" id="wr">Remove</button><button class="btn primary" id="wt" autofocus>Try again</button></footer>' : wait ? '<footer><button class="btn" data-close>Close</button><button class="btn primary" id="wt" autofocus>Try again</button></footer>' : ""}`,
     sc => { if (wait) $("#wt", sc).onclick = () => { closeOverlay(); engOp(() => EN.me.engine.retry(EN.lib.ev.unhex(ev.addr))).then(() => engSched(), er => engAct("sending it again", () => { throw er; })); };
@@ -2126,7 +2148,7 @@ function suggest() {
   const has = (n, q) => n.toLowerCase().includes(q.toLowerCase()), tag = x => x.name.replace(/\s+/g, "_");   // suggestions come grouped by kind: people, everyone, rooms, commands, emoji
   const rooms = q => S.rooms.filter(x => !x.dm && !x.invite && has(tag(x), q)).slice(0, 5).map(x => ({ g: "Rooms", html: av(x.name, "s") + esc(x.name), ins: "#" + tag(x) + " " }));
   let mm = before.match(/(^|\s)@([\p{L}]*)$/u), items = [];
-  if (mm) items = [...r.members.filter(id => id !== "me" && has(U[id].n, mm[2])).map(id => ({ g: "People", html: av(U[id].n, "s") + esc(U[id].n), ins: "@" + tagOf(id) + " " })),
+  if (mm) items = [...r.members.filter(id => id !== "me" && has(U[id].n, mm[2])).map(id => ({ g: "People", html: pav(id, "s") + esc(U[id].n), ins: "@" + tagOf(id) + " " })),
     ...(r.dm || !has("room everyone", mm[2]) ? [] : [{ g: "Everyone", html: "<b>@room</b>everyone here", ins: "@room " }]), ...(mm[2] ? rooms(mm[2]) : [])];
   else if ((mm = before.match(/(^|\s)#([\p{L}\d_]*)$/u))) items = rooms(mm[2]);
   else if ((mm = before.match(/^()\/([a-z]*)$/))) items = [["me", "say what you are doing"], ["shrug", "add a shrug"], ["spoiler", "hide the text until it is tapped"]].filter(c => c[0].startsWith(mm[2])).map(([c, d]) => ({ g: "Commands", html: `<b>/${c}</b>${d}`, ins: "/" + c + " " }));
@@ -2192,7 +2214,7 @@ function firstRun() {   // once the engine runs: the steps not yet done, then th
   if (EN.link) { const l = EN.link; EN.link = null; engLinkOpen(l); }
 }
 function askName() {
-  const o = stage(`<div class="steps"><i class="on"></i><i></i></div><h2>Your name</h2><p>Kept on this device; other people do not see it. Each person names their own contacts.</p><input id="nm" type="text" aria-label="Your name" maxlength="40" autocomplete="off">${acts(["go", "Continue"])}`);
+  const o = stage(`<div class="steps"><i class="on"></i><i></i></div><h2>Your name</h2><p>${PRISM ? "People you chat with see it. Each of them can also call you by a name only they see." : "Kept on this device; other people do not see it. Each person names their own contacts."}</p><input id="nm" type="text" aria-label="Your name" maxlength="40" autocomplete="off">${acts(["go", "Continue"])}`);
   const go = () => { const v = $("#nm").value.trim(); if (!v) return $("#nm").focus(); setName("me", v); firstRun(); };
   o.onclick = e => { if (e.target.closest("[data-o]")) go(); }; o.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); go(); } };   // the Enter that saves the name must not also press the next screen's button
 }
@@ -2262,10 +2284,12 @@ document.addEventListener("click", e => {
   else if ((b = q("[data-deflevel]"))) { S.set.defaultLevel = b.dataset.deflevel; applySet(); drawList(); }
   else if (q("[data-notifyon]")) askNotify(() => drawYou(1));
   else if (q("[data-acname]")) nameDlg("me");
+  else if ((b = q("[data-mypic]"))) pickPic(b, !!U.me.pic, async u => { try { await engPublish(u ? await EN.me.store.put(engPicBytes(u)) : null); } catch (er) { return toastMsg("The picture was not saved", esc(engWhy(er))); }   // the bytes go into this browser's store; the profile names their address, and a browser that holds the profile may fetch them
+    S.epoch++; S.nk = S.yk = null; drawAll(); toastMsg(u ? "Picture saved" : "Picture removed", u ? "People you chat with see it." : "", [], 3000); });
   else if (q("[data-yback]")) { const was = S.ysub, to = youBack(); S.yfrom = null; if (to === 2) { S.ysub = null; setTab("chats"); } else if (to === 1) { settings(); (b = $(`#you [data-tab="${was}"]`)) && b.focus(); } }   // a screen opened from elsewhere goes back there, not to You
   else if (q("[data-invite]")) invitePeople();
   else if (q("[data-home]")) newChat();
-  else if ((b = q("[data-avbig]"))) { const id = b.dataset.avbig, rm = id === "room" && R(S.cur), n = rm ? rm.name : U[id].n, src = rm ? rm.pic : null;   // a person's or a room's picture, full screen
+  else if ((b = q("[data-avbig]"))) { const id = b.dataset.avbig, rm = id === "room" && R(S.cur), n = rm ? rm.name : U[id].n, src = rm ? rm.pic : U[id].pic || null;   // a person's or a room's picture, full screen
     dialog(`<header><h3>${esc(n)}</h3>${CLOSE}</header><div class="c">${src ? `<img src="${src}" alt="" style="max-width:100%;max-height:100%;border-radius:8px">` : `<span class="av" style="width:240px;height:240px;font-size:6rem;background:hsl(${hue(n)} 42% 44%)">${esc(n.trim()[0].toUpperCase())}</span>`}</div>`, sc => sc.firstChild.classList.add("full"), true); }
 });
 document.addEventListener("click", e => {

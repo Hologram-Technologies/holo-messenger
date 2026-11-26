@@ -12,7 +12,7 @@ const COMBOS = [[320, 'dark'], [320, 'light'], [412, 'dark'], [412, 'light'], [1
       await page.waitForSelector('#onb [data-o="create"]', { timeout: 20000 }); await nox(A, 'welcome');
       ok('the welcome offers one step, create my Prism ID; nothing made up', await E(() => { const t = document.querySelector('#onb').innerText; return /Welcome to Holo Messenger/.test(t) && /Create my Prism ID/.test(t) && !/sample/i.test(t); }));
       await page.click('#onb [data-o="create"]'); await page.waitForSelector('#onb #nm', { timeout: 60000 }); await nox(A, 'name');
-      ok('the name step: kept on this device, others do not see it', await E(() => /Kept on this device/.test(document.querySelector('#onb').innerText) && /other people do not see it/.test(document.querySelector('#onb').innerText)));
+      ok('the name step: people you chat with see it, and each can call you by a name only they see', await E(() => /People you chat with see it/.test(document.querySelector('#onb').innerText) && /a name only they see/.test(document.querySelector('#onb').innerText) && !/other people do not see it/.test(document.querySelector('#onb').innerText)));
       await page.fill('#nm', 'Ada'); await page.keyboard.press('Enter'); await page.waitForSelector('#onb [data-o="ok"]', { timeout: 20000 }); await nox(A, 'notice');
       const nt = await E(() => document.querySelector('#onb').innerText);
       ok('the notice gives why, how and what as plain sentences, with no Why, How or What labels: real browsers, encrypted for the people in each chat, ntfy.sh, Google, network address, both online, other networks through a member device, one step', [/real browsers/, /encrypted for the people in each chat/, /ntfy\.sh/, /Google/, /network address/, /Both people must be online/, /different networks/, /passes messages on/, /one step/].every(re => re.test(nt)) && !/not encrypted|nothing sensitive/i.test(nt) && !/\b(Why|How|What):/.test(nt), nt);
@@ -29,7 +29,7 @@ const COMBOS = [[320, 'dark'], [320, 'light'], [412, 'dark'], [412, 'light'], [1
       await B.page.goto(inv.link); await sleep(600);
       ok('Ben opens the link: a chat is offered, with a name only he sees', /Start a chat/.test(await dlg(B)) && /Name only you see/.test(await dlg(B)), await dlg(B));
       await B.page.fill('#cn2', 'Ada'); await B.page.click('#ok');
-      ok('Ada receives the chat as an invitation, from the start of Ben\'s identity', await W(A, () => S.rooms.some(r => r.dm && r.invite && /^[0-9a-f]{8}…$/.test(U[r.dm].n))));
+      ok('Ada receives the chat as an invitation, from Ben by the name he chose, which she has not given', await W(A, () => S.rooms.some(r => r.dm && r.invite && !U[r.dm].named && !!U[r.dm].pn && U[r.dm].n === U[r.dm].pn)), await A.E(() => S.rooms.filter(r => r.dm).map(r => [U[r.dm].n, U[r.dm].pn, U[r.dm].named])));
       await E(() => previewRoom(S.rooms.find(r => r.dm && r.invite).id)); await sleep(300);
       ok('the invitation asks what to call him', /What do you call them/.test(await dlg(A)));
       await page.fill('#cn2', 'Ben'); await page.click('#pj');
