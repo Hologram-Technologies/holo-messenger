@@ -1,5 +1,7 @@
 # Client-only Phase 1 coverage
 
+2026-11-26: five items listed below left Phase 1 by Ilya's ruling (HM-FEA-168, HM-FEA-172, HM-SUR-184, HM-SUR-137, HM-SUR-314; `docs/phase-1-interface-coverage.md`). Their rows stay as the record of the rules written for them, which are still in the model (`Search.indexStep`, `Search.indexSearchable`, `Session.homeBanner`, `Session.recoveryBanner`); the counts below were not taken again.
+
 Recounted 2026-11-19 against the modules as they are: 161 of 171 items had a rule, 10 have none and say why. The wa-ui pass of 2026-11-20 added two client-only Phase 1 items, each with a rule, and named its new rules beside seven rows they also decide: 163 of 173.
 
 Scope: the 173 Phase 1 items whose engine standing is "not needed" or "proved rule".

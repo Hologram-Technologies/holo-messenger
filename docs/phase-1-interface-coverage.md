@@ -1,5 +1,7 @@
 # Phase 1 interface coverage
 
+2026-11-26, Ilya's ruling: seven items left Phase 1 (drop in the inventory) and their rows here, because the design makes them unnecessary: the search index, its setting and its dialogs (HM-FEA-168, HM-FEA-172, HM-SUR-184), and the encryption reminders, the identity confirmation and confirmed screens and the home banners (HM-SUR-133, HM-SUR-135, HM-SUR-137, HM-SUR-314). Two rows moved to built because the part they lacked was dropped: HM-SUR-060 (a loading and an error state for one chat) and HM-SUR-061 (a run of 100,000 messages). The counts were taken again from the rows: 220 items, 191 built, 23 partly, 6 not built.
+
 2026-11-26, last: four more rows built in the page and checked by fixes.cjs: inviting several people with a count and Invite anyway (HM-JRN-027, HM-SUR-049), this device's key (HM-SUR-233) and a notice that a new version of the page is ready (HM-SUR-249). The counts were taken again from the rows: 189 built, 25 partly, 13 not built.
 
 2026-11-26: pinned engine 4e73f948 (uor-comms b16185b: #49 sealed attachments, #50 locked rows). The page sends and shows files through engine.attach and engine.file, and four page-only items were built. Twenty-one rows were judged again against the page, media.cjs and fixes.cjs: twenty-one moved to built, the camera (HM-FEA-146) and the upload bar (HM-SUR-146) among them. The counts were taken again from the rows: 185 built, 28 partly, 14 not built.
@@ -34,7 +36,7 @@
 
 The page, `client/index.html`, has no sample people, rooms or messages. Every chat is a room on the uor-comms engine (pinned version 4e73f948…, commit b16185b), between real browsers that reach each other through invite links carrying a Prism ID. Nothing is encrypted yet, and the page never shows a message as delivered, read, encrypted or verified, or a person as online.
 
-Scope: the 227 Phase 1 items (226 judged on 2026-11-19, two added on 2026-11-20 by the wa-ui pass, `docs/wa-ui-gap.md`, and HM-SUR-317 removed on 2026-11-22) a person can see or use (features, journeys and surfaces; capabilities are left out), judged against `client/index.html` as it stood on 2026-11-21.
+Scope: the 220 Phase 1 items (226 judged on 2026-11-19, two added on 2026-11-20 by the wa-ui pass, `docs/wa-ui-gap.md`, HM-SUR-317 removed on 2026-11-22, and seven removed on 2026-11-26) a person can see or use (features, journeys and surfaces; capabilities are left out), judged against `client/index.html` as it stood on 2026-11-21.
 
 How it was judged: on 2026-11-21 every row was read again against the page's code, against the acceptance check its inventory row names, and given the lower verdict when torn. This pass read code only; it drove nothing in a browser. Items marked adapt in the inventory were judged on their adapted intent. Where an item needs something the engine does not have yet, the row names it. The engine's limits that recur below: people on different networks meet only through a member's device that passes messages on, one step; there is no encryption, no delivery report (receipts say who has read), no profiles and no Prism ID.
 
@@ -49,16 +51,16 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | identity and devices | 10 | 6 | 4 | 0 |
 | onboarding and recovery | 15 | 9 | 5 | 1 |
 | rooms and membership | 28 | 26 | 2 | 0 |
-| encryption and verification | 15 | 2 | 5 | 8 |
+| encryption and verification | 12 | 2 | 5 | 5 |
 | moderation | 2 | 1 | 1 | 0 |
-| timeline and events | 35 | 31 | 4 | 0 |
+| timeline and events | 35 | 33 | 2 | 0 |
 | composer | 24 | 21 | 3 | 0 |
 | media and attachments | 16 | 16 | 0 | 0 |
-| search | 12 | 9 | 0 | 3 |
+| search | 9 | 9 | 0 | 0 |
 | notifications | 11 | 11 | 0 | 0 |
 | settings | 18 | 17 | 1 | 0 |
-| navigation and layout | 41 | 40 | 0 | 1 |
-| Total | 227 | 189 | 25 | 13 |
+| navigation and layout | 40 | 40 | 0 | 0 |
+| Total | 220 | 191 | 23 | 6 |
 
 | HM ID | domain | name | verdict | where in the page | absent |
 |---|---|---|---|---|---|
@@ -126,9 +128,6 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-SUR-129 | encryption and verification | Verification request dialog and incoming verification | not built | - | verifying other people is not built; own devices join by the frame's link and six digits |
 | HM-SUR-130 | encryption and verification | Emoji compare, complete and cancelled views | not built | - | no emoji comparison: own devices join by six digits in the frame |
 | HM-SUR-132 | encryption and verification | Toast: verification request | not built | - | verifying other people is not built |
-| HM-SUR-133 | encryption and verification | Toast: encryption reminders | not built | - | removed with sample mode: neither reminder's condition can arise (no kit, no other device); Session.homeBanner is kept as a rule copy and not drawn |
-| HM-SUR-135 | encryption and verification | Identity confirmation screen | not built | - | removed with sample mode: no route to confirm an identity from another device or a kit |
-| HM-SUR-137 | encryption and verification | Identity confirmed screen | not built | - | removed with sample mode: nothing is restored, so nothing is confirmed |
 | HM-SUR-138 | encryption and verification | Room footer warnings | built | drawRoom(): "Your role in this group is too low to send messages." when maySend() (offered()) refuses; engOustedWhy() when removed or banned | - |
 | HM-FEA-237 | moderation | Message deletion | built | msgActs() offers Delete where engine.mayRedact allows (EN.may); deleteDlg() then engine.redact; every browser shows "Message deleted" | - |
 | HM-SUR-271 | moderation | Delete message dialogs | partly | deleteDlg() "Delete this message?": removed for everyone, cannot be undone; unsent ones removed from this page only | no reason field: engine.redact carries none |
@@ -144,8 +143,8 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-FEA-091 | timeline and events | Copy text, caption, link | built | doAct "copy" ("Copy text") from msgMenu() or the selection bar | - |
 | HM-FEA-093 | timeline and events | Collapsed room changes | built | flush() folds three or more joins, leaves and changes into one line; "hide these N" | - |
 | HM-FEA-094 | timeline and events | Link safety prompt | built | a[data-ask] click opens "Open this link?" | - |
-| HM-SUR-060 | timeline and events | Room view | partly | drawTimeline(): invited tile() with Join and Decline; joined timeline; the read-only notice when removed (engOustedWhy) | no loading or error state for one chat: chats are drawn from this browser's store, and only the whole engine can fail (engFailed) |
-| HM-SUR-061 | timeline and events | Timeline | partly | drawTimeline() keeps a window of 80 to 240 rows (WIN, MAXW); onScroll() pages back 50 events at a time (engOlder) | 100,000 messages cannot be reached to test: the stress run was removed with sample mode, and no chat between real people has that many |
+| HM-SUR-060 | timeline and events | Room view | built | drawTimeline(): invited tile() with Join and Decline; joined timeline; the read-only notice when removed (engOustedWhy) | - |
+| HM-SUR-061 | timeline and events | Timeline | built | drawTimeline() keeps a window of 80 to 240 rows (WIN, MAXW); onScroll() pages back 50 events at a time (engOlder) | - |
 | HM-SUR-062 | timeline and events | Event tile | built | drawTimeline() row: sender name and picture in groups, clock(), rich() body, "edited", .rxc reactions, tick() with the read state from engine.readers() | - |
 | HM-SUR-063 | timeline and events | Message action bar | built | drawRbar() after a long press: Reply, Copy, Forward, Delete, More (BARACT, barActs, doAct); on wide the bubble arrow .chv opens msgMenu() | - |
 | HM-SUR-064 | timeline and events | Message context menu | built | msgMenu() from msgActs(): only what messageAction() and engine.mayRedact allow | - |
@@ -208,15 +207,12 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-SUR-157 | media and attachments | Timeline item: image / video / sticker | built | rowAtt(): the thumbnail in the box its size gives (attBox), the time over it when there is no caption (Timeline.timeOnMedia), ▶ and the size on a video | no stickers: the engine has none |
 | HM-SUR-161 | media and attachments | Avatar preview | built | data-avbig on the info hero, a person's card and the Profile screen opens a .full dialog: the group's picture, else the initial | - |
 | HM-FEA-167 | search | Message search | built | searchDlg(): this chat or all chats, engAllOf() pages each chat back first, snip() context, a result jumps to its message | - |
-| HM-FEA-168 | search | Encrypted message search (desktop) | not built | - | removed with sample mode: the index dialog is gone; search reads the loaded messages each time, and nothing is encrypted to index |
 | HM-FEA-169 | search | Quick switcher (spotlight) | built | finds() for switcher() on mod+K and the one-pane #filter (findOn): recent chats first, chats, people with no chat (Start chat), the "Search messages for" hand-off | - |
-| HM-FEA-172 | search | Setting: message search index | not built | - | removed with sample mode: no search index to reset |
 | HM-FEA-173 | search | Room list search | built | #filter input redraws drawList() at each key | - |
 | HM-JRN-060 | search | Search messages | built | searchDlg(): scope switch, "Show 30 more", "Searching…", the error note, the note when a chat was cut short at 5,000 events, jump | - |
 | HM-SUR-181 | search | Room list search bar | built | #filter over the list: matching chats, People, "Search messages for" (data-allhits), Messages found; on one pane it opens the switcher on focus (findOn) with a close arrow (#fx) | - |
 | HM-SUR-182 | search | Room search view | built | searchDlg(): "Loading the whole chat from the engine…", "Searching…", error note, "No messages match.", count, data-more | - |
 | HM-SUR-183 | search | Quick switcher dialog | built | switcher(): recent searches (sqChips) and Recent before typing, then chats and people (finds); the one-pane #filter is the same, closed by #fx, Escape or Back | - |
-| HM-SUR-184 | search | Search index dialogs | not built | - | removed with sample mode: no search index |
 | HM-SUR-185 | search | Shortcut: search in room | built | keydown mod+F calls searchDlg() | - |
 | HM-SUR-186 | search | Shortcut: quick switcher | built | keydown mod+K calls switcher() | - |
 | HM-FEA-174 | notifications | Notification rules | built | Notifications screen (youSub "notify"): Notifications, Mentions, Words to watch (#kw, KW in mentionsMe), Show message text, Play a sound | - |
@@ -287,5 +283,4 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-SUR-311 | navigation and layout | Right panel card frame | built | drawPanel() frames each card in CARDS (Links, Roles and permissions) with Back (data-pback, panelBack), title, Close (panelClose) | - |
 | HM-SUR-312 | navigation and layout | Small shared structures | built | pickPeople() #iq with chips, data-unpick, Backspace removes; one search field style (.search, .pin) | - |
 | HM-SUR-313 | navigation and layout | Home tab bar | built | #nav from tabsShown(): Chats and You, a bar under 768 px and a rail on wide screens (drawNav); Spaces waits on FEATURES.spaces | - |
-| HM-SUR-314 | navigation and layout | Home banners | not built | - | the page shows no recovery or new-device banner: the frame asks for no kit by its design; Session.homeBanner is kept as a rule copy and not drawn |
 | HM-SUR-316 | navigation and layout | Global indicators | built | busy() #boot overlay at start and on a resume; toastMsg(); confirmDlg() | - |
