@@ -45,6 +45,29 @@ html{font-size:calc(100% * var(--fz,1))}
   --ok:#4CC38A; --warn:#F0B45A; --bad:#F2777F; --hl:#3A3212; --scrim:rgba(0,0,0,.5);
   --shadow:0 12px 32px rgba(0,0,0,.5),0 1px 3px rgba(0,0,0,.4); color-scheme:dark }
 
+/* In a holospace the host owns the theme, as for every Prism page: it says light, dark or immersive, the root is
+   marked with that word (and .prism), and the page takes Prism's tokens, hologram-light and hologram-dark. Immersive
+   is dark with the host's photo behind: the ground is clear and the surfaces are glass over it. Others' bubbles are
+   cards on the ground; one's own take the accent surface. On its own page none of this applies. */
+:root.prism{--ui:Geist,Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+:root.prism.light{color-scheme:light;
+  --bg:#f3f3ee; --panel:#eae9e1; --raise:#ffffff; --ink:#302b28; --ink2:#6b6660; --ink3:#6b6660;
+  --line:#deddd4; --hover:color-mix(in srgb,#e0dfd6 60%,#eae9e1); --sel:#e0dfd6; --accent:#302b28; --accent-ink:#f3f3ee;
+  --ok:#1f7a4d; --warn:#bb370b; --bad:#e7000b; --scrim:#0a0a0a59}
+:root.prism.dark{color-scheme:dark;
+  --bg:#151312; --panel:#1e1c1b; --raise:#1e1c1b; --ink:#f6f5f4; --ink2:#a6a4a2; --ink3:#a6a4a2;
+  --line:#ffffff1a; --hover:color-mix(in srgb,#282624 60%,#1e1c1b); --sel:#282624; --accent:#e7e5e3; --accent-ink:#1e1c1b;
+  --ok:#5fd18b; --warn:#ec6032; --bad:#ff6467; --scrim:#0a0a0a99}
+:root.prism .bub:not(.uns){--b:var(--raise)} :root.prism .own .bub:not(.uns){--b:var(--sel)}
+:root.prism.light #tl .bub{box-shadow:0 1px 2px #302b2814}
+:root.prism.immersive{--bg:transparent; --hover:#ffffff0f; --sel:#ffffff1a}
+:root.prism.immersive body{background:transparent}
+:root.prism.immersive :is(#nav,#list,#you,#panel,#demo){background:color-mix(in srgb,#1e1c1b 75%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+:root.prism.immersive #room{background:color-mix(in srgb,#151312 45%,transparent)}
+:root.prism.immersive .bub:not(.uns){--b:color-mix(in srgb,#1e1c1b 85%,transparent)} :root.prism.immersive .own .bub:not(.uns){--b:color-mix(in srgb,#3a3836 85%,transparent)}
+:root.prism.immersive :is(#onb,#lock,#boot,.dlg.page){background:color-mix(in srgb,#151312 70%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+:root.prism.immersive .dlg{background:#1e1c1b}
+
 html,body{height:100%;margin:0}
 [hidden]{display:none!important}
 img{max-width:100%}
@@ -272,7 +295,7 @@ button.mem:hover{background:var(--hover)}
 .chips{display:flex;flex-wrap:wrap;gap:4px} .chip{display:flex;align-items:center;gap:4px;height:var(--chip);padding:0 12px;border-radius:99px;background:var(--sel);color:var(--accent);font-weight:600;font-size:var(--meta)}
 .home .btn{margin:4px}
 .meimg{flex:none;width:32px;height:32px;border-radius:50%;object-fit:cover;display:block} .meimg.l{width:56px;height:56px}
-:root[data-contrast="1"]{--ink2:var(--ink);--ink3:color-mix(in srgb,var(--ink) 78%,var(--bg));--line:color-mix(in srgb,var(--ink) 55%,var(--bg))}
+:root[data-contrast="1"],:root.prism[data-contrast="1"]{--ink2:var(--ink);--ink3:color-mix(in srgb,var(--ink) 78%,var(--bg));--line:color-mix(in srgb,var(--ink) 55%,var(--bg))}
 .ri:focus-visible{outline-offset:-2px}
 
 /* the timeline's extras: the drop target, previews */
@@ -340,6 +363,20 @@ progress{width:88px;accent-color:var(--accent)}
 </style>
 </head>
 <body>
+<script>
+// The host's theme, when the page runs as a holospace's View: { holospaceTheme } on asking and on every change, from
+// the frame above alone. The root is marked as prism.css marks it, and data-theme keeps the page's other colours in step.
+if (globalThis.holospace && globalThis.holospace.store) {
+  addEventListener("message", (e) => {
+    const t = e.source === parent && e.data && e.data.holospaceTheme;
+    if (t !== "light" && t !== "dark" && t !== "immersive") return;
+    const root = document.documentElement;
+    root.classList.add("prism"); root.classList.toggle("light", t === "light"); root.classList.toggle("dark", t !== "light"); root.classList.toggle("immersive", t === "immersive");
+    root.dataset.theme = t === "light" ? "light" : "dark";
+  });
+  parent.postMessage({ holospaceAsks: "theme" }, "*");
+}
+</script>
 <div id="demo" role="note">Not encrypted yet, so send nothing sensitive.</div>
 <div id="boot" class="home" role="status"><div><span>Loading…</span></div></div>
 <div id="app">
@@ -1452,7 +1489,7 @@ function drawAll() { S.epoch++; drawList(); drawRoom(); drawPanel(); }
 const redraw = () => { saveDraft(); drawAll(); };
 function applySet() {
   const root = document.documentElement;
-  if (S.set.theme === "system") { if (root.dataset.appTheme) { delete root.dataset.theme; delete root.dataset.appTheme; } } else { root.dataset.theme = S.set.theme; root.dataset.appTheme = "1"; }
+  if (HS) {} else if (S.set.theme === "system") { if (root.dataset.appTheme) { delete root.dataset.theme; delete root.dataset.appTheme; } } else { root.dataset.theme = S.set.theme; root.dataset.appTheme = "1"; }
   root.style.setProperty("--fz", S.set.size / 16); root.style.setProperty("--lw", (S.set.lw || 320) + "px");
   KW = String(S.set.keywords || "").toLowerCase().split(",").map(w => w.trim()).filter(Boolean);
   try { localStorage.setItem("hm-set", JSON.stringify(S.set)); } catch (e) {}
@@ -1607,7 +1644,7 @@ function youSub(t) {   // one settings screen. Every setting sits under the head
     + "<hr>" + irow("data-signout", I.out, "Sign out", PRISM ? "Deletes your chats and settings from this browser" : "Deletes your identity, chats and settings from this browser", " bad");
   if (t === "privacy") return sw("rcSend", "Send read receipts", "Off: this browser sends nobody your receipts. You still see theirs.") + sw("tySend", "Send typing notices", "Seen by people connected to you. Never stored.") + sw("tyShow", "Show typing notices")
     + sw("passOn", "Pass messages on for my chats") + `<div class="yp" style="padding-top:0;color:var(--ink3);font-size:var(--preview)">${explain(...PASSON)}</div>` + `<hr><div class="yp">${privacyText()}</div>`;
-  if (t === "chats") return seg("Theme", "theme2", [["system", "System"], ["light", "Light"], ["dark", "Dark"]], S.set.theme) + sw("contrast", "High contrast")
+  if (t === "chats") return (HS ? "" : seg("Theme", "theme2", [["system", "System"], ["light", "Light"], ["dark", "Dark"]], S.set.theme)) + sw("contrast", "High contrast")
     + `<div class="set col"><span>Text size<small>12 to 24; 16 is your device's size.</small></span><div class="quick" style="justify-content:flex-start;align-items:center"><button class="btn" data-font2="-1" aria-label="Smaller">A−</button><input class="pin" type="number" id="fz" min="12" max="24" value="${S.set.size}" aria-label="Text size in px" style="width:72px;padding:0 4px;text-align:center"><button class="btn" data-font2="1" aria-label="Larger">A+</button></div></div>`
     + sw("modSend", `Send with ${modKey} Enter`, "Enter then adds a new line.") + sw("h12", "12-hour clock", "3:05 pm, not 15:05") + sw("previews", "Message previews") + seg("Sort chats by", "sort", SORTS, S.set.sort);
   if (t === "notify") { const np = "Notification" in window ? Notification.permission : "none", own = S.rooms.filter(r => !r.invite && r.level !== "default");
