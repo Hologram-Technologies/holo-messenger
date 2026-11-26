@@ -618,8 +618,13 @@ const RULES = { source: "the built-in copy", asked: 0, fresh: 0, newQ: 0, got: [
 const schemeClass = u => /^https:/i.test(u) ? 0 : /^http:/i.test(u) ? 1 : /^mailto:/i.test(u) ? 2 : /^javascript:/i.test(u) ? 3 : /^data:/i.test(u) ? 4 : 5;
 async function loadRules() {
   try {
-    const { load } = await import("../worker-runtime/browser.mjs");
-    const app = await load(new URL("../app.holo", HOME).href);
+    // In a holospace the holo is already open and verified there: its rules are asked of it (/_hologram/intent, the app's own
+    // dispatcher, "hex:" and the bytes), so the page neither downloads it again nor checks it a second time. On its own page it loads it.
+    const app = HS ? { identities: { verified: true }, dispatch: async bytes => {
+        const r = await fetch("/_hologram/intent", { method: "POST", body: JSON.stringify({ version: 1, name: "application.invoke", payload: "hex:" + [...bytes].map(b => b.toString(16).padStart(2, "0")).join("") }) });
+        const j = await r.json(); if (!r.ok || j.error || !Array.isArray(j.outputs)) throw new Error("the holospace did not answer: " + (j.error || r.status));
+        return new TextEncoder().encode(j.outputs[0] ?? ""); } }
+      : await (await import("../worker-runtime/browser.mjs")).load(new URL("../app.holo", HOME).href);
     if (!app.identities || !app.identities.verified) throw new Error("the holo did not verify");
     const dec = new TextDecoder(), t0 = performance.now();
     const ask = async (...bytes) => { RULES.asked++; return dec.decode(await app.dispatch(new Uint8Array(bytes))); };
