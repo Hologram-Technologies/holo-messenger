@@ -64,6 +64,53 @@ const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep, closeAll, conn
     await A.E(() => updCheck(true)); await sleep(500);
     ok('it is not said twice', await A.E(() => [...document.querySelectorAll('.toast')].filter(t => /A new version is ready/.test(t.textContent)).length === 1));
     S0.setPage(null); fs.rmSync(path.dirname(newer), { recursive: true, force: true }); await closeAll(A);
+    // block (HM-SUR-005, HM-SUR-012, HM-FEA-047): a list of this browser, about the direct chat
+    const ben = await A.E(() => Object.keys(U).find(k => U[k].n === 'Ben'));
+    await A.E(() => openRoom(S.rooms.find(r => r.dm && U[r.dm].n === 'Ben').id)); await B.E(() => openRoom(S.rooms.find(r => r.dm && U[r.dm].n === 'Ada').id));
+    ok('a person\'s rows offer Block and Share contact', await A.E(id => { const h = personRows(id); return /data-pa="block:/.test(h) && /Block/.test(h) && /data-pa="share:/.test(h) && /Share contact/.test(h); }, ben));
+    await A.E(id => blockDlg(id), ben); ok('Block asks first, and says it is kept in this browser and they are not told', /Block Ben\?/.test(await dlg(A)) && /kept in this browser only/.test(await dlg(A)) && /they are not told/.test(await dlg(A)), await dlg(A));
+    await A.page.click('#scrim .btn.danger'); await sleep(600);
+    ok('blocked: the box in their chat is replaced by a line with Unblock', await W(A, () => /You blocked Ben/.test((document.querySelector('#comp') || {}).innerText || '') && !document.querySelector('#ta') && !!document.querySelector('#comp [data-pa^="unblock:"]')), await A.E(() => (document.querySelector('#comp') || {}).innerText));
+    await A.E(() => { S.cur = null; drawRoom(); drawList(); }); await B.E(() => { document.querySelector('#ta').value = 'Sent while blocked'; send(); });
+    ok('what Ben sends directly now reaches Ada\'s engine, and is not shown or counted', await W(A, () => { const r = S.rooms.find(x => x.dm && U[x.dm].n === 'Ben'); return r.ev.some(e => e.body === 'Sent while blocked' && e.blk && e.del); }, null, 20000) && await A.E(() => { const r = S.rooms.find(x => x.dm && U[x.dm].n === 'Ben'); return unread(r) === 0 && !/Sent while blocked/.test(document.querySelector('#rooms').innerText); }), await A.E(() => { const r = S.rooms.find(x => x.dm && U[x.dm].n === 'Ben'); return [unread(r), r.ev.slice(-2).map(e => [e.body, e.blk, e.del])]; }));
+    await A.E(() => { setTab('you'); settings('privacy'); }); await sleep(200);
+    ok('Privacy lists Ben under Blocked people, with Unblock', await A.E(() => { const t = document.querySelector('#you').innerText; return /Blocked people/.test(t) && /Ben/.test(t) && !!document.querySelector('#you [data-pa^="unblock:"]'); }));
+    await A.page.click('#you [data-pa^="unblock:"]'); await A.E(() => setTab('chats')).catch(() => {});
+    ok('unblocked: what he sent meanwhile shows again', await W(A, () => { const r = S.rooms.find(x => x.dm && U[x.dm].n === 'Ben'); return r.ev.some(e => e.body === 'Sent while blocked' && !e.blk && !e.del); }, null, 15000));
+    ok('the block is kept across a reload', await A.E(async id => { setBlock(id, true); await new Promise(f => setTimeout(f, 500)); return blocked(id); }, ben) && (await A.page.reload(), await W(A, () => EN.ready === 1, null, 60000)) && await A.E(() => blocked(Object.keys(U).find(k => U[k].n === 'Ben'))));
+    // an invitation from someone blocked is not listed
+    await B.E(async () => { const room = await EN.me.engine.createRoom(); await EN.me.engine.invite(room, EN.ids.get(Object.keys(U).find(k => U[k].n === 'Ada'))); window.blkRoom = EN.lib.ev.hex(room); });
+    const br = await B.E(() => blkRoom); await W(A, k => EN.me.engine.rooms().some(r => EN.lib.ev.hex(r) === k), br, 20000); await sleep(1200);
+    ok('Ben, blocked, invites Ada to a group: her engine holds it, her list does not show it', await A.E(k => EN.me.engine.rooms().some(r => EN.lib.ev.hex(r) === k) && !S.rooms.some(r => r.eng === k), br));
+    await A.E(() => setBlock(Object.keys(U).find(k => U[k].n === 'Ben'), false));
+    ok('unblocked: the invitation is listed', await W(A, k => S.rooms.some(r => r.eng === k && r.invite), br, 15000));
+    // a person's link opens their card (HM-FEA-011), and the card shares it
+    const camHex = await Cm.E(() => EN.me.hex);
+    await B.E(() => previewRoom(S.rooms.find(r => !r.dm && r.invite).id, 'joining')); await W(B, () => S.rooms.some(r => !r.dm && !r.invite), null, 20000); await B.E(() => closeOverlay());
+    await Cm.E(() => previewRoom(S.rooms.find(r => !r.dm && r.invite).id, 'joining')); await W(Cm, () => S.rooms.some(r => !r.dm && !r.invite), null, 20000); await Cm.E(() => closeOverlay());
+    ok('Ben comes to know Cam through the group they share, with no chat between them', await W(B, h => { const id = EN.who.get(h); return !!id && engKnown(id) && !EN.me.engine.findDirect(EN.lib.ev.unhex(h)); }, camHex, 30000));
+    await B.E(h => engLinkOpen(prInvite(PAGE, EN.lib.ev.unhex(h))), camHex);
+    ok('opening Cam\'s link shows Cam\'s card, with Message', await W(B, () => { const t = (document.querySelector('#scrim') || {}).innerText || ''; return /Holo ID/.test(t) && /Message/.test(t) && !/Start a chat/.test(t); }, null, 8000), await dlg(B)); await closeAll(B);
+    const shared = await B.E(async h => { let got = ''; const w = navigator.clipboard.writeText; navigator.clipboard.writeText = t => { got = t; return Promise.resolve(); }; personAct('share', EN.who.get(h)); await new Promise(f => setTimeout(f, 300)); navigator.clipboard.writeText = w; return got; }, camHex);
+    ok('Share contact copies a link that carries only Cam\'s Prism ID', shared.endsWith('#p1.' + camHex), shared); await closeAll(B);
+    // the profile dialog holds the picture too (HM-SUR-013)
+    await A.E(() => nameDlg('me')); ok('Your name: the dialog shows your picture with a way to choose one, beside the name', await A.E(() => { const s = document.querySelector('#scrim'); return !!s.querySelector('#mp') && !!s.querySelector('#mpb') && !!s.querySelector('#cn2'); })); await closeAll(A);
+    // the link shortcut (HM-SUR-107)
+    await A.E(() => { openRoom(S.rooms.find(r => r.dm && U[r.dm].n === 'Cam').id); const t = document.querySelector('#ta'); t.value = ''; t.focus(); }); await A.page.keyboard.press('Control+Shift+K');
+    ok('Ctrl Shift K writes a link in the box, the address ready to type over', await A.E(() => { const t = document.querySelector('#ta'); return t.value === '[text](https://)' && t.value.slice(t.selectionStart, t.selectionEnd) === 'https://' && !document.querySelector('#scrim'); }), await A.E(() => document.querySelector('#ta').value));
+    await A.E(() => { document.querySelector('#ta').value = ''; grow(); }); await A.page.keyboard.press('Control+K');
+    ok('Ctrl K alone still opens the switcher', await W(A, () => !!document.querySelector('#scrim'), null, 3000)); await closeAll(A);
+    // onboarding (HM-JRN-023): the name can be skipped, and notifications are a step
+    const N = await S0.open({ fresh: true, hash: null, offer: true }); all.push(N);
+    await N.ctx.addInitScript(() => { try { Object.defineProperty(Notification, 'permission', { get: () => 'default' }); if (!localStorage.getItem('fx-once')) { localStorage.setItem('fx-once', '1'); const s = JSON.parse(localStorage.getItem('hm-set') || '{}'); s.promptOff = false; localStorage.setItem('hm-set', JSON.stringify(s)); } } catch (e) {} });   // the harness turns the notification offer off for every suite; here it is on, as for a person, and the browser has not been asked yet
+    await N.page.goto(S0.URL); await N.page.waitForSelector('#onb [data-o="create"]', { timeout: 20000 }); await N.page.click('#onb [data-o="create"]'); await N.page.waitForSelector('#onb #nm', { timeout: 60000 });
+    ok('the name step offers Skip', await N.E(() => !!document.querySelector('#onb [data-o="skip"]')));
+    await N.page.click('#onb [data-o="skip"]'); await N.page.waitForSelector('#onb [data-o="ok"]', { timeout: 20000 }); await N.page.click('#onb [data-o="ok"]');
+    ok('then notifications are a step of their own, asked before the chats', await W(N, () => /Notifications/.test((document.querySelector('#onb h2') || {}).textContent || '') && !!document.querySelector('#onb [data-o="on"]') && !!document.querySelector('#onb [data-o="no"]'), null, 20000), await N.E(() => (document.querySelector('#onb') || {}).innerText));
+    await N.page.click('#onb [data-o="no"]');
+    ok('Not now: the chats open, with no name published', await W(N, () => EN.ready === 1 && !document.querySelector('#onb'), null, 30000) && await N.E(() => U.me.n === 'You' && ((EN.me.engine.profiles.of(EN.me.identity) || {}).name || '') === ''));
+    await N.page.reload(); await W(N, () => EN.ready === 1, null, 60000); await sleep(500);
+    ok('after a reload neither step shows again', await N.E(() => !document.querySelector('#onb')));
     for (const [n, p] of [['Ada', A], ['Ben', B]]) { const x = await p.nox(); ok(`${n}: no sideways scroll`, !x.length, x); ok(`${n}: no console errors`, !p.errors.length, p.errors); }
   } catch (e) { C.threw(e); }
   for (const p of all) await p.ctx.close().catch(() => {}); await S0.stop(); C.done(); })();
