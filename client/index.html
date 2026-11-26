@@ -2238,6 +2238,7 @@ function passOffer() {   // once, on a computer, after the first chat exists: an
   toastMsg("Pass messages on for your chats?", PASSON.join(" ") + " You can change it in Privacy.", [["Turn on", () => { S.set.passOn = true; applySet(); drawYou(1); }], ["Not now", () => {}]], 0);
 }
 function welcome() {   // the first screen of a browser with no identity
+  if (HS && globalThis.holospace.prism) return engineStart();   // a holospace that offers the visitor's Prism ID (Prism Foundry, or the holospace itself): there is nothing to create, so no screen asks; the chats start under it
   const o = stage(`<h2>Welcome to Holo Messenger</h2><p>Chat browser to browser, with no account and no password. You chat as your Prism ID, which your other devices can join.</p>${EN.link ? `<p>You opened an invite link. You can chat with its sender once your Prism ID is made.</p>` : ""}${acts(["create", "Create my Prism ID"])}`);
   o.onclick = e => { if (!e.target.closest("[data-o]")) return; stage(`<h2>Creating your Prism ID…</h2><p>Making it in this browser.</p><progress style="width:100%" aria-label="Creating your Prism ID"></progress>`); engineStart(); };
 }
