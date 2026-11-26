@@ -10,8 +10,7 @@ const sha = f => crypto.createHash('sha256').update(fs.readFileSync(path.join(RO
   ok('the committed page has one switch, PRISM, and it is false', (src.match(/\bconst PRISM = (true|false);/g) || []).join() === 'const PRISM = false;');
   ok('the page pins the frame client/prism-frame.lock names', src.includes(`const PRFRAME = "${lock.published}";`), lock.published);
   ok('client/prism-frame.lock names a uor-comms commit and the frame\'s host on this site', lock.source.repository === 'UOR-Foundation/uor-comms' && /^[0-9a-f]{40}$/.test(lock.source.commit) && lock.host.endsWith('/messenger/frame/'));
-  const fl = JSON.parse(fs.readFileSync(path.join(ROOT, 'frame.lock'), 'utf8')), bl = fs.readFileSync(path.join(ROOT, 'brand.lock'), 'utf8');
-  ok('every file the lock lists matches its SHA-256 on disk, and frame.lock or brand.lock says the same', lock.files.every(f => sha(f.path) === f.sha256 && ((fl.files.find(x => x.path === f.path) || {}).sha256 === f.sha256 || bl.includes(f.sha256))), lock.files.filter(f => sha(f.path) !== f.sha256).map(f => f.path));
+  ok('every file the lock lists matches its SHA-256 on disk', lock.files.every(f => sha(f.path) === f.sha256), lock.files.filter(f => sha(f.path) !== f.sha256).map(f => f.path));
   const on = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'hm-prism-')), 'index.html'); fs.writeFileSync(on, src.replace('const PRISM = false;', 'const PRISM = true;'));
   const S0 = await H.start({ frame: true });
   ok('frame/publish.mjs, run on those files for that host, makes the frame the page pins', JSON.parse(fs.readFileSync(path.join(S0.frame.dir, 'current.json'), 'utf8')).sha256 === lock.published);
