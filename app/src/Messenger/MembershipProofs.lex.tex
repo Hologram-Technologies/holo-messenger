@@ -9,7 +9,7 @@ theorem{
   parameters: [busy : Nat],
   statement: ((Messenger.Membership::previewBar 2 busy) = 0),
   proof: linear_arithmetic{definitions: [Messenger.Membership::previewBar]},
-  axioms: [propext]
+  axioms: [Quot.sound, propext]
 }
 
 theorem{

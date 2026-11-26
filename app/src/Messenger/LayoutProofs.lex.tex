@@ -53,7 +53,7 @@ theorem{
   parameters: [width : Nat],
   statement: ((Messenger.Layout::rightPanelMode width 0) = 0),
   proof: linear_arithmetic{definitions: [Messenger.Layout::rightPanelMode]},
-  axioms: [propext]
+  axioms: [Quot.sound, propext]
 }
 
 theorem{
@@ -125,7 +125,7 @@ theorem{
   parameters: [callsBuilt : Nat, spacesBuilt : Nat, statusBuilt : Nat],
   statement: ((Messenger.Layout::tabShown 0 callsBuilt spacesBuilt statusBuilt) = 1),
   proof: linear_arithmetic{definitions: [Messenger.Layout::tabShown]},
-  axioms: [propext]
+  axioms: [Quot.sound, propext]
 }
 
 theorem{
@@ -345,7 +345,7 @@ theorem{
   parameters: [roomOpen : Nat, depth : Nat, items : Nat],
   statement: ((Messenger.Layout::panelShows 0 roomOpen depth items) = 0),
   proof: linear_arithmetic{definitions: [Messenger.Layout::panelShows]},
-  axioms: [propext]
+  axioms: [Quot.sound, propext]
 }
 
 theorem{
@@ -451,7 +451,7 @@ theorem{
   parameters: [sharesPresence : Nat, online : Nat],
   statement: ((Messenger.Layout::onlineShown 0 sharesPresence online) = 0),
   proof: linear_arithmetic{definitions: [Messenger.Layout::onlineShown]},
-  axioms: [propext]
+  axioms: [Quot.sound, propext]
 }
 
 theorem{

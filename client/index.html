@@ -362,6 +362,9 @@ progress{width:88px;accent-color:var(--accent)}
 <div id="toasts" aria-live="polite"></div><div id="notes" aria-live="polite"></div>
 
 <script>
+const HS = !!(globalThis.holospace && globalThis.holospace.store);   // run as a holospace's View
+const HOME = HS ? "https://hologram-technologies.github.io/holo-messenger/messenger/" : document.baseURI;   // where this page is published: its rules, frame and emoji are read from there
+const PAGE = HS ? HOME : location.href.split("#")[0];   // the address the links this page writes open
 "use strict";
 /* ==================== data and rules ==================== */
 /* Real people only: every chat is a room on the uor-comms engine, between real browsers. Nothing here is made up. */
@@ -556,8 +559,8 @@ const RULES = { source: "the built-in copy", asked: 0, fresh: 0, newQ: 0, got: [
 const schemeClass = u => /^https:/i.test(u) ? 0 : /^http:/i.test(u) ? 1 : /^mailto:/i.test(u) ? 2 : /^javascript:/i.test(u) ? 3 : /^data:/i.test(u) ? 4 : 5;
 async function loadRules() {
   try {
-    const { load } = await import(new URL("../worker-runtime/browser.mjs", document.baseURI).href);
-    const app = await load(new URL("../app.holo", document.baseURI).href);
+    const { load } = await import("../worker-runtime/browser.mjs");
+    const app = await load(new URL("../app.holo", HOME).href);
     if (!app.identities || !app.identities.verified) throw new Error("the holo did not verify");
     const dec = new TextDecoder(), t0 = performance.now();
     const ask = async (...bytes) => { RULES.asked++; return dec.decode(await app.dispatch(new Uint8Array(bytes))); };
@@ -620,7 +623,7 @@ const engContentWhy = (r, text) => { const n = engBytes(text), k = engMentions(r
     : k > ENGLIMIT.mentions ? ["Too many people mentioned", explain(`A message can mention up to ${ENGLIMIT.mentions} people; this one mentions ${k}.`, "Mention fewer, or use @room.", kept)] : null; };
 const engLog = t => { (EN.log = EN.log || []).push(t); if (EN.log.length > 200) EN.log.shift(); };
 async function engineLoad() {   // host/README.md, "Loading it in a page": pin the version, check every file's BLAKE3 against the manifest and the version against the file list
-  const t0 = performance.now(), { blake3, blake3Hex, loadArchive } = await import(new URL("../worker-runtime/index.mjs", document.baseURI).href);
+  const t0 = performance.now(), { blake3, blake3Hex, loadArchive } = await import("../worker-runtime/index.mjs");
   const dir = ENGV.base + ENGV.version + "/", get = async n => { let r; try { r = await fetch(dir + n, { cache: "no-store" }); } catch (e) { throw `${n} could not be fetched (${engWhy(e)})`; } if (!r.ok) throw `${n}: the site answered ${r.status}`; return new Uint8Array(await r.arrayBuffer()); };
   let man; const raw = await get("manifest.json"); try { man = JSON.parse(new TextDecoder().decode(raw)); } catch (e) { throw "manifest.json is not JSON"; }
   const names = Object.keys(man.files || {}).sort(), want = ["content.mjs", "engine.mjs", "event.mjs", "kernel.mjs", "room-kernel.holo", "store.mjs", "transport.mjs", "trust.mjs"];
@@ -653,7 +656,7 @@ const PRFRAME = "9dc2d87334821dc739e34545b4a845ffd25987b702987503d1282761a47e581
 const LINKRE = PRISM ? /#(p1|pg1|uc1|ug1)\./ : /#u[cg]1\./, prHex = b => [...b].map(x => x.toString(16).padStart(2, "0")).join(""), prBytes = h => Uint8Array.from(h.match(/../g), x => parseInt(x, 16));
 let prF = null;
 const prFrame = () => prF ??= (async () => {   // fetched from this site, checked against its SHA-256, run from a blob of the checked bytes; mounted out of sight, as Foundry does, so only its centred panel shows
-  const b = await (await fetch(new URL(`frame/${PRFRAME}/prism-frame.mjs`, document.baseURI))).arrayBuffer(), h = prHex(new Uint8Array(await crypto.subtle.digest("SHA-256", b)));
+  const b = await (await fetch(new URL(`frame/${PRFRAME}/prism-frame.mjs`, HOME))).arrayBuffer(), h = prHex(new Uint8Array(await crypto.subtle.digest("SHA-256", b)));
   if (h !== PRFRAME) throw `the Prism frame has SHA-256 ${h}; this page pins ${PRFRAME}`;
   const u = URL.createObjectURL(new Blob([b], { type: "text/javascript" })); try { await import(u); } finally { URL.revokeObjectURL(u); }
   try { localStorage.setItem("prism-theme", S.set.theme === "dark" || S.set.theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); } catch (e) {}   // the frame draws its panel in the page's theme
@@ -692,7 +695,7 @@ function prBook(s, L) {   // what the page asked of the device book, from the si
   return Object.assign(s, { devicesOf: t => s.keysOf(L.ev.hex(t)), invite: base => prInvite(base, s.identity), accept: link => (prLink(link) || {}).id || null, onLearn: f => heard.push(f) }); }
 async function prOld() {   // a browser identity or its chats from before Prism ID (decision 26)
   let was = ""; try { was = localStorage.getItem(ENGON) || ""; } catch (e) {} if (/^real /.test(was)) return true;
-  try { return (await indexedDB.databases()).some(d => ["holo-messenger-engine", "uor-comms:holo-messenger-device"].includes(d.name)); } catch (e) { return false; } }
+  if (HS) return false; try { return (await indexedDB.databases()).some(d => ["holo-messenger-engine", "uor-comms:holo-messenger-device"].includes(d.name)); } catch (e) { return false; } }
 function prFresh() {   // no migration: said once, then cleared, and the page starts again
   stage(`<h2>Starting again with Prism ID</h2><p>Chats made before Prism ID cannot be kept, so they are cleared from this browser. You start again under your Prism ID.</p>${acts(["fresh", "Start again"])}`).onclick = e => { if (!e.target.closest("[data-o]")) return;
     Promise.all(["holo-messenger-engine", "uor-comms:holo-messenger-device"].map(engDrop)).then(() => { try { for (const k of Object.keys(localStorage)) if (k.startsWith("uor-comms:holo-messenger-device") || ["hm-engine-on", "hm-local", "hm-ui"].includes(k)) localStorage.removeItem(k); } catch (e) {} location.reload(); }); };
@@ -705,12 +708,13 @@ async function prDevices() {   // You, Devices: the frame's own panel, on its li
    your own name and the names you give people; and "hm-engine-on" in localStorage, so a reload resumes. Sign out deletes all of it, with the page's preferences (hm- keys) */
 const ENGDB = PRISM ? "holo-messenger-prism" : "holo-messenger-engine", ENGON = "hm-engine-on", engStoreName = id => "holo-messenger-" + id, ENGDEV = PRISM ? "prism" : "device";
 const idbDo = q => new Promise((ok, no) => { q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
-const engDbOpen = () => new Promise((ok, no) => { let made = false; const q = indexedDB.open(ENGDB, 1);
+const engDbOpen = () => HS ? holospace.store.keys(ENGDB + "/").then(k => ({ db: { hs: true, close() {} }, made: k.length === 0 })) : new Promise((ok, no) => { let made = false; const q = indexedDB.open(ENGDB, 1);
   q.onupgradeneeded = () => { made = true; q.result.createObjectStore("people"); q.result.createObjectStore("meta"); }; q.onsuccess = () => ok({ db: q.result, made }); q.onerror = () => no(q.error); });
-const engDbPut = (s, k, v) => EN.db ? idbDo(EN.db.transaction(s, "readwrite").objectStore(s).put(v, k)) : Promise.resolve();
-const engDbAll = async s => { const o = EN.db.transaction(s, "readonly").objectStore(s), [k, v] = await Promise.all([idbDo(o.getAllKeys()), idbDo(o.getAll())]); return new Map(k.map((x, i) => [x, v[i]])); };
+const engDbPut = (s, k, v) => !EN.db ? Promise.resolve() : EN.db.hs ? holospace.store.set(`${ENGDB}/${s}/${k}`, v) : idbDo(EN.db.transaction(s, "readwrite").objectStore(s).put(v, k));
+const engDbDel = (s, k) => !EN.db ? Promise.resolve() : EN.db.hs ? holospace.store.delete(`${ENGDB}/${s}/${k}`) : idbDo(EN.db.transaction(s, "readwrite").objectStore(s).delete(k));
+const engDbAll = async s => { if (EN.db.hs) { const p = `${ENGDB}/${s}/`; return new Map((await holospace.store.entries(p)).map(([k, v]) => [k.slice(p.length), v])); } const o = EN.db.transaction(s, "readonly").objectStore(s), [k, v] = await Promise.all([idbDo(o.getAllKeys()), idbDo(o.getAll())]); return new Map(k.map((x, i) => [x, v[i]])); };
 const engMeta = (k, v) => { EN.meta.set(k, v); engDbPut("meta", k, v).catch(e => engLog("a page record was not kept: " + engWhy(e))); };   // the book, whom to look for, the edits and reactions seen, and the names you gave: kept with the keys. Room names, descriptions and pictures are the engine's (state)
-const engDrop = n => new Promise(ok => { const q = indexedDB.deleteDatabase(n); q.onsuccess = q.onerror = q.onblocked = () => ok(); });
+const engDrop = n => new Promise(ok => { try { const q = indexedDB.deleteDatabase(n); q.onsuccess = q.onerror = q.onblocked = () => ok(); } catch (e) { ok(); } });
 /* the earlier in-tab engine mode ran one engine per made-up person in this tab, each with its own store, IndexedDB "uor-comms:holo-messenger-<person>". That mode is gone;
    a browser that ran it would keep those databases forever, so each load deletes them if they are there, with their markers. Nothing else uses these names */
 const ENGOLD = ["me", "amara", "tomas", "yuki", "lena", "dev", "sofia", "omar"].map(id => "uor-comms:" + engStoreName(id));
@@ -720,7 +724,7 @@ async function engWipe() {   // deletes every engine database in this browser an
   try { clearInterval(EN.tick); EN.me && EN.me.transport && EN.me.transport.stop(); } catch (e) {}
   try { EN.me && EN.me.kept && EN.me.kept.close(); } catch (e) {}
   try { EN.db && EN.db.close(); } catch (e) {} EN.db = null;
-  await Promise.all([ENGDB, "uor-comms:" + engStoreName(ENGDEV)].map(engDrop));
+  await (HS ? holospace.store.clear() : Promise.all([ENGDB, "uor-comms:" + engStoreName(ENGDEV)].map(engDrop)));
   try { for (const k of Object.keys(localStorage)) if (k.startsWith("uor-comms:holo-messenger-")) localStorage.removeItem(k); localStorage.removeItem(ENGON); } catch (e) {}
 }
 function engLost(kind) {   // what restore found, said before anything is shown: never a partial set of chats as if it were all
@@ -908,7 +912,7 @@ function engMarkRead(r, any) {   // engine.markRead: when the chat's newest mess
   const e = [...r.ev].reverse().find(x => x.addr && !x.pend); if (!e || r.mk === e.addr) return; r.mk = e.addr;
   EN.me.engine.markRead(r.room, EN.lib.ev.unhex(e.addr)).then(m => { if (m) engSched(); }).catch(er => { r.mk = null; engLog("marking read failed: " + engWhy(er)); }); }
 function engInviteDlg() {   // book.invite(base): this device's key and a fresh one-time token, as a link and its picture code
-  const link = EN.me.book.invite(location.href.split("#")[0]);
+  const link = EN.me.book.invite(PAGE);
   dialog(`<header><h3>Invite someone</h3>${CLOSE}</header><div class="c">${(PRISM ? explain("This link lets people reach you.", "Send it, or let them scan the code: when they open it while you are both online, your browsers connect and either of you can start a chat.", "It carries only your Prism ID, so anyone who has it can reach you.") : explain("This link lets one person reach you.", "Send it, or let them scan the code: when they open it while you are both online, your browsers connect and either of you can start a chat.", "It works once, so make a new link for each person. Anyone who sees it learns your device key."))}<div class="addr">${esc(link)}</div>${qrPic(link, "Picture code of your invite link")}</div>
     <footer><button class="btn" data-close>Close</button><button class="btn primary" id="shc" autofocus>Copy link</button></footer>`, sc => { $("#shc", sc).onclick = () => copyText(link, "Link copied", PRISM ? "Anyone who has it can reach you." : "It works once, for one person."); });
 }
@@ -930,7 +934,7 @@ function engLinkOpen(link) {   // an invite link opened: transport.reach(book.ac
 }
 /* group links (uor-comms decision 23): <page>#ug1.<room>.<a person's invite>. The opener accepts the person, asks a connected browser for transport.preview(room), which gives the name,
    picture and number of members only, and joins an open room after transport.hold(room). With Prism ID a group's link is #pg1 (prInvite) */
-const engGroupLinkOf = r => { const base = location.href.split("#")[0], p = EN.me.book.invite(base); return base + "#ug1." + r.eng + "." + p.slice(p.indexOf("#") + 1); };
+const engGroupLinkOf = r => { const base = PAGE, p = EN.me.book.invite(base); return base + "#ug1." + r.eng + "." + p.slice(p.indexOf("#") + 1); };
 function engGroupLinkDlg(r) { const link = engGroupLinkOf(r);
   dialog(`<header><h3>Group link</h3>${CLOSE}</header><div class="c">${explain("Whoever opens it can reach you and see the group's name, picture and number of members, never its messages or its members.", r.open ? "Anyone with the link may then join." : "The group is invite only, so someone in it has to invite them.", "It works for one person, so make a new one for each.")}<div class="addr">${esc(link)}</div>${qrPic(link, "Picture code of the group link")}</div>
     <footer><button class="btn" data-close>Close</button><button class="btn primary" id="shc" autofocus>Copy link</button></footer>`, sc => { $("#shc", sc).onclick = () => copyText(link, "Link copied", "It works for one person."); }); }
@@ -966,6 +970,24 @@ function engReached(h) {   // a key learned: if nobody in a chat of yours has it
   if (!id || S.rooms.some(r => [...r.members, ...(r.invited || []), ...(r.banned || [])].includes(id))) return; EN.asked.add(h);
   toastMsg("Someone opened your invite link", `They show as ${h.slice(0, 8)} until you name them.`, [["Name them", () => nameDlg(id)], ["Not now", () => {}]], 0);
 }
+/* the engine's store as uor-comms host/store.mjs browserStore keeps it (bytes by address, events, read marks, and whether the browser cleared it),
+   kept in the holospace's store for this app when the page runs as its View */
+async function hsStore(L, name) {
+  const st = holospace.store, P = `uor-comms:${name}/`, hex = L.ev.hex, unhex = L.ev.unhex;
+  let n = (await st.keys(P + "b/")).length, held = (await st.get(P + "held")) === 1;
+  const evicted = held && n === 0, remember = async () => { if (!held) { held = true; await st.set(P + "held", 1); } };
+  return {
+    async put(bytes, claimed) { const a = L.hash(bytes); if (claimed && hex(claimed) !== hex(a)) throw new Error("store.address-mismatch"); const k = P + "b/" + hex(a); if ((await st.get(k)) == null) { await st.set(k, bytes.slice()); n++; } await remember(); return a; },
+    async get(a) { const b = await st.get(P + "b/" + hex(a)); return b ? new Uint8Array(b) : null; },
+    async has(a) { return (await st.get(P + "b/" + hex(a))) != null; },
+    async delete(a) { await st.delete(P + "b/" + hex(a)); },
+    async putEvent({ address, bytes, signature }) { await st.set(P + "e/" + hex(address), { bytes: bytes.slice(), signature: signature ? signature.slice() : null }); await remember(); },
+    async putMark(m) { await st.set(P + "m/" + hex(m.room), { room: m.room.slice(), address: m.address.slice(), signature: m.signature ? m.signature.slice() : null }); },
+    async marks() { return (await st.entries(P + "m/")).map(([, m]) => ({ room: new Uint8Array(m.room), address: new Uint8Array(m.address), signature: m.signature ? new Uint8Array(m.signature) : null })); },
+    async events() { return (await st.entries(P + "e/")).map(([k, v]) => ({ address: unhex(k.slice(P.length + 2)), bytes: new Uint8Array(v.bytes), signature: v.signature ? new Uint8Array(v.signature) : null })); },
+    evicted, get size() { return n; }, close() {},
+  };
+}
 async function engineStart(resume) {   // resume: engine mode was on before this load, so the engine is opened on its kept store and restored, not made anew
   if (EN.on || EN.starting) return; EN.starting = 1; const t0 = performance.now(), slow = setTimeout(() => busy(resume ? "Restoring…" : "Starting…"), resume ? 300 : 0);
   if (resume) { engReset(); $("#demo").textContent = "Restoring your chats…"; drawAll(); drawRoom(); }
@@ -975,13 +997,13 @@ async function engineStart(resume) {   // resume: engine mode was on before this
     if (resume && !(PRISM ? /^prism / : /^real /).test(was)) lost = "older";   // the earlier in-tab engine mode, with made-up people in this tab: its chats cannot go on between browsers
     if (!resume) await engWipe();
     const { db, made } = await engDbOpen(); EN.db = db; const recs = made ? new Map() : await engDbAll("people"), meta = made ? new Map() : await engDbAll("meta");
-    let own = recs.get("own"); const kept = await L.browserStore(L.hash, { name: engStoreName(ENGDEV) }), sig = PRISM && await prSigner(L, kept);
+    let own = recs.get("own"); const kept = await (HS ? hsStore(L, engStoreName(ENGDEV)) : L.browserStore(L.hash, { name: engStoreName(ENGDEV) })), sig = PRISM && await prSigner(L, kept);
     if (sig && own && L.ev.hex(own.identity) !== L.ev.hex(sig.identity)) lost = "keys";   // the frame holds another Prism id now (this device was removed, or the id was replaced): the chats kept here are not its
     if (resume && !lost && !own) lost = "keys"; if (resume && !lost && kept.evicted) lost = "evicted";
     EN.me = { kept };
     if (!lost) {
       if (!own) { own = sig ? { identity: sig.identity } : { identity: crypto.getRandomValues(new Uint8Array(32)), ...(await L.tr.newDeviceKey()) }; await engDbPut("people", "own", own); }   // trust.mjs newDeviceKey: the private half cannot be exported; the raw public key is what the book and links carry
-      for (const [k, v] of meta) if (/^[0-9a-f]{64}$/.test(k)) idbDo(EN.db.transaction("meta", "readwrite").objectStore("meta").delete(k)).catch(() => {}); else EN.meta.set(k, v);   // a room's name, description and picture an earlier version kept here: the engine holds them now, so the old records are deleted
+      for (const [k, v] of meta) if (/^[0-9a-f]{64}$/.test(k)) engDbDel("meta", k).catch(() => {}); else EN.meta.set(k, v);   // a room's name, description and picture an earlier version kept here: the engine holds them now, so the old records are deleted
       EN.side = new Set(EN.meta.get("side") || []); EN.names = new Map(Object.entries(EN.meta.get("names") || {})); U.me.n = EN.meta.get("myname") || "You";
       const book = sig ? prBook(sig, L) : L.tr.deviceBook({ hash: L.hash, own, saved: EN.meta.get("book") || null, save: s => engMeta("book", s) });
       const transport = L.tp.webrtcTransport({ rendezvous: L.tp.ntfyRendezvous(), signer: book, verdict: book.verdict, hash: L.hash, store: kept, forward: S.set.passOn === true });   // forward: the person's consent to pass content on (Privacy, Pass messages on), off unless given
@@ -1089,7 +1111,7 @@ const qrPic = (text, alt) => { const q = qr(text); if (!q) return `${P0}This is 
   q.forEach((r, y) => r.forEach((b, x) => { if (b) g.fillRect(x * 4 + 16, y * 4 + 16, 4, 4); })); return `<img class="qr" src="${c.toDataURL()}" alt="${alt}"${n > 40 ? ' style="width:240px"' : ""}>`; };
 /* ---------- about: the address of this build, licences, privacy ---------- */
 let BUILD = null;   // worked out once, from the bytes the browser was served
-const buildAddr = () => BUILD || (BUILD = location.protocol === "file:" ? Promise.resolve("") : fetch(location.href.split("#")[0]).then(r => r.arrayBuffer()).then(b => crypto.subtle.digest("SHA-256", b))
+const buildAddr = () => BUILD || (BUILD = location.protocol === "file:" || HS ? Promise.resolve("") : fetch(location.href.split("#")[0]).then(r => r.arrayBuffer()).then(b => crypto.subtle.digest("SHA-256", b))
   .then(d => "sha256:" + [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, "0")).join("")).catch(() => ""));
 const MIT = `Copyright (c) 2026 The UOR Foundation
 
@@ -1128,7 +1150,7 @@ const emojiOnly = t => emojiOnlyLarge((t.match(EMX) || []).length, t.replace(EMX
 const EMOJI_AT = "emoji/v17.0.3/", EMOJI_INDEX = "13036952145be334fe9c521f76580a11f7af4ab9ffce92ce58129aab04265786";   // jdecked/twemoji v17.0.3, packed unchanged by client/emoji/pack.mjs: the BLAKE3 of its index
 const EM = { files: new Map(), shards: {} };   // a file name to its blob URL; 0 when the set has none, -1 when its bytes failed their check, null while its shard is on the way
 const emName = s => { const c = [...s].map(x => x.codePointAt(0).toString(16)); return (s.includes("\u200d") ? c : c.filter(x => x !== "fe0f")).join("-"); };   // as the release names its files: 2764 for a red heart
-const emGet = async h => { const { blake3Hex } = await import(new URL("../worker-runtime/index.mjs", document.baseURI).href), b = new Uint8Array(await (await fetch(EMOJI_AT + h + ".json", { cache: "force-cache" })).arrayBuffer());
+const emGet = async h => { const { blake3Hex } = await import("../worker-runtime/index.mjs"), b = new Uint8Array(await (await fetch(new URL(EMOJI_AT + h + ".json", HOME), { cache: "force-cache" })).arrayBuffer());
   if (blake3Hex(b) !== h) throw new Error("emoji " + h + " failed its BLAKE3"); return [JSON.parse(new TextDecoder().decode(b)), blake3Hex]; };   // named by its BLAKE3, so the browser's cache never needs to ask again
 let emT = 0; const emSoon = () => { clearTimeout(emT); emT = setTimeout(() => emPaint(document.body)); };
 function emFile(n) {   // fetches the index, then the one shard that holds the name, the first time an emoji is shown
@@ -2359,14 +2381,14 @@ try { lockCh = new BroadcastChannel("hm-lock");
     else if (data === "take" && holdsLock) { holdsLock = false; lockScreen("moved"); } };
   lockCh.postMessage("hello"); } catch (e) {}
 applySet();
-const supported = !!(window.CSS && CSS.supports && CSS.supports("display", "grid") && window.crypto && crypto.getRandomValues && "replaceChildren" in document.body && window.indexedDB);
+const supported = !!(window.CSS && CSS.supports && CSS.supports("display", "grid") && window.crypto && crypto.getRandomValues && "replaceChildren" in document.body && (HS || window.indexedDB));
 if (!supported) stage(`<h2>This browser is too old</h2><p>Holo Messenger needs a current version of Chrome, Edge, Firefox or Safari.</p><div class="acts"><button class="btn primary" onclick="location.reload()">Try again</button></div>`);
 else { drawAll(); if (S.set.nolist) { $("#app").classList.add("nolist"); showBtn(); } netReal(); openHash();   // a link that was opened waits for the identity
   const was = (() => { try { return !!localStorage.getItem(ENGON); } catch (e) { return false; } })();
   if (!storageOk()) noStorage(); else if (PRISM) prOld().then(o => o ? prFresh() : was ? engineStart(true) : welcome()); else if (was) engineStart(true); else welcome(); }   // a reload resumes on the chats kept in this browser; a first visit starts with the welcome
 addEventListener("hashchange", openHash);
 (window.requestIdleCallback || setTimeout)(loadRules);
-if (supported) setTimeout(engOldGone, 0);   // the earlier in-tab engine mode's databases, if this browser has them
+if (supported && !HS) setTimeout(engOldGone, 0);   // the earlier in-tab engine mode's databases, if this browser has them
 STARTED = 1;
 </script>
 </body>

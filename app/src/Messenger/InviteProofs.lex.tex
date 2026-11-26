@@ -9,7 +9,7 @@ theorem{
   parameters: [signal : Nat],
   statement: ((Messenger.Invite::placeholderStep 2 signal) = 2),
   proof: linear_arithmetic{definitions: [Messenger.Invite::placeholderStep]},
-  axioms: [propext]
+  axioms: [Quot.sound, propext]
 }
 
 theorem{
