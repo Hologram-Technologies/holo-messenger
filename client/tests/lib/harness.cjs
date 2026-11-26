@@ -66,6 +66,7 @@ exports.start = async ({ engine = 'pinned', realNtfy = false, frame = true } = {
     if (!realNtfy) await ctx.addInitScript(([base, who]) => { const F = window.fetch, to = u => String(u).startsWith('https://ntfy.sh/') ? base + String(u).slice(16) + (String(u).includes('?') ? '&' : '?') + 'who=' + who : u;
       window.fetch = (u, x) => F(to(u), x); const ES = window.EventSource; window.EventSource = class extends ES { constructor(u, x) { super(to(u), x); } }; }, [ORIGIN + '/ntfy/', o.label || '']);
     await ctx.addInitScript(offer => { try { const s = JSON.parse(localStorage.getItem('hm-set') || '{}'); if (!('promptOff' in s)) { s.promptOff = true; s.passAsked = !offer; localStorage.setItem('hm-set', JSON.stringify(s)); } } catch (e) {} }, !!o.offer);   // no notification or pass-on offer unless a test asks for it
+    if (!o.q) await ctx.addInitScript(() => { try { if (!localStorage.getItem('hm-q')) localStorage.setItem('hm-q', '{"off":1}'); } catch (e) {} });   // Q's chat only where a suite asks for it (q.cjs): the others test the page as a person's chats alone
     const page = await ctx.newPage(), errors = [];
     page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errors.push(m.text().slice(0, 300)); });
     page.on('pageerror', e => errors.push('pageerror ' + String(e.message).slice(0, 300)));

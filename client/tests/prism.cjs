@@ -8,7 +8,7 @@ const sha = f => crypto.createHash('sha256').update(fs.readFileSync(path.join(RO
   ok('the page runs on Prism ID wherever it is not a holospace\'s View, and no stand-in signer is left', (src.match(/\bconst PRISM = [^;]+;/g) || []).join() === 'const PRISM = !HS;' && !/prismSignerStub/.test(src) && /L\.pr\.prismSigner\(/.test(src));
   ok('the page pins the frame client/prism-frame.lock names', src.includes(`const PRFRAME = "${lock.published}";`), lock.published);
   ok('client/prism-frame.lock names a uor-comms commit and the frame\'s host on this site', lock.source.repository === 'UOR-Foundation/uor-comms' && /^[0-9a-f]{40}$/.test(lock.source.commit) && lock.host.endsWith('/messenger/frame/'));
-  ok('every file the lock lists matches its SHA-256 on disk', lock.files.every(f => sha(f.path) === f.sha256), lock.files.filter(f => sha(f.path) !== f.sha256).map(f => f.path));   // frame.lock left the repository with template/2 (#3), so client/prism-frame.lock is the one record of these files
+  ok('every file the lock lists matches its SHA-256 on disk', lock.files.every(f => sha(f.path) === f.sha256), lock.files.filter(f => sha(f.path) !== f.sha256).map(f => f.path));
   const S0 = await H.start({ frame: true });
   ok('frame/publish.mjs, run on those files for that host, makes the frame the page pins', JSON.parse(fs.readFileSync(path.join(S0.frame.dir, 'current.json'), 'utf8')).sha256 === lock.published);
   try {

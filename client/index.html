@@ -1227,14 +1227,14 @@ function drawBar() {   // the title line: the name and one menu, or, while chats
   for (const id of SEL) if (!R(id)) SEL.delete(id);
   const l = [...SEL].map(R), n = l.length, pin = l.some(r => !r.pin), mu = l.some(r => r.level !== "mute"), k = n + "" + pin + mu; if (S.bk === k) return; S.bk = k;
   $("#lbar").innerHTML = n ? `<button class="icon" data-sel="x" aria-label="Cancel the selection">${I.back}</button><h1 class="grow" style="padding-left:16px" aria-live="polite" aria-label="${n} selected">${n}</h1>` + [["pin", pinIcon, pin ? "Pin" : "Unpin"], ["mute", I.mute, mu ? "Mute" : "Unmute"], ["leave", I.trash, "Leave"], ["more", I.more, "More"]].map(([a, i, t]) => `<button class="icon" data-sel="${a}" aria-label="${t}" title="${t}">${i}</button>`).join("")
-    : `<h1 class="grow">Holo Messenger</h1><button class="icon wide" data-nolist aria-label="Hide the chat list" title="Hide the chat list">${I.back}</button><button class="icon wide" data-home aria-label="New chat" title="New chat">${I.edit}</button><button class="icon" id="moreBtn" aria-haspopup="menu" aria-label="More" title="More">${I.more}</button>`;
+    : `<h1 class="grow">Chats</h1><button class="icon wide" data-nolist aria-label="Hide the chat list" title="Hide the chat list">${I.back}</button><button class="icon wide" data-home aria-label="New chat" title="New chat">${I.edit}</button><button class="icon" id="moreBtn" aria-haspopup="menu" aria-label="More" title="More">${I.more}</button>`;
 }
 /* Search.switcherShows, one path for the switcher and the home search field: the chats you opened last come first, then people you have no chat with, then the hand-off to message search */
 const finds = v => { const q = v.trim().toLowerCase(), has = n => n.toLowerCase().includes(q), seen = r => REC.indexOf(r.id) + 1 || 99;
   return { chats: S.rooms.filter(r => !r.invite && has(r.name)).sort((a, b) => seen(a) - seen(b) || listOrder(a, b)), people: q ? Object.keys(U).filter(id => id !== "me" && engKnown(id) && has(U[id].n) && !S.rooms.some(r => r.dm === id)).slice(0, 5) : [], msgs: v.trim().length > 1 }; };
 const findOn = () => !!S.find && panes(innerWidth) === 1;   // on one pane the search field is the switcher: it opens when the field takes the focus and holds one history state, so Back closes it
 const closeFind = () => { const f = $("#filter"), had = $(".search").contains(document.activeElement); S.find = false; f.value = ""; drawList(); hsync(); const b = had && $("#rooms .ri"); b ? b.focus({ preventScroll: true }) : had && f.blur(); };
-function drawList() {
+function drawList() { qEnsure();
   const box = $("#rooms"), t0 = performance.now(), W = S.lw || (S.lw = { h: 72, top: 0 });
   const fe = document.activeElement, go = W.go; W.go = 0; W.f = go || fe && fe.classList.contains("ri") && box.contains(fe) && fe.dataset.room;   // the chat that holds the focus, or is about to: its row stays built wherever the window is
   drawBar(); drawNav(); drawYou();
@@ -1316,15 +1316,67 @@ function drawRbar() {   // the top bar of a chat: back, the picture and name tha
 }
 /* who is typing in a chat: the transport's typing notices (transport.typingIn), by the names you gave. Never you, and nobody while Show typing notices is off. Layout.headerLine picks the line; the words are written here.
    One line says it: under the chat's name, and in the chat's row of the list in place of the preview */
-const typers = r => r.eng && EN.ready && EN.me.transport.typingIn ? EN.me.transport.typingIn(r.room).filter(h => h !== EN.me.hex).map(engPerson) : [];
+const typers = r => r.q ? (r.qTyping ? ["q"] : []) : r.eng && EN.ready && EN.me.transport.typingIn ? EN.me.transport.typingIn(r.room).filter(h => h !== EN.me.hex).map(engPerson) : [];
 const subLine = r => { const l = typers(r), n = l.length, v = headerLine(r.dm ? 1 : 0, n, 0, S.set.tyShow !== false ? 1 : 0);
   return [v, v < 2 ? "" : v === 2 ? "typing…" : v === 3 ? first(l[0]) + " is typing…" : v === 4 ? `${first(l[0])} and ${first(l[1])} are typing…` : n + " people are typing…"]; };
 const typingText = r => subLine(r)[1];
+/* ---------- Q, the UOR Foundation's agent (github.com/UOR-Foundation/q), a chat every visitor has, pinned at the top. Q is not a person on the
+   network: what is asked here goes to Q's own host (POST /ask in the spoken register, Q's docs/web.md: a short answer, the answer first) and
+   comes back as messages of at most 280 characters, each after Q has typed it, as a person's would. The chat and the keys of Q's answers stay
+   in this browser; a follow-up names the earlier answers by their keys and sends none of their text. Sign out deletes it with every hm- key */
+const QAPI = "https://q.uor.foundation/ask", QMAX = 280, QPIC = "https://raw.githubusercontent.com/UOR-Foundation/q/2f4e8d430a4d191485d16988c8d0796a065a8d7c/assets/brand/orb/q-orb-128.png";
+let QR = null;
+const qMsg = (body, from = "q") => ({ id: "q" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), t: "m", from, ts: Date.now(), body, status: from === "me" ? "sending" : "read", rx: {} });
+function qSave() { try { localStorage.setItem("hm-q", JSON.stringify({ ev: QR.ev.map(({ id, t, from, ts, body, status, rd, rdAll }) => ({ id, t, from, ts, body, status: status === "sending" ? "failed" : status, rd, rdAll, rx: {} })), keys: QR.keys.slice(-8) })); } catch (e) {} }
+function qRoom() { if (QR) return QR; let k = null; try { k = JSON.parse(localStorage.getItem("hm-q")); } catch (e) {} if (k && k.off) return null; U.q = { n: "Q" };
+  QR = { id: "q", q: 1, dm: "q", name: "Q", topic: "", pic: QPIC, level: "default", lastRead: 0, ev: k && k.ev || [], keys: k && k.keys || [], members: ["me", "q"], power: { me: 0, q: 0 }, sendPower: 0 };
+  uiApply(QR); if (!k) { QR.pin = true; QR.ev.push(qMsg("Hi, I'm Q, the UOR Foundation's agent. Ask me anything about UOR: I answer briefly, from the Foundation's own sources.")); qSave(); }
+  return QR; }
+const qEnsure = () => { if (EN.ready && qRoom() && !S.rooms.includes(QR)) S.rooms.unshift(QR); };
+// Q's answer as messages: the citation marks dropped (the chat shows no source list), then cut at sentence ends, and a sentence longer than one message at its last space
+function qSplit(text) {
+  const t = text.replace(/\s*\[\d+(?:\s*[,–-]\s*\d+)*\]/g, "").replace(/[ \t]+\n/g, "\n").trim(), out = []; let cur = "";
+  for (let p of t.match(/[^.!?\n]+(?:[.!?]+["')\]]*|\n+|$)\s*/g) || [t]) {
+    p = p.replace(/\s+$/, /\n\s*$/.test(p) ? "\n" : " ");
+    while (p.trim().length > QMAX) { const sp = p.lastIndexOf(" ", QMAX), cut = sp > 0 ? sp : QMAX; if (cur.trim()) { out.push(cur.trim()); cur = ""; } out.push(p.slice(0, cut).trim()); p = p.slice(cut).replace(/^\s+/, ""); }
+    if ((cur + p).trim().length > QMAX) { out.push(cur.trim()); cur = ""; }
+    cur += p; }
+  if (cur.trim()) out.push(cur.trim());
+  return out.filter(Boolean); }
+const qWait = ms => new Promise(res => setTimeout(res, ms));
+function qShow(r) { r._lv = null; if (S.cur === r.id) { drawTimeline(); drawSub(); } drawList(); }
+function qTyping(r, on) { if (r.qTyping === on) return; r.qTyping = on; qShow(r); }
+async function qAsk(r, text) {
+  const mine = qMsg(text, "me"); r.ev.push(mine); r.lastRead = Date.now(); qShow(r);
+  const mark = (st, read) => { mine.status = st; if (read) { mine.rd = ["q"]; mine.rdAll = true; } mine._k = null; qSave(); qShow(r); };
+  let answer = null, why = null;
+  try {
+    const res = await fetch(QAPI, { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify({ question: text, register: "spoken", ...(r.keys.length ? { after: r.keys.slice(-3) } : {}) }) });
+    if (!res.ok || !res.body) throw new Error("status " + res.status);
+    const rd = res.body.getReader(), dec = new TextDecoder(); let buf = "";
+    for (;;) { const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); let i;
+      while ((i = buf.indexOf("\n\n")) >= 0) { const blk = buf.slice(0, i); buf = buf.slice(i + 2);
+        const ev = (blk.match(/^event: ?(.*)$/m) || [])[1], dt = (blk.match(/^data: ?(.*)$/m) || [])[1]; let d = null; try { d = dt && JSON.parse(dt); } catch (e) {}
+        if (ev === "queued") mark("sent");   // Q has it: one tick
+        else if (ev === "decided") { mark("sent", true); qTyping(r, true); }   // Q's kernel let the question through: read, and Q starts typing
+        else if (ev === "answer" && d && d.answer) answer = d.answer;
+        else if (ev === "refused") why = d && d.decision === "rate limited" ? "You're asking faster than I can answer. Give me a moment, then ask again." : "I can't answer that one here.";
+        else if (ev === "failed") why = "Something went wrong on my side. Please ask again."; } } }
+  catch (e) { why = "I can't be reached right now. Please try again in a moment."; }
+  if (mine.status === "sending" || !mine.rd) mark("sent", true);
+  const parts = answer && answer.text ? qSplit(answer.text) : [why || "I don't have an answer for that yet."];
+  if (answer && answer.key) r.keys = [...r.keys, answer.key].slice(-8);
+  for (const [n, p] of parts.entries()) {
+    qTyping(r, true); await qWait(Math.min(2200, 500 + p.length * 18) * (n ? 1 : 0.5));   // as long as a person takes to type it; the first was partly typed while Q worked
+    r.ev.push(qMsg(p)); if (S.cur === r.id && !document.hidden) r.lastRead = Date.now(); qTyping(r, false); qSave();
+    if (n < parts.length - 1) await qWait(350); }
+  qShow(r); saveUi(); }
 function myTyping(on) {   // this person's own notice: renewed every 3 seconds while typing (a notice lasts 6), off when the text is sent or emptied or the chat left. Not sent while Send typing notices is off
   const r = R(S.cur), was = S.tyRoom; if (!EN.ready || !EN.me.transport.typing) return;
   if (was && (!on || !r || was !== r.room)) { EN.me.transport.typing(was, false); S.tyRoom = null; S.tyAt = 0; }
   if (on && r && r.eng && !r.invite && !r.ousted && maySend(r) && S.set.tySend !== false && Date.now() - (S.tyAt || 0) > 3000) { EN.me.transport.typing(r.room, true); S.tyRoom = r.room; S.tyAt = Date.now(); } }
 function drawSub() { const s = $("#sub"), r = R(S.cur); if (!s || !r) return;   // one quiet line under the name: who is typing, or how many people in a group. Never what the page cannot know, such as "online"
+  if (r.q) { s.textContent = r.qTyping ? "typing…" : "UOR native agent"; return; }
   const [v, t] = subLine(r); s.textContent = v === 1 ? r.members.length + (r.members.length === 1 ? " person" : " people") : t; }
 function showBtn() {   // while the list is hidden, the way back to it sits where the eye is
   const old = $("#room [data-nolist]"), bar = $("#room .bar"), home = $("#room .home > div"); if (old) old.remove(); if (!$("#app").classList.contains("nolist")) return;
@@ -1438,6 +1490,7 @@ const personRows = id => { const me = id === "me";   // what is known of a perso
   return (me ? "" : irow(`data-pa="name:${id}"`, I.edit, "Name only you see", U[id].named ? esc(U[id].n) : "Add name")) + irow(`data-pa="copy:${id}"`, I.copy, "Holo ID", esc(shortId(addrFor(id))))
     + (!me && inviteRooms(id).length ? irow(`data-pa="invite:${id}"`, I.addp, "Invite to a group") : ""); };
 function drawPanel() {
+  if (S.panel && R(S.cur) && R(S.cur).q) S.panel = false;   // Q's chat has no info panel
   const p = $("#panel"), r = R(S.cur), docked = panes(innerWidth) === 3, old = $("#mq"), keep = old && !old.hidden ? old.value : null, kf = old && document.activeElement === old;      // Layout.rightPanelMode. A redraw keeps the search for a person, and how far the screen was scrolled
   const ck = r && (r.ph || []).slice(-1)[0], top = r && CARDS[ck], c = top && top(r), n = panes(innerWidth);   // a card's own function gives its title, how many items it holds, their rows, and what to say when it holds none
   const show = panelShows(S.panel ? 1 : 0, r ? 1 : 0, top ? r.ph.length : 0, c ? c[1] : 0); p.hidden = !show; $("#app").classList.toggle("panel-docked", !!show && docked); saveUi(); hsync();   // Layout.panelShows: 0 nothing, 1 the info, 2 a card, 3 a card that says it is empty
@@ -1678,14 +1731,14 @@ function homeMenu() {   // anchored to its button, and only entries that lead so
 function setPin(l, on) { const free = 3 - S.rooms.filter(r => r.pin && !l.includes(r)).length;   // at most three chats stay on top
   if (on && l.length > free) return toastMsg("You can pin up to 3 chats", "Unpin one first.", [], 4000);
   l.forEach(r => { r.pin = on; }); drawList(); saveUi(); }
-function leaveDlg(l, after) { const r = l[0], one = l.length === 1, admins = r.members.filter(x => (r.power[x] || 0) >= 100);
+function leaveDlg(l, after) { l = l.filter(x => !x.q); if (!l.length) return; const r = l[0], one = l.length === 1, admins = r.members.filter(x => (r.power[x] || 0) >= 100);
   const warn = one && myPower(r) >= 100 && admins.length <= 1 ? "You are the only admin. If you leave, nobody can manage this room." : "";   // Membership.leaveWarning
   confirmDlg(one ? `Leave ${r.name}?` : `Leave ${l.length} chats?`, explain(warn, "You need a new invitation to come back.", `${one ? "The chat leaves" : "The chats leave"} your list.`), "Leave", "danger",
     () => { for (const x of l) { x.left = 1; engAct("leaving " + x.name, () => EN.me.engine.leave(x.room)).then(ok => { if (!ok) x.left = 0; }); } if (after) after(); redraw(); }); }   // a chat goes once the engine admits the leave
 function chatMenu(l, x, y, after, right, bar) {   // what a chat row can do. From the bar over selected chats it leaves out what the bar already holds
   const r = l[0], one = l.length === 1, n = l.some(r => unread(r) > 0), pin = l.some(r => !r.pin), fav = l.some(r => !r.fav), ck = on => on ? I.check : "<svg></svg>";
   menuAt(x, y, `${n ? '<button data-c="read">Mark as read</button>' : ""}${bar ? "" : `<button data-c="pin">${pin ? "Pin" : "Unpin"}</button>`}<button data-c="fav">${fav ? "Add to favourites" : "Remove from favourites"}</button>
-    ${one ? `${!r.dm && engCanAny(r, "invite") ? '<button data-c="invite">Invite people</button>' : ""}<button data-c="set">${r.dm ? "Chat" : "Group"} settings</button><button data-c="details">Info</button><hr><div class="sect">Notify me about</div>${LEVELS.map(([v, t]) => `<button data-c="n:${v}" role="menuitemradio" aria-checked="${r.level === v}">${ck(r.level === v)}${t}</button>`).join("")}` : ""}${bar ? "" : '<hr><button data-c="leave" style="color:var(--bad)">Leave</button>'}`, a => {
+    ${one && !r.q ? `${!r.dm && engCanAny(r, "invite") ? '<button data-c="invite">Invite people</button>' : ""}<button data-c="set">${r.dm ? "Chat" : "Group"} settings</button><button data-c="details">Info</button><hr><div class="sect">Notify me about</div>${LEVELS.map(([v, t]) => `<button data-c="n:${v}" role="menuitemradio" aria-checked="${r.level === v}">${ck(r.level === v)}${t}</button>`).join("")}` : ""}${bar || l.some(x => x.q) ? "" : '<hr><button data-c="leave" style="color:var(--bad)">Leave</button>'}`, a => {
     if (a === "leave") return leaveDlg(l, after);
     if (a === "read") for (const r of l) { r.lastRead = Date.now(); engMarkRead(r, 1); }   // no Mark as unread: a read marker only moves forward (uor-comms #41)
     else if (a === "pin") setPin(l, pin); else if (a === "fav") l.forEach(r => { r.fav = fav; }); else if (a[1] === ":") setLevel(r, a.slice(2));
@@ -1712,6 +1765,7 @@ function selMsg(id) { const r = R(S.cur), e = r && r.ev.find(x => x.id === id); 
   MSEL.has(id) ? MSEL.delete(id) : MSEL.set(id, e); drawTimeline(); drawRbar(); }
 function clearSel() { if (!MSEL.size) return; dropSel(); drawTimeline(); drawRbar(); }
 function msgActs(l) {   // Menu.messageAction decides. What needs one message is left out when several are chosen
+  if (R(S.cur) && R(S.cur).q) { const a = { copy: [l.length === 1 ? "Copy text" : "Copy", I.copy], fwd: ["Forward", I.fwd] }; if (l.length === 1 && $("#ta")) a.quote = ["Quote", I.chat]; return a; }   // Q's chat: kept here, not on the network
   const r = R(S.cur), mod = myPower(r) >= 50, one = l.length === 1, e = l[0], ta = !!$("#ta"), a = {}, can = k => l.every(x => messageAction(k, x.from === "me", true, mod, x.status === "failed"));
   if (one && ta && can("reply")) a.reply = ["Reply", I.reply];
   if (can("copy")) a.copy = [one ? "Copy text" : "Copy", I.copy];
@@ -1738,7 +1792,7 @@ function doAct(k, l, at) { const r = R(S.cur), e = l[0], ta = $("#ta"); if (k ==
 }
 function msgMenu(l, at, bar) {   // every action of a message. At the message it is an anchored menu with the emoji row on top; from the bar over a selection it is the rest of the actions, as a sheet on a phone
   const r = R(S.cur), e = l[0], a = msgActs(l), keys = Object.keys(a).filter(k => bar ? !barActs(l).includes(k) : k !== "remove"); if (!bar && a.remove) keys.push("remove"); if (!e) return;
-  const quick = !bar && l.length === 1 && messageAction("react", e.from === "me", true, myPower(r) >= 50, e.status === "failed"), p = at && at.getBoundingClientRect ? at.getBoundingClientRect() : null;
+  const quick = !bar && l.length === 1 && !r.q && messageAction("react", e.from === "me", true, myPower(r) >= 50, e.status === "failed"), p = at && at.getBoundingClientRect ? at.getBoundingClientRect() : null;
   const body = (quick ? `<div class="emo" style="grid-template-columns:repeat(7,1fr)">${EMOJI.slice(0, quickReactions()).map(([k]) => `<button data-q="${k}" aria-label="React with ${k}">${k}</button>`).join("")}<button data-q="" aria-label="More emoji" title="More emoji">${I.plus}</button></div><hr>` : "")
     + keys.map(k => `${k === "remove" ? "<hr>" : ""}<button class="o" data-g="${k}"${k === "remove" ? ' style="color:var(--bad)"' : ""}>${a[k][1]}<span class="grow">${a[k][0]}</span></button>`).join("") + (bar ? "" : `<hr><button class="o" data-g="select">${I.check}<span class="grow">Select</span></button>`);
   const on = root => root.addEventListener("click", ev => { const b = ev.target.closest("[data-g],[data-q]"); if (!b) return; ev.stopPropagation(); closeOverlay();
@@ -1976,7 +2030,7 @@ function whyDlg(ev, mode) { const r = R(S.cur), lock = mode === "lock" || !ev, i
   dialog(`<header><h3>${lock ? sealed ? "Encrypted" : "Not encrypted yet" : info ? "Message info" : st[0]}</h3>${CLOSE}</header><div class="c">${body}</div>${f ? '<footer><button class="btn danger" id="wr">Remove</button><button class="btn primary" id="wt" autofocus>Try again</button></footer>' : wait ? '<footer><button class="btn" data-close>Close</button><button class="btn primary" id="wt" autofocus>Try again</button></footer>' : ""}`,
     sc => { if (wait) $("#wt", sc).onclick = () => { closeOverlay(); engOp(() => EN.me.engine.retry(EN.lib.ev.unhex(ev.addr))).then(() => engSched(), er => engAct("sending it again", () => { throw er; })); };
       if (f) { $("#wt", sc).onclick = () => { closeOverlay(); retry(ev); }; $("#wr", sc).onclick = () => { closeOverlay(); rmFail(ev); }; } }); }
-function fwdDlg(l, at) { l = [].concat(l).filter(ev => ev.body && !ev.gone); const rs = S.rooms.filter(x => !x.invite && !x.ousted && maySend(x));   // a copy of the text, sent through the engine as a new message marked forwarded
+function fwdDlg(l, at) { l = [].concat(l).filter(ev => ev.body && !ev.gone); const rs = S.rooms.filter(x => !x.q && !x.invite && !x.ousted && maySend(x));   // a copy of the text, sent through the engine as a new message marked forwarded
   choose("Forward to", rs.map(x => `<button class="o" data-fwd="${x.id}">${rav(x)}<span class="grow">${esc(x.name)}</span></button>`).join(""), root => root.addEventListener("click", e => { const b = e.target.closest("[data-fwd]"); if (!b) return; e.stopPropagation(); const x = R(b.dataset.fwd);
     for (const ev of l) engSend(x, ev.body, { fwd: 1 });
     closeOverlay(); drawTimeline(); drawList(); drawBanner(); toastMsg("Forwarded", "A copy is in " + x.name + ".", [["Open", () => openRoom(x.id)]], 4000); }), at); }
@@ -2037,6 +2091,7 @@ function send() {
   const c = text.match(/^\/(shrug|spoiler)(?:\s+([^]*))?$/);   // commands that change what is sent; /me is kept and shown as an action
   if (c) { const t = c[2] || ""; if (!t && c[1] !== "shrug") return; text = c[1] === "shrug" ? (t + " ¯\\_(ツ)_/¯").trim() : "||" + t + "||"; }
   text = text.replace(/\r\n?/g, "\n"); const no = engContentWhy(r, text); if (no) return confirmDlg(no[0], no[1], "OK", "primary", () => {});   // LF only, then the engine's content limits, before send is called
+  if (r.q) { myTyping(false); ta.value = ""; delete S.drafts[r.id]; S.mode = null; grow(); drawCtx(); qAsk(r, text); return; }   // Q's chat: asked of Q's host, not sent on the network
   const t0 = performance.now();       // Composer.sendable
   myTyping(false); engSend(r, text, { reply: S.mode ? S.mode.id : null });   // the engine signs, stores and announces it; with no connection it is kept and goes out when two browsers meet
   S.mode = null; ta.value = ""; delete S.drafts[r.id]; r.lastRead = Date.now(); r.seenLine = 0; S.pop = null; drawPop();
