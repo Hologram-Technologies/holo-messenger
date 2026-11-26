@@ -52,7 +52,7 @@ const fs = require('fs'), path = require('path'), os = require('os'), { execSync
     ok('Ben reads with receipts off: Ada does not learn it', (await tk(A, 'Quietly read.')).rd.length === 0, await tk(A, 'Quietly read.'));
     ok('Ben\'s own count still clears on his device', await W(B, () => S.rooms.find(r => r.dm).uc.count === 0));
     await say(B, 'dm', 'Ben with receipts off.'); await A.E(() => openRoom(S.rooms.find(r => r.dm).id));
-    ok('Ben still sees Ada\'s receipts: the engine does not tie the two', await W(B, () => { const e = S.rooms.find(r => r.dm).ev.find(x => x.body === 'Ben with receipts off.'); return e.rd && e.rd.length === 1; }));
+    ok('Ben, who keeps his receipts, is shown nobody else\'s (uor-comms decision 22, the page\'s rule), though the engine holds Ada\'s', await W(B, () => { const r = S.rooms.find(r => r.dm), e = r.ev.find(x => x.body === 'Ben with receipts off.'); return EN.me.engine.readers(r.room, EN.lib.ev.unhex(e.addr)).length === 1 && (!e.rd || e.rd.length === 0); }), await B.E(() => { const r = S.rooms.find(r => r.dm), e = r.ev.find(x => x.body === 'Ben with receipts off.'); return [e.rd, EN.me.engine.readers(r.room, EN.lib.ev.unhex(e.addr)).length]; }));
     await B.E(() => { S.set.rcSend = true; applySet(); });
     // reachability, per member
     await A.E(() => openRoom(S.rooms.find(r => !r.dm).id)); await sleep(1500);

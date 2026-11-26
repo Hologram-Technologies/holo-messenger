@@ -161,7 +161,7 @@ button.rw:hover,.inv:hover{background:var(--hover)} .ri.on,.ri.sel{background:va
 @media (pointer:coarse){.msg{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}
 .msg.sw:after{content:"";position:absolute;left:-32px;top:50%;width:24px;height:24px;margin-top:-12px;background:var(--ink2);opacity:var(--sp,0);--m:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M10 7 5 12l5 5M5 12h9a5 5 0 0 1 5 5v1'/></svg>") center/contain no-repeat;-webkit-mask:var(--m);mask:var(--m)}
 .mav{width:28px;flex:none} .mav .av{width:28px;height:28px;font-size:.75rem}
-.mc{display:flex;flex-direction:column;align-items:flex-start;min-width:0;max-width:min(var(--bubble),640px)} .own .mc{align-items:flex-end}
+.mc{display:flex;flex-direction:column;align-items:flex-start;min-width:0;max-width:min(var(--bubble),640px);position:relative}.rxb{display:none;position:absolute;top:calc(50% - 16px);left:calc(100% + 4px);width:32px;height:32px;border-radius:50%;place-items:center;color:var(--ink2);background:var(--hover)}.rxb svg{width:20px;height:20px}.own .rxb{left:auto;right:calc(100% + 4px)}@media (hover:hover) and (min-width:720px){.msg:hover .rxb,.rxb:focus-visible{display:grid}} .own .mc{align-items:flex-end}
 .bub{position:relative;--b:var(--hover);background:var(--b);border-radius:var(--r);padding:8px 8px 4px 12px;max-width:100%} .own .bub{--b:var(--sel)}
 .bub.tail{border-top-left-radius:0} .own .bub.tail{border-radius:var(--r) 0 var(--r) var(--r)}
 .bub.tail:before{content:"";position:absolute;top:0;left:-8px;border-top:8px solid var(--b);border-left:8px solid transparent} .own .bub.tail:before{left:auto;right:-8px;border-left:0;border-right:8px solid transparent}
@@ -214,7 +214,7 @@ button.rw:hover,.inv:hover{background:var(--hover)} .ri.on,.ri.sel{background:va
 .emo button{height:36px;border-radius:8px;font-size:1.375rem}   /* Budget.pickerEmojiSize 22 */
  .emo button:hover{background:var(--hover)}
 .sheet .emo{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))} .sheet .emo button{height:44px}
-#picker{position:fixed;z-index:95;width:296px;max-height:min(376px,calc(100% - 16px));overflow:auto;background:var(--raise);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:8px}
+#picker{position:fixed;z-index:95;width:340px;max-height:min(376px,calc(100% - 16px));overflow:auto;background:var(--raise);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:8px}
 .pk input{margin-bottom:4px} .pk .sect{padding:4px 0 2px} #ep{position:sticky;bottom:-8px;background:var(--raise)}
 /* info, a person's card and the settings screens: a centred picture, the name, one quiet line, round quick actions, then plain rows with a leading icon. Section heads are sentence case */
 .pbody,.ybody{flex:1;overflow:auto;padding-bottom:16px}
@@ -485,7 +485,7 @@ let KW = [];   // words to watch, from Settings: a message that holds one counts
 const mentionsMe = e => e.t === "m" && e.from !== "me" && (S.set.mentions !== false && (e.ment != null ? e.ment : new RegExp("@(" + first("me") + "|room)\\b").test(e.body)) || KW.length > 0 && KW.some(w => e.body.toLowerCase().includes(w)));
 const lc = e => e._lb === e.body ? e._lc : (e._lb = e.body, e._lc = e.body.toLowerCase());   // the search index: each message's text in lower case, kept until the text changes
 /* Costs follow what changed: these walk back only over events newer than the read point, and the list of shown events grows by appending. */
-const unread = r => { if (r.invite) return 0; if (r.uc) return r.uc.count; let n = 0; for (let k = r.ev.length - 1; k >= 0 && r.ev[k].ts > r.lastRead; k--) { const e = r.ev[k]; if (e.t === "m" && e.from !== "me" && !e.del) n++; } return n; };
+const unread = r => { if (r.invite) return 0; if (r.um) return Math.max(1, r.uc ? r.uc.count : 0); if (r.uc) return r.uc.count; let n = 0; for (let k = r.ev.length - 1; k >= 0 && r.ev[k].ts > r.lastRead; k--) { const e = r.ev[k]; if (e.t === "m" && e.from !== "me" && !e.del) n++; } return n; };
 const highlight = r => { if (r.uc) return r.uc.mentions > 0; for (let k = r.ev.length - 1; k >= 0 && r.ev[k].ts > r.lastRead; k--) if (!r.ev[k].del && mentionsMe(r.ev[k])) return true; return false; };
 const live = r => { const d = r.delN || 0; if (!r._lv || r._ld !== d) r._lv = r.ev.filter(e => !e.del); else for (let k = r._ll; k < r.ev.length; k++) if (!r.ev[k].del) r._lv.push(r.ev[k]); r._ll = r.ev.length; r._ld = d; return r._lv; };
 const shownEv = live;   // Timeline.shown: every event not deleted from this page
@@ -504,8 +504,8 @@ for (const [k, v] of Object.entries({ h12: false, passOn: false, passAsked: fals
 /* ---------- history of visited chats (Navigation.goForward, canGoBack) and what was open last ---------- */
 const HIST = []; let hpos = -1, hnav = false;
 const UI = store.get("hm-local", null) || {}; let REC = UI.rec || [], SQ = UI.sq || [], uiWas = "";   // kept in this browser, by room: favourites, pins, notification levels, drafts, how far you have read, each chat's panel history; and the chats opened lately, recent searches, the chat and panel last open
-const uiApply = r => { const k = r.id; if ((UI.fav || []).includes(k)) r.fav = true; if ((UI.pin || []).includes(k)) r.pin = true; if (UI.lv && UI.lv[k]) r.level = UI.lv[k]; if (UI.dr && UI.dr[k]) S.drafts[k] = UI.dr[k]; if (UI.rd && UI.rd[k]) r.lastRead = UI.rd[k]; if (UI.ph && UI.ph[k]) r.ph = UI.ph[k]; };   // a chat's own preferences, put back when the engine first shows it after a load
-const saveUi = () => { if (!EN.ready) return; const by = f => Object.fromEntries(S.rooms.filter(f[0]).map(r => [r.id, f[1](r)])), v = JSON.stringify({ cur: S.cur, panel: S.panel, rec: REC, sq: SQ, fav: S.rooms.filter(r => r.fav).map(r => r.id), pin: S.rooms.filter(r => r.pin).map(r => r.id),
+const uiApply = r => { const k = r.id; if ((UI.fav || []).includes(k)) r.fav = true; if ((UI.pin || []).includes(k)) r.pin = true; if ((UI.um || []).includes(k)) r.um = 1; if (UI.lv && UI.lv[k]) r.level = UI.lv[k]; if (UI.dr && UI.dr[k]) S.drafts[k] = UI.dr[k]; if (UI.rd && UI.rd[k]) r.lastRead = UI.rd[k]; if (UI.ph && UI.ph[k]) r.ph = UI.ph[k]; };   // a chat's own preferences, put back when the engine first shows it after a load
+const saveUi = () => { if (!EN.ready) return; const by = f => Object.fromEntries(S.rooms.filter(f[0]).map(r => [r.id, f[1](r)])), v = JSON.stringify({ cur: S.cur, panel: S.panel, rec: REC, sq: SQ, fav: S.rooms.filter(r => r.fav).map(r => r.id), pin: S.rooms.filter(r => r.pin).map(r => r.id), um: S.rooms.filter(r => r.um).map(r => r.id),
   lv: by([r => r.level !== "default", r => r.level]), dr: S.drafts, rd: by([r => r.lastRead, r => r.lastRead]), ph: by([r => r.ph && r.ph.length, r => r.ph]) }); if (v === uiWas) return true; try { localStorage.setItem("hm-local", v); uiWas = v; return true; } catch (e) { return false; } };   // false when the browser would not keep it, so a change can be put back and said   // nothing is written before the engine has shown the chats, so a start never overwrites what was kept
 const addSq = v => { if (v) { SQ = [v, ...SQ.filter(x => x !== v)].slice(0, 5); saveUi(); } };
 const sqChips = () => SQ.length ? `<div class="sect" style="padding:0">Recent searches</div><div class="quick" style="justify-content:flex-start">${SQ.map(v => `<button class="btn small" data-sq="${esc(v)}">${esc(v)}</button>`).join("")}</div>` : "";
@@ -576,6 +576,7 @@ let gapAfter = (nextStartsGroup, hasReactions) => hasReactions >= 1 ? 24 : nextS
 let reactionCountShown = total => total >= 2 ? 1 : 0;                                                                                       // Timeline.reactionCountShown
 let unsupportedShown = (known, isMessage) => known >= 1 ? 0 : isMessage >= 1 ? 1 : 0;                                                       // Timeline.unsupportedShown: 1 a placeholder
 let timeOnMedia = (isMedia, hasCaption) => isMedia === 0 ? 0 : hasCaption >= 1 ? 0 : 1;                                                     // Timeline.timeOnMedia
+let pickerStaysOpen = target => target === 0 ? 1 : 0;                                                                                         // Composer.pickerStaysOpen: 0 the text, 1 a reaction
 let quickReactions = () => 6;                                                                                                               // Menu.quickReactions
 let reactionAfterPick = (current, picked) => current === picked ? 0 : picked;                                                               // Menu.reactionAfterPick: 0 none, else the one reaction kept
 let enterWith = (composing, coarse, shift, modifier, requireModifier, popupOpen) =>                                                         // Composer.enterWith: 0 nothing (the input method has it), 1 send, 2 a new line, 3 complete
@@ -884,7 +885,7 @@ async function engSyncNow() {   // the chat list, members and timelines, read fr
       if (t.action === 6 && e && !e.pend) { const g = mm.get(a); if (t.redacted ? engGone(e) : g && engApply(e, g)) r._lv = null; }   // an edit, a reaction or a redaction reaches a message already shown
       if (!e && EN.hid && (EN.hid.has(a) || EN.side.has(a))) continue;
       if (!e) { e = EN.pend.get(a); if (e) { EN.pend.delete(a); e.addr = a; delete e.pend; delete e.after; e._k = null; if (mm.get(a)) engApply(e, mm.get(a)); } else { e = await engEvent(t, a, mm); if (!e) { if (EN.hid && t.action !== 6) EN.hid.add(a); continue; } if (e.from !== "me" && i >= paged && !ENGQ.healed.delete(a)) fresh.push([r, e]); /* a message whose text arrived later was news already */ } EN.ev.set(a, e); }
-      if (e.from === "me" && e.t === "m" && e.addr && me.readers) { const rd = me.readers(room, t.address), all = rd.length > 0 && rd.length >= r.members.filter(x => x !== "me").length; if (rd.join() !== (e.rd || []).join() || all !== !!e.rdAll) { e.rd = rd; e.rdAll = all; e._k = null; r._lv = null; } }   // engine.readers: who has read it (uor-comms #41)
+      if (e.from === "me" && e.t === "m" && e.addr && me.readers) { const rd = S.set.rcSend === false ? [] : me.readers(room, t.address), all = rd.length > 0 && rd.length >= r.members.filter(x => x !== "me").length; if (rd.join() !== (e.rd || []).join() || all !== !!e.rdAll) { e.rd = rd; e.rdAll = all; e._k = null; r._lv = null; } }   // engine.readers: who has read it (uor-comms #41)
       if (ob && e.from === "me" && e.t === "m" && e.status === "sent") { const w = ob.has(a); if (!!e.wait !== w) { e.wait = w; e._k = null; r._lv = null; } }   // in the engine's outbox: no peer holds it yet. It changes no tick: one tick at sent, and nothing more until receipts exist
       out.push(e); }
     const extra = new Map(); let lastA = "";   // what lives on this page only (a send not yet signed, or a refused one) stays after the engine event it followed
@@ -1318,7 +1319,7 @@ function saveDraft() { const ta = $("#ta"); if (!ta || !S.cur) return; const d =
 function drawRoom() {
   const r = R(S.cur), el = $("#room"); dropSel();
   if (r && r.eng) r._inv = engRoomState(r);   // what engRedraw compares, so the first redraw after opening does not build the room again
-  if (!r) { S.edit = null; el.innerHTML = `<div class="home"><div><p>Pick a chat to read it here.</p><div><button class="btn primary" data-home>New chat</button></div></div></div>`; showBtn(); return; }
+  if (!r) { S.edit = null; el.innerHTML = `<div class="home"><div><p>Pick a chat to read it here.</p><div><button class="btn primary" data-home>New chat</button> <button class="btn" data-homegroup>New group</button></div></div></div>`; showBtn(); return; }
   el.innerHTML = `<div class="bar" id="rbar"></div>
     <div id="banner" hidden>${I.wifi}<span class="grow" id="bannerText"></span><span id="bannerActs" class="quick"></span></div>
     <div id="tl" tabindex="-1"></div>
@@ -1465,7 +1466,7 @@ function drawTimeline(toEnd) {
       <div class="bub${tailShown(firstOf ? 1 : 0) ? " tail" : ""}${uns ? " uns" : ""}">${grp && !side && firstOf ? `<button class="nm" data-user="${e.from}" style="color:color-mix(in srgb,hsl(${hue(n)} 70% 50%) 72%,var(--ink))">${esc(n)}</button>` : ""}${e.fwd ? '<div class="fw">Forwarded</div>' : ""}
       ${q ? `<button class="quote" data-jump="${q.id}"><b>${esc(q.from === "me" ? "You" : first(q.from))}</b><span>${esc(q.gone ? "Message deleted" : q.body)}</span></button>` : ""}
       ${e.att && !g ? rowAtt(e) : ""}${!timeOnMedia(e.att && !g ? 1 : 0, txt ? 1 : 0) ? `<div class="body${emojiOnly(e.body) ? " big" : ""}${e.notice ? " nt" : ""}">${txt}${meta()}</div>` : meta(1)}${e.gone ? "" : `<button class="chv" data-act="more" aria-label="Message menu" title="Menu">${I.down}</button>`}</div>
-      ${rxs.length ? `<button class="rxc${rxs.some(([, v]) => v.includes("me")) ? " mine" : ""}" data-rxall aria-label="Reactions: ${rxs.map(([k, v]) => k + " " + v.length).join(", ")}. Show who reacted">${rxs.length > 1 ? rxs.slice(0, 3).map(x => `<i>${x[0]}</i>`).join("") : rxs[0][0]}${reactionCountShown(rxs.reduce((a, x) => a + x[1].length, 0)) ? `<span>${rxs.reduce((a, x) => a + x[1].length, 0)}</span>` : ""}</button>` : ""}</div></div>`; }]);
+      ${!g && !r.q && e.addr && messageAction("react", own, true, mod, failed) ? `<button class="rxb" data-rxb aria-label="React" title="React">${I.smile}</button>` : ""}${rxs.length ? `<button class="rxc${rxs.some(([, v]) => v.includes("me")) ? " mine" : ""}" data-rxall aria-label="Reactions: ${rxs.map(([k, v]) => k + " " + v.length).join(", ")}. Show who reacted">${rxs.length > 1 ? rxs.slice(0, 3).map(x => `<i>${x[0]}</i>`).join("") : rxs[0][0]}${reactionCountShown(rxs.reduce((a, x) => a + x[1].length, 0)) ? `<span>${rxs.reduce((a, x) => a + x[1].length, 0)}</span>` : ""}</button>` : ""}</div></div>`; }]);
   }
   flush();
   const old = new Map(); for (const n of tl.children) old.set(n.dataset.k, n);
@@ -1578,7 +1579,7 @@ function applySet() {
   try { localStorage.setItem("hm-set", JSON.stringify(S.set)); } catch (e) {}
   S.set.contrast ? root.dataset.contrast = "1" : delete root.dataset.contrast;
   if (EN.ready && EN.me.transport.forwarding) EN.me.transport.forwarding(S.set.passOn === true);
-  if (EN.ready && EN.me.engine.sendReceipts) EN.me.engine.sendReceipts(S.set.rcSend !== false);   // off: markers stay on this device   // applied at once; the kernel still requires a joined member with no direct path (engine.mayForward)
+  if (EN.ready && EN.me.engine.sendReceipts) { EN.me.engine.sendReceipts(S.set.rcSend !== false); engSched(); }   // off: markers stay on this device   // applied at once; the kernel still requires a joined member with no direct path (engine.mayForward)
 }
 
 /* ---------- notices, the first-run frame, the loading screen, the lock screen ---------- */
@@ -1673,7 +1674,8 @@ function guardLeave(e, then) {
 
 /* ---------- menus ---------- */
 /* ---------- emoji picker with search and recents ---------- */
-function picker(anchor, onPick) {   // every emoji: a sheet on a phone, a box at its button on a wide screen
+function picker(anchor, onPick, text) {   // text: the emoji go into the message box, so the picker stays open for the next one
+   // every emoji: a sheet on a phone, a box at its button on a wide screen
   const low = surfaceFor(1, panes(innerWidth)) === 1, rec = store.get("hm-emoji", []), p = document.createElement("div"); p.className = "pk"; let tone = store.get("hm-tone", ""); const TONES = ["", "🏻", "🏼", "🏽", "🏾", "🏿"];
   if (low) sheet(`<header><h3>Emoji</h3>${CLOSE}</header><div class="c"></div>`, sc => $(".c", sc).append(p)); else { closeOverlay(); lastFocus = anchor; p.id = "picker"; document.body.append(p); }
   const sk = ([e, n, c]) => { const a = toneApplied(c === 1 ? 1 : 0, TONES.indexOf(tone) < 0 ? 6 : TONES.indexOf(tone)); return [a ? e.replace("️", "") + TONES[a] : e, n]; };   // Composer.toneApplied: a skin tone applies to hands only, and a tone that is not one of the five is ignored
@@ -1682,11 +1684,12 @@ function picker(anchor, onPick) {   // every emoji: a sheet on a phone, a box at
   const draw = () => { const q = $("#eq", p).value.trim().toLowerCase(), hit = EMOJI.filter(([, n]) => n.includes(q)).map(sk), sec = pickerSection(q.length, rec.length, hit.length);   // Composer.pickerSection
     $("#eg", p).innerHTML = sec === 3 ? grid(hit) : sec === 4 ? '<div class="empty">No emoji match.</div>' : (sec === 1 ? sect("Recent") + grid(rec.map(k => [k, (EMOJI.find(x => k.startsWith(x[0].replace("️", ""))) || [0, k])[1]])) : "") + ECAT.map((t, c) => sect(t) + grid(EMOJI.filter(x => x[2] === c).map(sk))).join("");
     $("#et", p).innerHTML = TONES.map((t, i) => `<button data-tone="${t}" aria-pressed="${t === tone}" aria-label="Skin tone ${i + 1} of 6" style="font-size:1rem${t === tone ? ";background:var(--sel)" : ""}">✋${t}</button>`).join(""); };
-  draw(); const b = anchor && anchor.isConnected ? anchor.getBoundingClientRect() : { top: innerHeight / 2, bottom: innerHeight / 2, left: innerWidth / 2 - 148 };
-  if (!low) { p.style.left = Math.max(8, Math.min(innerWidth - 304, b.left)) + "px"; p.style.top = Math.max(8, Math.min(b.top > p.offsetHeight + 12 ? b.top - p.offsetHeight - 4 : b.bottom + 4, innerHeight - p.offsetHeight - 8)) + "px"; }
+  draw(); const b = anchor && anchor.isConnected ? anchor.getBoundingClientRect() : { top: innerHeight / 2, bottom: innerHeight / 2, left: innerWidth / 2 - 170 };
+  if (!low) { p.style.left = Math.max(8, Math.min(innerWidth - 348, b.left)) + "px"; p.style.top = Math.max(8, Math.min(b.top > p.offsetHeight + 12 ? b.top - p.offsetHeight - 4 : b.bottom + 4, innerHeight - p.offsetHeight - 8)) + "px"; }
   $("#eq", p).oninput = draw; p.onmouseover = p.onfocusin = e => { const x = e.target.closest("[data-e]"); if (x) $("#ep", p).textContent = x.dataset.e + " " + x.title; };
   p.onclick = e => { let x = e.target.closest("[data-tone]"); if (x) { e.stopPropagation(); tone = x.dataset.tone; store.set("hm-tone", tone); draw(); $(`[data-tone="${tone}"]`, p).focus(); return; }
-    x = e.target.closest("[data-e]"); if (!x) return; const k = x.dataset.e; store.set("hm-emoji", [k, ...rec.filter(y => y !== k)].slice(0, recentsAfterPick(rec.length, rec.includes(k) ? 1 : 0))); closeOverlay(); onPick(k); };
+    x = e.target.closest("[data-e]"); if (!x) return; const k = x.dataset.e; const kept = [k, ...rec.filter(y => y !== k)].slice(0, recentsAfterPick(rec.length, rec.includes(k) ? 1 : 0)); store.set("hm-emoji", kept);
+    if (pickerStaysOpen(text ? 0 : 1)) { e.stopPropagation(); rec.splice(0, rec.length, ...kept); onPick(k); } else { closeOverlay(); onPick(k); } };   // Composer.pickerStaysOpen: open for text, closed after a reaction
   if (!touch) $("#eq", p).focus();   // Composer.recentsAfterPick, above: at most eight are kept, and picking one that is there adds none
 }
 /* ---------- the shell: the tabs, the You screen, the home menu, what a chat row can do ---------- */
@@ -1725,7 +1728,7 @@ function youSub(t) {   // one settings screen. Every setting sits under the head
   if (t === "account") return (PRISM ? act("You chat as your Prism ID", "Your devices hold it, and its recovery kit brings it back. Devices, in You, links, lists and removes them.", "")
       : act("Your identity lives in this browser", "It cannot move to another device or be backed up yet. Signing out or clearing this site's data ends it for good.", ""))
     + "<hr>" + irow("data-signout", I.out, "Sign out", PRISM ? "Deletes your chats and settings from this browser" : "Deletes your identity, chats and settings from this browser", " bad");
-  if (t === "privacy") return sw("rcSend", "Send read receipts", "Off: this browser sends nobody your receipts. You still see theirs.") + sw("tySend", "Send typing notices", "Seen by people connected to you. Never stored.") + sw("tyShow", "Show typing notices")
+  if (t === "privacy") return sw("rcSend", "Send read receipts", "Off: this browser sends nobody your receipts, and shows you nobody else's.") + sw("tySend", "Send typing notices", "Seen by people connected to you. Never stored.") + sw("tyShow", "Show typing notices")
     + sw("passOn", "Pass messages on for my chats") + `<div class="yp" style="padding-top:0;color:var(--ink3);font-size:var(--preview)">${explain(...PASSON)}</div>` + `<hr><div class="yp">${privacyText()}</div>`;
   if (t === "chats") return (HS ? "" : seg("Theme", "theme2", [["system", "System"], ["light", "Light"], ["dark", "Dark"]], S.set.theme)) + sw("contrast", "High contrast")
     + `<div class="set col"><span>Text size<small>12 to 24; 16 is your device's size.</small></span><div class="quick" style="justify-content:flex-start;align-items:center"><button class="btn" data-font2="-1" aria-label="Smaller">A−</button><input class="pin" type="number" id="fz" min="12" max="24" value="${S.set.size}" aria-label="Text size in px" style="width:72px;padding:0 4px;text-align:center"><button class="btn" data-font2="1" aria-label="Larger">A+</button></div></div>`
@@ -1754,7 +1757,7 @@ function youSub(t) {   // one settings screen. Every setting sits under the head
     ${S.perf.open != null ? `${P0}Measured on this device, script time: last chat opened in ${S.perf.open.toFixed(1)} ms; last timeline update ${S.perf.draw.toFixed(1)} ms, building ${S.perf.built} of ${S.perf.rows} rows shown from ${S.perf.total} messages${S.perf.send != null ? `; last send ${S.perf.send.toFixed(1)} ms` : ""}${S.perf.list != null ? `; last chat list update ${S.perf.list.toFixed(1)} ms, building ${S.perf.lb} of ${S.perf.ln} rows` : ""}.</p>` : ""}
     <div class="grp"><h4>This build (sha256 of this page as served)</h4><div class="addr" id="ba">Working it out…</div></div></div>${irow('data-legal="lic"', fileIcon, "Licences")}${irow('data-legal=""', I.lock, "Privacy")}`;
 }
-const readAll = () => { S.rooms.forEach(r => { if (!r.invite) { r.lastRead = Date.now(); engMarkRead(r, 1); } }); drawList(); };
+const readAll = () => { S.rooms.forEach(r => { if (!r.invite) { delete r.um; r.lastRead = Date.now(); engMarkRead(r, 1); } }); drawList(); };
 function homeMenu() {   // anchored to its button, and only entries that lead somewhere
   const b = $("#moreBtn").getBoundingClientRect(), n = S.rooms.reduce((a, r) => a + unread(r), 0), it = { 0: ["New group", createRoom], 3: ["Read all", readAll], 4: ["Settings", () => settings()] };   // by Layout.overflowItem's numbers. 1, linked devices, and 2, starred, get their entries when they are built
   menuAt(b.right, b.bottom, Object.keys(it).map(i => overflowItem(+i, FEATURES.groups, FEATURES.devices, FEATURES.starred, n) ? `<button data-c="${i}" role="menuitem">${it[i][0]}</button>` : "").join(""), c => it[c][1](), 1); $("#menu").dataset.h = 1;
@@ -1768,10 +1771,11 @@ function leaveDlg(l, after) { l = l.filter(x => !x.q); if (!l.length) return; co
     () => { for (const x of l) { x.left = 1; engAct("leaving " + x.name, () => EN.me.engine.leave(x.room)).then(ok => { if (!ok) x.left = 0; }); } if (after) after(); redraw(); }); }   // a chat goes once the engine admits the leave
 function chatMenu(l, x, y, after, right, bar) {   // what a chat row can do. From the bar over selected chats it leaves out what the bar already holds
   const r = l[0], one = l.length === 1, n = l.some(r => unread(r) > 0), pin = l.some(r => !r.pin), fav = l.some(r => !r.fav), ck = on => on ? I.check : "<svg></svg>";
-  menuAt(x, y, `${n ? '<button data-c="read">Mark as read</button>' : ""}${bar ? "" : `<button data-c="pin">${pin ? "Pin" : "Unpin"}</button>`}<button data-c="fav">${fav ? "Add to favourites" : "Remove from favourites"}</button>
+  menuAt(x, y, `${n ? '<button data-c="read">Mark as read</button>' : l.some(r => !r.invite && !r.q) ? '<button data-c="unread">Mark as unread</button>' : ""}${bar ? "" : `<button data-c="pin">${pin ? "Pin" : "Unpin"}</button>`}<button data-c="fav">${fav ? "Add to favourites" : "Remove from favourites"}</button>
     ${one && !r.q ? `${!r.dm && engCanAny(r, "invite") ? '<button data-c="invite">Invite people</button>' : ""}<button data-c="set">${r.dm ? "Chat" : "Group"} settings</button><button data-c="details">Info</button><hr><div class="sect">Notify me about</div>${LEVELS.map(([v, t]) => `<button data-c="n:${v}" role="menuitemradio" aria-checked="${r.level === v}">${ck(r.level === v)}${t}</button>`).join("")}` : ""}${bar || l.some(x => x.q) ? "" : '<hr><button data-c="leave" style="color:var(--bad)">Leave</button>'}`, a => {
     if (a === "leave") return leaveDlg(l, after);
-    if (a === "read") for (const r of l) { r.lastRead = Date.now(); engMarkRead(r, 1); }   // no Mark as unread: a read marker only moves forward (uor-comms #41)
+    if (a === "read") for (const r of l) { delete r.um; r.lastRead = Date.now(); engMarkRead(r, 1); }
+    else if (a === "unread") { for (const r of l) if (!r.invite && !r.q) r.um = 1; }   // a mark kept in this browser only: the engine's read marker only moves forward (uor-comms #41), so nobody else sees it and what they were told you read stands
     else if (a === "pin") setPin(l, pin); else if (a === "fav") l.forEach(r => { r.fav = fav; }); else if (a[1] === ":") setLevel(r, a.slice(2));
     else { if (after) after(); openRoom(r.id); a === "invite" ? invitePeople() : a === "set" ? editRoom() : (S.panel = true, drawPanel()); return; }
     if (after) after(); saveUi(); drawList(); drawPanel(); }, right);
@@ -2055,7 +2059,7 @@ function whyDlg(ev, mode) { const r = R(S.cur), lock = mode === "lock" || !ev, i
   const st = !own ? null : { failed: ["Not sent", explain(`${esc(engSay(ev.ecrash ? { message: ev.ewhy } : { reason: ev.ewhy })[0])}. The engine's word: “${esc(ev.ewhy || "")}”.`, "Try again, or remove it.", "Until then it stays only on this page.")],
     waiting: ["Sent, waiting for a browser to take it", explain("No browser in this chat has taken it yet: none was connected, or none has said so since this page loaded.", "It goes out by itself when one connects while this page is open; Try again sends it once more now.", "")],
     sending: ["Sending", explain("It is being signed and stored.", "", "One tick shows once it is sent.")], sent }[ev.status === "sent" && ev.wait ? "waiting" : ev.status], g = (t, x) => `<div class="grp"><h4>${t}</h4>${x}</div>`;
-  const rd = own && ev.addr ? (() => { try { return EN.me.engine.readers(r.room, EN.lib.ev.unhex(ev.addr)).map(engPerson); } catch (er) { return []; } })() : null;   // engine.readers: whose marker is at or past it, by the names you gave; the engine gives no time
+  const rd = own && ev.addr && S.set.rcSend !== false ? (() => { try { return EN.me.engine.readers(r.room, EN.lib.ev.unhex(ev.addr)).map(engPerson); } catch (er) { return []; } })() : null;   // engine.readers: whose marker is at or past it, by the names you gave; the engine gives no time
   const body = lock ? enc : !info ? st[1] : `<div class="set"><div class="grow">${own ? "You" : esc(U[ev.from].n)}<small>${dayText(ev.ts)}, ${clock(ev.ts)}${ev.edited ? " · edited" : ""}</small></div></div>${st ? g(st[0], st[1]) : ""}${rd ? g("Read by", (rd.map(id => `<div class="mem">${pav(id)}<span class="grow">${esc(U[id].n)}</span></div>`).join("") || "<div>Nobody yet.</div>") + "<small>As their browsers report it. The engine does not say when.</small>") : ""}`;
   const wait = own && ev.status === "sent" && ev.wait && ev.addr;   // engine.retry(address): announced once more, behind the same Try again
   dialog(`<header><h3>${lock ? sealed ? "Encrypted" : "Not encrypted yet" : info ? "Message info" : st[0]}</h3>${CLOSE}</header><div class="c">${body}</div>${f ? '<footer><button class="btn danger" id="wr">Remove</button><button class="btn primary" id="wt" autofocus>Try again</button></footer>' : wait ? '<footer><button class="btn" data-close>Close</button><button class="btn primary" id="wt" autofocus>Try again</button></footer>' : ""}`,
@@ -2097,7 +2101,7 @@ function openRoom(id, quiet) { myTyping(false);
   S.edit = null; S.edWas = "";
   S.cur = id; S.mode = S.rep[id] || null; S.pop = null;
   const r = R(id), n = unread(r); if (r.invite) S.panel = false;
-  r.seenLine = n ? r.lastRead : 0; r.lastRead = Date.now(); r.lo = null; r.nb = 0; r.un = n;   // the pill marks what was unread when the chat was opened, never a message that comes in while reading
+  delete r.um; r.seenLine = n ? r.lastRead : 0; r.lastRead = Date.now(); r.lo = null; r.nb = 0; r.un = n;   // the pill marks what was unread when the chat was opened, never a message that comes in while reading
   $("#app").classList.add("in-room");
   drawRoom(); if (n) toUnread();
   drawList(); drawPanel();
@@ -2221,6 +2225,10 @@ function arrived(r, e) {   // a message from someone else is in the room: read n
   if (level >= 2) toast(r, e);
   drawList();
 }
+function rxMenu(b) {   // the button beside a message: the six quick reactions and the way to every emoji (Menu.quickReactions); picking the one you gave takes it back (Menu.reactionAfterPick)
+  const el = b.closest(".msg"), r = R(S.cur), e = el && r.ev.find(x => x.id === el.dataset.id), p = b.getBoundingClientRect(); if (!e) return;
+  menuAt(p.left, p.bottom + 4, `<div class="emo" style="grid-template-columns:repeat(7,1fr)">${EMOJI.slice(0, quickReactions()).map(([k]) => `<button data-c="${k}" role="menuitem" aria-label="React with ${k}"${(e.rx[k] || []).includes("me") ? ' class="on"' : ""}>${k}</button>`).join("")}<button data-c="+" role="menuitem" aria-label="More emoji" title="More emoji">${I.plus}</button></div>`,
+    k => k === "+" ? picker(b, x => react(e, x)) : react(e, k)); }
 function react(ev, k) { ev._k = null; const r = R(S.cur); if (ev.addr && r) return engReact(r, ev, k); }   // a reaction event through the engine, one per person (engReact)
 function cancelMode() { if (S.mode) { S.mode = null; drawCtx(); } }
 /* ---------- editing happens in the message field: the text goes into it and a strip says Editing. Send saves, Escape cancels, and the draft that was there comes back.
@@ -2341,7 +2349,7 @@ document.addEventListener("mousedown", e => { if (e.target.id === "scrim") guard
 document.addEventListener("click", e => {
   const t = e.target, q = sel => t.closest(sel);
   const mo = $("#menu"); if (!q("#menu") && mo) mo.remove();
-  if (!q("#picker") && !q("[data-emoji]") && $("#picker")) $("#picker").remove();
+  if (!q("#picker") && !q("[data-emoji]") && !q("[data-rxb]") && $("#picker")) $("#picker").remove();
   if (S.panel && panes(innerWidth) < 3 && document.contains(t) && !q("#panel,#scrim,#menu,#picker,#toasts,#notes,[data-panel]")) hidePanel();   // info that lies over the chat closes on a click outside it
   let b;
   if ((b = q("[data-room]"))) openRoom(b.dataset.room);
@@ -2356,13 +2364,14 @@ document.addEventListener("click", e => {
   else if (q("[data-leave]")) leaveDlg([R(S.cur)]);
   else if ((b = q("[data-msel]"))) b.dataset.msel === "x" ? clearSel() : doAct(b.dataset.msel, selEvs(), b);
   else if ((b = q("[data-rmore]"))) mo && mo.dataset.h || roomMenu(b);   // a second press closes it
+  else if ((b = q("[data-rxb]"))) rxMenu(b);
   else if ((b = q("[data-act]"))) msgMore(q(".msg"), b);
   else if ((b = q(".msg [data-q]"))) { const ev = evOf(q(".msg")), k = b.dataset.q; clearSel(); k ? react(ev, k) : picker($(`.msg[data-id="${ev.id}"] .bub`), x => react(ev, x)); }
 
   else if ((b = q("[data-jump]"))) jump(b.dataset.jump);
   else if ((b = q("[data-expand]"))) { const id = b.dataset.expand, o = R(S.cur).open || (R(S.cur).open = {}); o[id] = !o[id]; drawTimeline(); const n = $(`[data-expand="${id}"]`); if (n) n.focus(); }
   else if (q("[data-cancel]")) S.edit ? startEdit(null) : cancelMode();
-  else if (q("[data-emoji]")) picker(q("[data-emoji]"), k => ins($("#ta"), k));
+  else if (q("[data-emoji]")) picker(q("[data-emoji]"), k => ins($("#ta"), k), 1);
   else if ((b = q("[data-attach]"))) attachMenu(b);
   else if ((b = q("[data-unstage]"))) { const [x] = STG.splice(+b.dataset.unstage, 1); if (x && x.url) URL.revokeObjectURL(x.url); drawStg(); grow(); }
   else if ((b = q("[data-view]")) || (b = q("[data-file]"))) { const [id, i] = (b.dataset.view || b.dataset.file).split(":"), ev = R(S.cur).ev.find(x => x.id === id); if (ev && ev.att && ev.att[+i] && ev.att[+i].a) b.dataset.view ? viewer(ev, +i) : attOpen(ev, +i); }
@@ -2386,6 +2395,7 @@ document.addEventListener("click", e => {
   else if (q("[data-yback]")) { const was = S.ysub, to = youBack(); S.yfrom = null; if (to === 2) { S.ysub = null; setTab("chats"); } else if (to === 1) { settings(); (b = $(`#you [data-tab="${was}"]`)) && b.focus(); } }   // a screen opened from elsewhere goes back there, not to You
   else if (q("[data-invite]")) invitePeople();
   else if (q("[data-home]")) newChat();
+  else if (q("[data-homegroup]")) createRoom();
   else if ((b = q("[data-avbig]"))) { const id = b.dataset.avbig, rm = id === "room" && R(S.cur), n = rm ? rm.name : U[id].n, src = rm ? rm.pic : U[id].pic || null;   // a person's or a room's picture, full screen
     dialog(`<header><h3>${esc(n)}</h3>${CLOSE}</header><div class="c">${src ? `<img src="${src}" alt="" style="max-width:100%;max-height:100%;border-radius:8px">` : `<span class="av" style="width:240px;height:240px;font-size:6rem;background:hsl(${hue(n)} 42% 44%)">${esc(n.trim()[0].toUpperCase())}</span>`}</div>`, sc => sc.firstChild.classList.add("full"), true); }
 });
