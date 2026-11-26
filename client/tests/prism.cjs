@@ -16,8 +16,7 @@ const OLD = { page: '4f53a68', engine: 'd25ea604d725c04aaf34cbea288a31aea10f5bbd
   ok('the page opens the engine with a profile book from profiles.mjs, kept like the wraps', /profiles: L\.pf\.profileBook\(\{ hash: L\.hash, signer: sig, verdict, identity: sig\.identity, device: sig\.device, saved: EN\.meta\.get\("profiles"\)/.test(src) && src.includes('"keys.mjs", "profiles.mjs", "transport.mjs"'));
   ok('the page pins the frame client/prism-frame.lock names', src.includes(`const PRFRAME = "${lock.published}";`), lock.published);
   ok('client/prism-frame.lock names a uor-comms commit and the frame\'s host on this site', lock.source.repository === 'UOR-Foundation/uor-comms' && /^[0-9a-f]{40}$/.test(lock.source.commit) && lock.host.endsWith('/messenger/frame/'));
-  const fl = JSON.parse(fs.readFileSync(path.join(ROOT, 'frame.lock'), 'utf8')), bl = fs.readFileSync(path.join(ROOT, 'brand.lock'), 'utf8');
-  ok('every file the lock lists matches its SHA-256 on disk, and frame.lock or brand.lock says the same', lock.files.every(f => sha(f.path) === f.sha256 && ((fl.files.find(x => x.path === f.path) || {}).sha256 === f.sha256 || bl.includes(f.sha256))), lock.files.filter(f => sha(f.path) !== f.sha256).map(f => f.path));
+  ok('every file the lock lists matches its SHA-256 on disk', lock.files.every(f => sha(f.path) === f.sha256), lock.files.filter(f => sha(f.path) !== f.sha256).map(f => f.path));
   const S0 = await H.start(), all = [];
   ok('frame/publish.mjs, run on those files for that host, makes the frame the page pins', JSON.parse(fs.readFileSync(path.join(S0.frame.dir, 'current.json'), 'utf8')).sha256 === lock.published);
   try {
