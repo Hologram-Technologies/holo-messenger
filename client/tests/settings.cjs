@@ -26,7 +26,7 @@ const PNG2 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFklEQV
     await A.E(() => { document.querySelector('#en').value = 'Plans 2'; document.querySelector('#et').value = 'Now Sunday'; document.querySelector('#es').click(); });
     ok('Ada renames, describes and pictures it through changeSetting', await W(A, k => { const r = S.rooms.find(x => x.eng === k); return r.name === 'Plans 2' && r.topic === 'Now Sunday' && r.pic && r.pic.length < 200; }, k), await rOf(A, k));
     for (const [P, n] of [[B, 'Ben'], [Cm, 'Cam']]) {
-      ok(`${n} sees the new name, description and picture`, await W(P, k => { const r = S.rooms.find(x => x.eng === k); return r.name === 'Plans 2' && r.topic === 'Now Sunday' && !!r.pic && r.pic.length < 200; }, k, 20000), await rOf(P, k));
+      ok(`${n} sees the new name, description and picture`, await W(P, ([k, u]) => { const r = S.rooms.find(x => x.eng === k); return r.name === 'Plans 2' && r.topic === 'Now Sunday' && r.pic === u; }, [k, 'data:image/png;base64,' + PNG2.toString('base64')], 20000), await rOf(P, k));   // the new picture itself: the first one is as small, so a length cannot tell them apart
       ok(`${n}'s line names the new name`, await W(P, k => { const r = S.rooms.find(x => x.eng === k); return r.ev.some(e => e.t === 's' && e.from !== 'me' && / changed the name to Plans 2$/.test(sysText(e, r))); }, k, 20000), await lines(P, k));
       const t = await info(P, k); ok(`${n}: the info has no "not reached" note once the bytes are here`, /Plans 2/.test(t) && !/has not reached/.test(t), t.slice(0, 300)); }
     await B.E(([k, c]) => { closeOverlay(); openRoom(S.rooms.find(r => r.eng === k).id); profile(EN.who.get(c)); }, [k, await Cm.E(() => EN.me.hex)]); await sleep(300);

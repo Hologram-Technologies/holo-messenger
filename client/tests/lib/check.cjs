@@ -25,9 +25,13 @@ exports.connect = async (A, B, nameOfA, nameOfB) => {
   return A.E(n => Object.keys(U).find(k => U[k].n === n), nameOfB); };
 
 /** the owner makes a group of the people (by the owner's ids) and each of the others joins. Returns the owner's room id */
-exports.group = async (owner, ids, others, name) => {
+exports.group = async (owner, ids, others, name) => { const T = process.env.JOIN_TIMING, t0 = Date.now(), at = [];
   await owner.E(([ids, n]) => makeRoom({ name: n, topic: '', members: ['me', ...ids] }), [ids, name]); await sleep(500); await owner.E(() => closeOverlay());
-  for (const P of others) { await exports.W(P, () => S.rooms.some(r => !r.dm && r.invite)); await P.E(() => previewRoom(S.rooms.find(r => !r.dm && r.invite).id, 'joining'));
-    await exports.W(P, () => S.rooms.some(r => !r.dm && !r.invite)); await P.E(() => closeOverlay()); }
+  for (const P of others) { await exports.W(P, () => S.rooms.some(r => !r.dm && r.invite)); const ti = Date.now(); await P.E(() => previewRoom(S.rooms.find(r => !r.dm && r.invite).id, 'joining'));
+    await exports.W(P, () => S.rooms.some(r => !r.dm && !r.invite)); at.push([ti - t0, Date.now() - t0]); await P.E(() => closeOverlay()); }
   await exports.W(owner, ([n, k]) => { const r = S.rooms.find(x => x.rname === n); return r && r.members.length === k; }, [name, ids.length + 1]);
+  if (T) { const ts = Date.now(), probe = 'Join timing probe ' + ts;   // JOIN_TIMING=1 only: the first message after the joins, sent by the owner, until each member reads it (an extra message, so later checks of a suite may differ in this pass)
+    await owner.E(([n, t]) => { openRoom(S.rooms.find(x => x.rname === n).id); document.querySelector('#ta').value = t; send(); }, [name, probe]);
+    for (const [i, P] of others.entries()) { const ok = await exports.W(P, t => S.rooms.some(r => r.ev.some(e => e.body === t)), probe, 120000), lock = await P.E(t => S.rooms.some(r => r.ev.some(e => e.lock)), probe);
+      console.log(`JOIN-TIMING ${T} ${name} member ${i + 1}: invitation seen ${(at[i][0] / 1000).toFixed(1)} s, joined ${(at[i][1] / 1000).toFixed(1)} s after create; first message ${ok ? 'read ' + ((Date.now() - ts) / 1000).toFixed(1) + ' s after it was sent' : 'NOT read within 120 s'}${lock ? ' (a locked row showed)' : ''}`); } }
   return owner.E(n => S.rooms.find(x => x.rname === n).id, name); };

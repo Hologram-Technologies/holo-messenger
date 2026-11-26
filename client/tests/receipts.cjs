@@ -1,7 +1,7 @@
-// Read receipts (uor-comms #41) and reachability (#42) between three browsers, and a store made by the page on engine def97d51 opened by this one.
+// Read receipts (uor-comms #41) and reachability (#42) between three browsers, and a store kept across reloads with its read marker.
 // Usage: node receipts.cjs
 const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep, closeAll, connect, group } = require('./lib/check.cjs');
-const fs = require('fs'), path = require('path'), os = require('os'), { execSync } = require('child_process');
+const fs = require('fs'), path = require('path');
 (async () => { const S0 = await H.start(), C = counter(), { ok } = C, all = [];
   const tk = (P, t) => P.E(t => { const r = S.rooms.find(x => x.ev.some(e => e.body === t)), e = r.ev.find(x => x.body === t), h = tick(e), d = document.createElement('div'); d.innerHTML = h; const s = d.querySelector('svg');
     return { rd: (e.rd || []).map(x => U[EN.who.get(x)].n), all: !!e.rdAll, tick: s ? s.getAttribute('aria-label') : '', hi: !!s && s.classList.contains('hi') }; }, t);   // the tick as tick() draws it
@@ -46,14 +46,24 @@ const fs = require('fs'), path = require('path'), os = require('os'), { execSync
     ok('after a reload the marker is kept: still 0 unread in both chats', await A.E(() => S.rooms.every(r => !r.uc || r.uc.count === 0)));
     // Send read receipts off
     await B.E(() => { setTab('you'); settings('privacy'); }); await sleep(300);
-    ok('Privacy: Send read receipts, on by default, saying what off does', await B.E(() => /Send read receipts/.test(document.querySelector('#you').innerText) && /sends nobody your receipts/.test(document.querySelector('#you').innerText) && S.set.rcSend === true));
+    ok('Privacy: Send read receipts, on by default, saying that off also hides others\' receipts from you and leaves unread counts', await B.E(() => { const t = document.querySelector('#you').innerText; return /Send read receipts/.test(t) && /nobody sees when you have read/.test(t) && /you do not see when others have read yours/.test(t) && /Unread counts stay/.test(t) && S.set.rcSend === true; }));
     await B.page.click('#you [data-sw2="rcSend"]'); await B.E(() => { setTab('chats'); S.cur = null; drawRoom(); });
     await say(A, 'dm', 'Quietly read.'); await W(B, () => S.rooms.find(r => r.dm).ev.some(e => e.body === 'Quietly read.')); await B.E(() => openRoom(S.rooms.find(r => r.dm).id)); await sleep(4000);
-    ok('Ben reads with receipts off: Ada does not learn it', (await tk(A, 'Quietly read.')).rd.length === 0, await tk(A, 'Quietly read.'));
+    ok('Ben reads with receipts off: Ada does not learn it, and her tick stays one tick, not read', (await tk(A, 'Quietly read.')).rd.length === 0 && !/Read/.test((await tk(A, 'Quietly read.')).tick) && !(await tk(A, 'Quietly read.')).hi, await tk(A, 'Quietly read.'));
     ok('Ben\'s own count still clears on his device', await W(B, () => S.rooms.find(r => r.dm).uc.count === 0));
     await say(B, 'dm', 'Ben with receipts off.'); await A.E(() => openRoom(S.rooms.find(r => r.dm).id));
-    ok('Ben still sees Ada\'s receipts: the engine does not tie the two', await W(B, () => { const e = S.rooms.find(r => r.dm).ev.find(x => x.body === 'Ben with receipts off.'); return e.rd && e.rd.length === 1; }));
-    await B.E(() => { S.set.rcSend = true; applySet(); });
+    ok('the engine still reports Ada\'s marker on Ben\'s message', await W(B, () => { const e = S.rooms.find(r => r.dm).ev.find(x => x.body === 'Ben with receipts off.'); return e.rd && e.rd.length === 1; }));
+    await sleep(500); const off = await tk(B, 'Ben with receipts off.');
+    ok('HM-FEA-072: with his receipts off Ben sees no read tick from Ada', !/Read/.test(off.tick) && !off.hi, off);
+    const io = await info(B, 'Ben with receipts off.');
+    ok('and Message info shows no Read by, saying his receipts are off', !/Read by/.test(io) && /read receipts are off/.test(io), io);
+    ok('his unread counts do not change with it', await B.E(() => S.rooms.find(r => r.dm).uc.count === 0));
+    await B.E(() => { S.set.rcSend = true; applySet(); }); await sleep(500);
+    ok('turned back on, at once with no reload: Ben sees Ada\'s read tick again', /Read/.test((await tk(B, 'Ben with receipts off.')).tick), await tk(B, 'Ben with receipts off.'));
+    const ion = await info(B, 'Ben with receipts off.');
+    ok('and Read by lists Ada again', /Read by\s*A?\s*Ada/.test(ion), ion);
+    await say(A, 'dm', 'Read again.'); await W(B, () => S.rooms.find(r => r.dm).ev.some(e => e.body === 'Read again.')); await B.E(() => openRoom(S.rooms.find(r => r.dm).id));
+    ok('and Ada sees Ben\'s read tick again on what he reads now', await W(A, () => { const e = S.rooms.find(r => r.dm).ev.find(x => x.body === 'Read again.'); return e && e.rd && e.rd.length === 1; }, null, 20000) && /Read/.test((await tk(A, 'Read again.')).tick), await tk(A, 'Read again.'));
     // reachability, per member
     await A.E(() => openRoom(S.rooms.find(r => !r.dm).id)); await sleep(1500);
     const line = () => A.E(() => document.querySelector('#banner').hidden ? '' : document.querySelector('#bannerText').textContent);
@@ -66,17 +76,14 @@ const fs = require('fs'), path = require('path'), os = require('os'), { execSync
     await B.page.reload(); await W(B, () => EN.ready === 1, null, 60000); ok('Ben back: the line changes again', await W(A, () => /not connected to this browser/.test(document.querySelector('#bannerText').textContent), null, 30000), await line());
     for (const [n, p] of [['A', A], ['B', B], ['C', Cm]]) { const x = await p.nox(); ok(`${n}: no sideways scroll`, !x.length, x); ok(`${n}: no console errors`, !p.errors.length, p.errors); }
     for (const p of all.splice(0)) await p.ctx.close();
-    // a store made by the page on def97d51 (IndexedDB version 1), opened by this page: kept, upgraded to version 2 with marks
-    const FE = await import(require('url').pathToFileURL(path.join(__dirname, 'fetch-engine.mjs')).href), oldDir = await FE.fetchEngine('def97d5197927454972e291d1cd1b99b1ef8b7344db4baaa9d8d32d9a44f6ced');
-    const oldPage = path.join(os.tmpdir(), 'hm-page-cc68a93.html'); fs.writeFileSync(oldPage, execSync('git show cc68a93:client/index.html', { cwd: path.join(__dirname, '..', '..') }));
-    S0.setPage(oldPage); const O = await S0.open({ name: 'Old', engine: oldDir }); all.push(O);
+    // a store made under the Prism ID keeps its chats and a read marker across a reload (a store from before Prism ID starts fresh: prism.cjs)
+    const O = await S0.open({ name: 'Old' }); all.push(O);
     await O.E(async () => { const e = EN.me.engine, g = await e.createRoom(); for (let i = 0; i < 5; i++) await e.send(g, EN.lib.ct.encodeContent({ text: 'Kept ' + i, sent: Date.now() })); });
-    const v1 = await O.E(async () => (await indexedDB.databases()).find(d => d.name === 'uor-comms:holo-messenger-device').version);
-    S0.setPage(null); O.useEngine(S0.engineDir); await O.page.reload(); await W(O, () => EN.ready === 1, null, 60000); await sleep(800);
-    const up = await O.E(async () => ({ v: (await indexedDB.databases()).find(d => d.name === 'uor-comms:holo-messenger-device').version, pin: ENGV.version.slice(0, 8), kept: S.rooms[0] && S.rooms[0].ev.filter(e => /^Kept /.test(e.body)).length, name: U.me.n }));
-    ok('a store from def97d51 opens on this pin: version 1 becomes 2, every chat, message and the name kept', v1 === 1 && up.v === 2 && up.pin === require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8').match(/version: "([0-9a-f]{8})/)[1] && up.kept === 5 && up.name === 'Old', { v1, up });
+    await O.page.reload(); await W(O, () => EN.ready === 1, null, 60000); await sleep(800);
+    const up = await O.E(() => ({ kept: S.rooms[0] && S.rooms[0].ev.filter(e => /^Kept /.test(e.body)).length, name: U.me.n }));
+    ok('a reload keeps every chat, message and the name', up.kept === 5 && up.name === 'Old', up);
     await O.E(() => { openRoom(S.rooms[0].id); drawTimeline(true); }); await sleep(800); await O.page.reload(); await W(O, () => EN.ready === 1, null, 60000);
-    ok('the upgraded store keeps a read marker across a reload', await O.E(async () => (await EN.me.kept.marks()).length === 1));
-    ok('no console errors through the upgrade', !O.errors.length, O.errors);
+    ok('the store keeps a read marker across a reload', await O.E(async () => (await EN.me.kept.marks()).length === 1));
+    ok('no console errors through the reloads', !O.errors.length, O.errors);
   } catch (e) { C.threw(e); }
   for (const p of all) await p.ctx.close().catch(() => {}); await S0.stop(); C.done(); })();

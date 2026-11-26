@@ -5,13 +5,15 @@ const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep } = require('./
   try {
     for (const w of [320, 412, 1280]) { const T = w + ': '; let p;
       try { p = await S0.open({ name: 'Ada', w, h: w < 768 ? 780 : 860, touch: w < 768 }); const { page, E } = p;
-        ok(T + 'the strip says one limit, not encrypted, and the status; the rest is said on the first run and in About', await W(p, () => { const t = document.querySelector('#demo').textContent; return /Not encrypted yet/.test(t) && /(Connected|Looking|Offline)/.test(t) && !/ntfy\.sh|network address/.test(t); }));
+        ok(T + 'the strip says encrypted end to end, and the status; the rest is said on the first run and in About', await W(p, () => { const t = document.querySelector('#demo').textContent; return /end-to-end encrypted/.test(t) && /(Connected|Looking|Offline)/.test(t) && !/ntfy\.sh|network address/.test(t); }));
+        ok(T + 'a person with no picture draws their first letter, a blank name draws ?, and an emoji name its whole first code point (review of 1e0bfc9, items 1 and 4)', await E(() => { U.t1 = { n: 'Ada', eid: 'a'.repeat(64) }; U.t2 = { n: '   ', eid: 'b'.repeat(64) }; U.t3 = { n: ' 🙂 Cam', eid: 'c'.repeat(64) }; try { const t = x => { const d = document.createElement('div'); d.innerHTML = pav(x); return d.textContent; }; return t('t1') === 'A' && t('t2') === '?' && t('t3') === '🙂' && av('') .includes('?') && rav({ name: '  ', pic: null }).includes('?'); } catch (e) { return false; } finally { delete U.t1; delete U.t2; delete U.t3; } }));
+        ok(T + 'the chat list draws a chat that has no event shown yet, sorted by time (relay.cjs, a page error reading ts)', await E(() => { const mk = id => ({ id, name: id, rname: id, ev: [], members: [], power: {}, level: 'default', invited: [], banned: [], ph: [] }), a = mk('za'), b = mk('zb'); S.rooms.push(a, b); const was = S.set.sort; S.set.sort = 'recent'; try { S.nk = null; drawList(); return true; } catch (e) { return String(e); } finally { S.set.sort = was; S.rooms = S.rooms.filter(r => r !== a && r !== b); drawList(); } }) === true);
         ok(T + 'nothing made up anywhere: no people, no chats, no "sample"', await E(() => S.rooms.length === 0 && Object.keys(U).length === 1 && !/sample/i.test(document.body.innerText)));
         await E(() => { setTab('you'); settings('about'); }); await sleep(300);
-        ok(T + 'About: every chat on the engine, the pin, what is real, and what is not built', await E(() => { const t = document.querySelector('#you').innerText; return /Every chat runs on the uor-comms engine/.test(t) && t.includes(ENGV.version) && /ntfy\.sh/.test(t) && /network address/.test(t) && /Whose key is whose/.test(t) && /Not built yet, so not shown/.test(t) && /lives here only/.test(t); }));
+        ok(T + 'About: every chat on the engine, the pin, what is real, and what is not built', await E(() => { const t = document.querySelector('#you').innerText; return /Every chat runs on the uor-comms engine/.test(t) && t.includes(ENGV.version) && /ntfy\.sh/.test(t) && /network address/.test(t) && /Whose key is whose/.test(t) && /Your identity is your Prism ID/.test(t) && /end-to-end encrypted/.test(t) && /audited by its author only/.test(t) && /not encrypted/.test(t) && /recovery kit brings it back/.test(t) && /Not built yet, so not shown/.test(t) && !/lives here only|no recovery kit|until Prism ID/i.test(t); }));
         let x = await p.nox(); ok(T + 'no sideways scroll, About', !x.length, x);
         await E(() => settings('account')); await sleep(200);
-        ok(T + 'Account: the identity lives in this browser, no recovery kit offered', await E(() => /lives in this browser/.test(document.querySelector('#you').innerText) && !/recovery kit\b.*Set up|Save a recovery kit/.test(document.querySelector('#you').innerText)));
+        ok(T + 'Account: you chat as your Prism ID, which your devices hold and its recovery kit brings back', await E(() => { const t = document.querySelector('#you').innerText; return /You chat as your Prism ID/.test(t) && /recovery kit brings it back/.test(t) && !/cannot move|backed up|lives in this browser/.test(t); }));
         await E(() => { setTab('chats'); createRoom(); }); await sleep(200); await page.fill('#cn', 'Solo'); await page.click('#cc');
         ok(T + 'a new group with nobody known: the picker says who can be added', await W(p, () => /You can add people who opened your invite link/.test((document.querySelector('#scrim') || {}).innerText || ''), null, 20000), await dlg(p));
         x = await p.nox(); ok(T + 'no sideways scroll, group picker', !x.length, x); await E(() => closeOverlay());
@@ -36,28 +38,30 @@ const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep } = require('./
       ok('the old sample storage is deleted on load: hm-ui, hm-id, hm-lv, and the settings only sample mode used', !st.ui && !st.id && !st.lv && !['name', 'avatar', 'showReceipts', 'media'].some(k => k in st.set), st);
       ok('real settings stay: theme and text size', st.set.theme === 'dark' && st.set.size === 18, st.set);
       ok('the earlier in-tab engine database is deleted', !st.dbs.includes('uor-comms:holo-messenger-amara'), st.dbs); ok('no console errors', !p.errors.length, p.errors); } finally { await p.ctx.close(); } }
-    for (const tamper of [null, 'engine.mjs', 'trust.mjs', 'transport.mjs', 'room-kernel.holo', 'manifest.json']) { let p; const T = tamper ? `tampered ${tamper}: ` : 'untampered local copy: ';
-      try { p = await S0.open({ tamper, fresh: true, hash: null }); const { page, E } = p; let imports = 0;
-        page.on('request', q => { if (/uor-comms\/engine\/.*\.mjs$/.test(q.url()) && q.resourceType() === 'script') imports++; });
+    for (const tamper of [null, 'engine.mjs', 'prism.mjs', 'keys.mjs', 'seal.mjs', 'vendor/noble/post-quantum/hybrid.js', 'transport.mjs', 'room-kernel.holo', 'manifest.json']) { let p; const T = tamper ? `tampered ${tamper}: ` : 'untampered local copy: ';
+      try { p = await S0.open({ tamper, fresh: true, hash: null }); const { page, E } = p; let imports = 0, trust = 0;
+        page.on('request', q => { if (/uor-comms\/engine\/.*\.m?js$/.test(q.url()) && q.resourceType() === 'script') imports++; if (/\/trust\.mjs$/.test(q.url())) trust++; });
         await page.goto(S0.URL); await page.waitForSelector('#onb [data-o="create"]'); await page.click('#onb [data-o="create"]');
         await page.waitForFunction(() => EN.ready === 1 || /could not be started/.test((document.querySelector('#onb') || {}).innerText || '') || !!document.querySelector('#onb #nm'), null, { timeout: 60000 });
         const st = await E(() => ({ on: EN.on, t: (document.querySelector('#onb') || {}).innerText || '' }));
-        if (!tamper) ok(T + 'the engine starts from the checked bytes, no engine file fetched as a script', st.on === 1 && imports === 0, { on: st.on, imports });
+        if (!tamper) ok(T + 'the engine starts from the checked bytes, no engine file fetched as a script, trust.mjs never fetched', st.on === 1 && imports === 0 && trust === 0, { on: st.on, imports, trust });
         else ok(T + 'the engine refuses to start, says what failed, and runs nothing', st.on === 0 && /could not be started/.test(st.t) && (tamper === 'manifest.json' ? /manifest/.test(st.t) : st.t.includes(tamper + ' has BLAKE3')) && /Try again/.test(st.t) && imports === 0, st.t.slice(0, 300));
         ok(T + 'no console errors', !p.errors.length, p.errors);
       } catch (e) { C.threw(e, T); } finally { if (p) await p.ctx.close(); } }
-    // an import the loader does not allow, in trust.mjs, re-pinned so every BLAKE3 matches: still refused before anything runs
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hm-bypass-')); fs.cpSync(S0.engineDir, dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, 'trust.mjs'), fs.readFileSync(path.join(dir, 'trust.mjs'), 'utf8').replace('const encoder = new TextEncoder();', 'const encoder = new TextEncoder(); import("https://example.test/x.mjs");'));
-    const { blake3Hex } = await import(require('url').pathToFileURL(path.join(__dirname, '..', '..', 'try/vendor/prism-code/src/index.mjs')).href), man = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
-    for (const n of Object.keys(man.files)) man.files[n] = blake3Hex(new Uint8Array(fs.readFileSync(path.join(dir, n))));
-    man.version = blake3Hex(new TextEncoder().encode(Object.keys(man.files).sort().map(n => `${n} ${man.files[n]}\n`).join(''))); fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify(man, null, 2));
-    const S1 = await H.start({ engine: dir }); let p;
-    try { p = await S1.open({ fresh: true, hash: null }); const { page, E } = p; await page.goto(S1.URL); await page.waitForSelector('#onb [data-o="create"]');
-      await E(([v, c]) => { ENGV.version = v; ENGV.commit = c; }, [man.version, man.commit]); await page.click('#onb [data-o="create"]'); await page.waitForFunction(() => EN.ready === 1 || /could not be started/.test((document.querySelector('#onb') || {}).innerText || ''), null, { timeout: 60000 });
-      const t = await E(() => [EN.on, document.querySelector('#onb').innerText]);
-      ok('a dynamic import in trust.mjs, re-pinned: refused before anything runs', !t[0] && /trust\.mjs imports something this page does not check/.test(t[1]), t[1].slice(0, 200));
-    } finally { if (p) await p.ctx.close(); await S1.stop(); fs.rmSync(dir, { recursive: true, force: true }); }
+    // an import the loader does not allow, in prism.mjs, re-pinned so every BLAKE3 matches: still refused before anything runs, also with a comment between its words (review of 1e0bfc9, item 8)
+    for (const [what, inject] of [['a dynamic import', 'import("https://example.test/x.mjs");'], ['a dynamic import with a comment before its parenthesis', 'import/**/("https://example.test/x.mjs");'], ['a re-export with a comment before its specifier', 'export * from/**/"https://example.test/x.mjs";']]) {
+      const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hm-bypass-')); fs.cpSync(S0.engineDir, dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, 'prism.mjs'), fs.readFileSync(path.join(dir, 'prism.mjs'), 'utf8').replace('const encoder = new TextEncoder();', 'const encoder = new TextEncoder(); ' + inject));
+      const { blake3Hex } = await import(require('url').pathToFileURL(path.join(__dirname, '..', '..', 'try/vendor/prism-code/src/index.mjs')).href), man = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
+      for (const n of Object.keys(man.files)) man.files[n] = blake3Hex(new Uint8Array(fs.readFileSync(path.join(dir, n))));
+      man.version = blake3Hex(new TextEncoder().encode(Object.keys(man.files).sort().map(n => `${n} ${man.files[n]}\n`).join(''))); fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify(man, null, 2));
+      const S1 = await H.start({ engine: dir }); let p;
+      try { p = await S1.open({ fresh: true, hash: null }); const { page, E } = p; await page.goto(S1.URL); await page.waitForSelector('#onb [data-o="create"]');
+        await E(([v, c]) => { ENGV.version = v; ENGV.commit = c; }, [man.version, man.commit]); await page.click('#onb [data-o="create"]'); await page.waitForFunction(() => EN.ready === 1 || /could not be started/.test((document.querySelector('#onb') || {}).innerText || ''), null, { timeout: 60000 });
+        const t = await E(() => [EN.on, document.querySelector('#onb').innerText]);
+        ok(what + ' in prism.mjs, re-pinned: refused before anything runs', !t[0] && /prism\.mjs imports something this page does not check/.test(t[1]), t[1].slice(0, 200));
+      } finally { if (p) await p.ctx.close(); await S1.stop(); fs.rmSync(dir, { recursive: true, force: true }); }
+    }
     for (const n of [0, 50, 500]) { let p;
       try { p = await S0.open({ w: 1280 }); const { page, E } = p;
         await E(async n => { const e = EN.me.engine, g = await e.createRoom(); for (let i = 0; i < n; i++) await e.send(g, EN.lib.ct.encodeContent({ text: 'Message ' + i, sent: Date.now() })); }, n);

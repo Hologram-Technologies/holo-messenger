@@ -8,7 +8,9 @@ const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep, closeAll, conn
     const [ah, bh, ch] = await Promise.all([A, B, Cm].map(p => p.E(() => EN.me.hex)));
     const bid = await connect(A, B, 'Ada', 'Ben'); ok('Ben opens Ada\'s link, starts a chat, and they connect', await W(A, h => EN.me.transport.peers().includes(h), bh));
     const cid = await connect(A, Cm, 'Ada', 'Cam'); ok('Cam opens Ada\'s link, starts a chat, and they connect', await W(A, h => EN.me.transport.peers().includes(h), ch));
-    ok('Ben holds no key for Cam yet', await B.E(h => EN.me.book.devicesOf(EN.lib.ev.unhex(h)).length === 0, ch));
+    // Under Prism ID a session checks itself (uor-comms host/prism.mjs), and Ben and Cam both meet on Ada's identity topic, so Ben may prove Cam before any introduction:
+    // the check that he held no key for Cam yet was the device book's (trust.mjs, decision 20) and no longer applies. What must hold is that he holds nothing of Cam's chats
+    ok('before any shared group, Ben holds no chat with Cam and none of Cam\'s chats with Ada', await B.E(h => !S.rooms.some(r => r.members.includes(EN.who.get(h)) || r.dm === EN.who.get(h)) && EN.me.engine.rooms().length === 1, ch));
     ok('Ada joined both direct chats', await E(() => S.rooms.filter(r => r.dm && !r.invite).length === 2));
     const t0 = await B.E(() => EN.me.transport.status);
     const gid = await group(A, [bid, cid], [B, Cm], 'Trio'); ok('Ada creates Trio and invites Ben and Cam; both join', await E(id => R(id).members.length === 3, gid));
