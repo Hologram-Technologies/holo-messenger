@@ -86,7 +86,7 @@ const E = await load(process.argv[2]), { ok, done } = counter(), { ct, hash, hex
     E.reach([[A, B]]); const g = await A.engine.createRoom(); await A.engine.invite(g, B.id); await E.sync(); await B.engine.join(g); await E.sync();
     await A.engine.changeSetting(g, "name", T("Open house")); await A.engine.changeSetting(g, "open", true); await A.engine.send(g, ct.encodeContent({ text: "for members", sent: Date.now() })); await E.sync();
     const p = await A.engine.preview(g);
-    ok("preview: exactly name, picture, members and open; no messages, no member list", JSON.stringify(Object.keys(p).sort()) === JSON.stringify(["members", "name", "open", "picture"]) && new TextDecoder().decode(p.name) === "Open house" && p.members === 2 && p.open === true && p.picture === null, p);
+    ok("preview: name, picture, members, open, and whether the room takes asks to join and whether it is a space (the engine's Phase 2 work); no messages, no member list", JSON.stringify(Object.keys(p).sort()) === JSON.stringify(["asking", "members", "name", "open", "picture", "space"]) && p.asking === false && p.space === false && new TextDecoder().decode(p.name) === "Open house" && p.members === 2 && p.open === true && p.picture === null, p);
     ok("preview of a room this device does not hold: null", await D.engine.preview(g) === null);
     ok("Dan, who does not hold the room, cannot join it: unknown room", (await why(() => D.engine.join(g))) === "unknown room");
     for (const m of A.engine.eventsOf(g)) await D.engine.receive(m);   // what transport.hold makes a peer share, for an open room only

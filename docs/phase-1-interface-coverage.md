@@ -1,5 +1,7 @@
 # Phase 1 interface coverage
 
+2026-11-27: pinned engine 047052d7 (uor-comms a04d62e, #67). A device recovered with a kit now admits what its person's removed devices signed once a device in good standing builds on it, so the chats arrive as theirs and receive again: HM-FEA-123, recovery, moved to built, checked by recovery.cjs. The counts were taken again from the rows: 215 items, 215 built, 0 partly, 0 not built. Phase 1 is complete.
+
 2026-11-26, Ilya's three rulings and the last page work. One: a row the Prism frame does counts as built where a test drives it (ten rows, by prism.cjs and recovery.cjs); HM-FEA-123, recovery, stays partly until the engine admits what a removed device signed before its removal (UOR-Foundation/uor-comms#64). Two: what needs an engine feature that is not published moved to Phase 2: verifying another person left this table (HM-FEA-122, HM-JRN-040, HM-SUR-129, HM-SUR-130, HM-SUR-132), and six rows are built with one part moved (a trust icon, a reason on delete, read times, the edit history). Three: seven rows of page work were built and checked by fixes.cjs: Block, a person's link and Share contact, the picture in the profile dialog, the first-run steps, and the link shortcut. The counts were taken again from the rows: 215 items, 214 built, 1 partly, 0 not built.
 
 2026-11-26, recovery: recovery.cjs drives the Prism frame's recovery kit through the page: the kit is saved, a browser that never held the ID recovers it, and chats on as that ID. No verdict changed, and five rows now say what was driven. It found that after recovery the engine refuses the events the removed devices signed, so the recovered browser's existing chats arrive as invitations and do not receive what others send next (HM-FEA-123, HM-JRN-024).
@@ -38,7 +40,7 @@
 
 2026-11-21: sample mode was removed; the page runs only on the uor-comms engine with real people, and this coverage now counts real people only.
 
-The page, `client/index.html`, has no sample people, rooms or messages. Every chat is a room on the uor-comms engine (pinned version 6e23c0db…, commit 519011e), between real browsers that reach each other through invite links carrying a Prism ID. Nothing is encrypted yet, and the page never shows a message as delivered, read, encrypted or verified, or a person as online.
+The page, `client/index.html`, has no sample people, rooms or messages. Every chat is a room on the uor-comms engine (pinned version 047052d7…, commit a04d62e), between real browsers that reach each other through invite links carrying a Prism ID. Nothing is encrypted yet, and the page never shows a message as delivered, read, encrypted or verified, or a person as online.
 
 Scope: the 215 Phase 1 items (226 judged on 2026-11-19, two added on 2026-11-20 by the wa-ui pass, `docs/wa-ui-gap.md`, HM-SUR-317 removed on 2026-11-22, and seven removed on 2026-11-26, and five moved to Phase 2 on 2026-11-26) a person can see or use (features, journeys and surfaces; capabilities are left out), judged against `client/index.html` as it stood on 2026-11-21.
 
@@ -55,7 +57,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | identity and devices | 10 | 10 | 0 | 0 |
 | onboarding and recovery | 15 | 15 | 0 | 0 |
 | rooms and membership | 28 | 28 | 0 | 0 |
-| encryption and verification | 7 | 6 | 1 | 0 |
+| encryption and verification | 7 | 7 | 0 | 0 |
 | moderation | 2 | 2 | 0 | 0 |
 | timeline and events | 35 | 35 | 0 | 0 |
 | composer | 24 | 24 | 0 | 0 |
@@ -64,7 +66,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | notifications | 11 | 11 | 0 | 0 |
 | settings | 18 | 18 | 0 | 0 |
 | navigation and layout | 40 | 40 | 0 | 0 |
-| Total | 215 | 214 | 1 | 0 |
+| Total | 215 | 215 | 0 | 0 |
 
 | HM ID | domain | name | verdict | where in the page | absent |
 |---|---|---|---|---|---|
@@ -122,7 +124,7 @@ Not exercised by anyone: two browsers on different networks, a real network drop
 | HM-SUR-054 | rooms and membership | Invite row and decline menu | built | drawList() .inv row with Accept and Decline | - |
 | HM-SUR-055 | rooms and membership | Start-DM confirmation sheet | built | startDm() confirmDlg "Start a chat with <name>?" | - |
 | HM-FEA-121 | encryption and verification | Encryption by default | built | every engine is opened with keys (host/keys.mjs keyring), so every message, edit and reaction is sealed and there is no unsealed send; "Messages are end-to-end encrypted" (data-why="lock") at the top of every chat, whyDlg() says what is sealed, the epoch engine.encryption(room) gives, and what stays readable; a message whose key has not reached this device is a plain row, "Can't open this message on this device." | - |
-| HM-FEA-123 | encryption and verification | Recovery | partly | the Prism frame's panel, opened from You, Devices: Use a recovery kit brings the Prism ID back | after recovery the chats Ada was in arrive as invitations to accept again, and what others send next does not arrive: the engine refuses the events her removed devices signed (uor-comms decision 25), so everything built on them waits; recovery.cjs |
+| HM-FEA-123 | encryption and verification | Recovery | built | the Prism frame's panel, opened from You, Devices: Use a recovery kit brings the Prism ID back | the Prism frame's screen, opened from the page; driven by recovery.cjs: the chats the person was in arrive as theirs and receive again. What their lost devices sealed stays locked on the recovered one |
 | HM-JRN-041 | encryption and verification | Verify own session by QR | built | the frame's Add a device or app shows the link as a QR code, confirmed by six digits | the Prism frame's screen, opened from the page; the link and its six digits, driven by prism.cjs |
 | HM-JRN-046 | encryption and verification | Confirm identity on a new device | built | the Prism frame's panel, opened from You, Devices: the link offer and six digits; client/tests/prism.cjs links a second browser this way | the second browser's chats made before joining are met by Start fresh (prism.cjs) |
 | HM-SUR-121 | encryption and verification | Recovery key entry dialog | built | the Prism frame's panel, opened from You, Devices: Use a recovery kit | the Prism frame's screen, opened from the page; driven by recovery.cjs |

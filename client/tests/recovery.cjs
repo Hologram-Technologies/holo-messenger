@@ -1,5 +1,5 @@
 // Recovery (uor-comms identity/README.md; HM-FEA-018, HM-JRN-016, HM-JRN-024, HM-FEA-123, HM-SUR-121, HM-SUR-122): the Prism frame's recovery kit, driven through the page.
-// Ada saves her kit from the frame's panel, then recovers her Prism ID with it in a browser that never held it, and chats on as herself. Usage: node recovery.cjs
+// Ada saves her kit from the frame's panel, then recovers her Prism ID with it in a browser that never held it, and chats on as herself in the chats she was in. Usage: node recovery.cjs
 const H = require('./lib/harness.cjs'), { counter, W, sleep, connect } = require('./lib/check.cjs'), fs = require('fs');
 (async () => { const S0 = await H.start(), C = counter(), { ok } = C, all = [];
   const panel = P => P.E(() => { const r = document.querySelector('prism-frame').shadowRoot.getElementById('account-panel'); if (!r.matches(':popover-open')) r.showPopover(); });
@@ -30,21 +30,17 @@ const H = require('./lib/harness.cjs'), { counter, W, sleep, connect } = require
     ok('Start fresh: it chats as Ada\'s Prism ID, with a device of its own', await W(A3, i => EN.ready === 1 && EN.me.hex === i, id, 60000) && (await A3.E(() => prHex(EN.me.book.device))) !== dev1);
     // the chats come back from the people in them, not from the lost browser
     ok("the direct chat with Ben reaches the recovered browser from Ben", await W(A3, () => S.rooms.some(r => r.dm), null, 60000), await A3.E(() => S.rooms.map(r => [r.name, !!r.invite])));
+    await W(A3, () => { const r = S.rooms.find(x => x.dm); return !!r && EN.me.engine.eventsOf(r.room).length >= 3; }, null, 30000);   // the create, her lost device's join, and Ben's message
     const st = await A3.E(() => { const L = EN.lib, me = EN.me.engine, r = S.rooms.find(x => x.dm), ev = me.eventsOf(r.room); return { invite: !!r.invite, mine: (me.members(r.room).find(x => x.member === EN.me.hex) || {}).status, held: ev.length, acts: ev.map(e => L.ev.decode(e.bytes).action).join(""), log: (EN.log || []).slice(-6) }; });
     const bs = await B.E(() => { const L = EN.lib, me = EN.me.engine, r = S.rooms.find(x => x.dm), ev = me.eventsOf(r.room); return { ada: me.members(r.room).filter(x => x.member !== EN.me.hex).map(x => x.status), held: ev.length, acts: ev.map(e => L.ev.decode(e.bytes).action).join("") }; });
     console.log("NOTE the chat on the recovered browser: " + JSON.stringify(st) + "; on Ben's: " + JSON.stringify(bs));
-    if (st.invite) { await A3.E(() => previewRoom(S.rooms.find(r => r.dm && r.invite).id)); await A3.page.waitForSelector("#pj"); await A3.page.click("#pj"); await W(A3, () => S.rooms.some(r => r.dm && !r.invite), null, 30000); }
-    ok("Ada is in the chat on the recovered browser" + (st.invite ? ", after accepting it again: it arrived as an invitation" : ""), await A3.E(() => S.rooms.some(r => r.dm && !r.invite)));
+    ok("the chat arrives as one Ada is in, not as an invitation: her lost device's join is admitted once Ben's events build on it (uor-comms #67)", !st.invite && st.mine === 2 && st.acts === bs.acts, { st, bs });
     await A3.E(() => { openRoom(S.rooms.find(r => r.dm && !r.invite).id); document.querySelector("#ta").value = "After recovery"; send(); });
     ok("Ben receives what Ada sends from it, and can open it", await W(B, () => R(S.cur).ev.some(e => e.body === "After recovery" && !e.lock), null, 40000), await B.E(() => R(S.cur).ev.map(e => [e.body, e.lock])));
-    // what does not work yet, and why: the engine refuses an event signed by a device its Prism ID has removed (uor-comms decision 25), also one from before the removal that this browser
-    // never held. Recovery removes every other device, so the recovered browser refuses Ada's own earlier join; what Ben sends next builds on it, and waits here for a parent that never arrives
     await B.E(() => { document.querySelector("#ta").value = "Welcome back"; send(); });
-    const got = await W(A3, () => R(S.cur).ev.some(e => e.body === "Welcome back" && !e.lock), null, 20000);
-    const why = await A3.E(async ([i, d]) => { const L = EN.lib, me = EN.me.engine, r = S.rooms.find(x => x.dm); return { oldDeviceMaySign: await EN.me.book.verdict(L.ev.unhex(i), L.ev.unhex(d)), held: me.eventsOf(r.room).map(e => L.ev.decode(e.bytes).action).join("") }; }, [id, dev1]);
-    const ben = await B.E(() => { const L = EN.lib, me = EN.me.engine, r = S.rooms.find(x => x.dm); return me.eventsOf(r.room).map(e => L.ev.decode(e.bytes).action).join(""); });
-    console.log((got ? "NOTE" : "KNOWN-GAP") + " recovery: what Ben sends after it " + (got ? "opens" : "does not arrive") + " on the recovered browser. " + JSON.stringify({ recovered: why, ben }));
-    ok("the reason is the one named: the recovered browser no longer lets the lost device sign, so it holds none of that device's events", got || why.oldDeviceMaySign === false && why.held.length < ben.length, { why, ben });
+    ok("and she opens what Ben sends after it", await W(A3, () => R(S.cur).ev.some(e => e.body === "Welcome back" && !e.lock), null, 40000), await A3.E(() => R(S.cur).ev.map(e => [e.body, e.lock])));
+    const both = [await A3.E(() => EN.me.engine.eventsOf(S.rooms.find(x => x.dm).room).length), await B.E(() => EN.me.engine.eventsOf(S.rooms.find(x => x.dm).room).length)];
+    ok("both browsers hold the same events of the chat", both[0] === both[1] && both[0] >= 5, both);
     ok('no console errors', !A3.errors.length && !B.errors.length, [A3.errors, B.errors]);
   } catch (e) { C.threw(e); }
   for (const p of all) await p.ctx.close().catch(() => {}); await S0.stop(); C.done(); })();
