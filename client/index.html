@@ -179,7 +179,7 @@ button.rw:hover,.inv:hover{background:var(--hover)} .ri.on,.ri.sel{background:va
 .pill.me{background:var(--accent);color:var(--accent-ink)}
 /* the time, and for your own message its one mark, sit small at the bottom right: on the last line when there is room, under it when there is none */
 .meta{float:right;position:relative;z-index:1;display:flex;align-items:center;gap:4px;margin:.4rem 0 0 12px;font-size:var(--meta);line-height:1rem;color:var(--ink3);white-space:nowrap;font-variant-numeric:tabular-nums;font-style:normal;font-weight:400}
-.meta svg{width:16px;height:16px} .meta button{position:relative;display:grid} .meta button:after{content:"";position:absolute;inset:-12px -6px} .ed{font-style:italic}
+.meta svg{width:16px;height:16px} .meta button{position:relative;display:grid} .meta button:after{content:"";position:absolute;inset:-12px -6px} .ed{font-style:italic} button.ed{padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;text-decoration:underline dotted} .ver{padding:8px 16px;border-bottom:1px solid var(--line)} .ver small{display:block;color:var(--ink3)} .ver ins{background:var(--hl);text-decoration:none} .ver del{color:var(--ink3)}   /* the edit history */
 .tkb.bad{width:16px;height:16px;border-radius:50%;background:var(--bad);color:var(--bg);font-weight:700;font-size:.6875rem;place-items:center}
 .quote{display:block;width:100%;text-align:left;margin-bottom:4px;padding:4px 8px;border-left:4px solid var(--accent);border-radius:8px;background:color-mix(in srgb,var(--ink) 8%,transparent);font-size:.8125rem;color:var(--ink2)}
 .quote b{display:block;color:var(--accent)} .quote span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
@@ -1557,7 +1557,7 @@ function drawTimeline(toEnd) {
     prev = e;
     items.push([key, () => { const g = ghost(e), side = bubbleSide(own ? 1 : 0), n = U[e.from].n, rxs = Object.entries(e.rx).filter(([k, v]) => v.length && rxKey(k));
       const uns = e.unk ? unsupportedShown(0, 1) : 0, txt = g ? `<span class="undec">${uns ? I.info : ""}${g}</span>` : e.poll ? pollBody(e, own) : e.loc ? locBody(e) : e.card ? cardBody(e) : e.kind === 4 ? `<i>${esc(first(e.from))} ${rich(e.body, r)}</i>` : e.body.startsWith("/me ") ? `<i>${esc(first(e.from))} ${rich(e.body.slice(4), r)}</i>` : rich(e.body, r), tk = own && tick(e);
-      const meta = ov => `<span class="meta${ov ? " ov" : ""}">${e.edited ? '<span class="ed">edited</span>' : ""}<span>${clock(e.ts)}</span>${failed ? '<button class="tkb bad" data-why aria-label="Not sent. Why, and what you can do" title="Not sent">!</button>' : tk ? `<button class="tkb" data-why title="What this mark means">${tk}</button>` : ""}</span>`;
+      const meta = ov => `<span class="meta${ov ? " ov" : ""}">${e.edited ? (e.addr && !e.gone ? '<button class="ed" data-edits aria-label="Edited. Show the edit history" title="Edit history">edited</button>' : '<span class="ed">edited</span>') : ""}<span>${clock(e.ts)}</span>${failed ? '<button class="tkb bad" data-why aria-label="Not sent. Why, and what you can do" title="Not sent">!</button>' : tk ? `<button class="tkb" data-why title="What this mark means">${tk}</button>` : ""}</span>`;
       return `<div class="msg${side ? " own" : ""}${firstOf ? " first" : ""}${gap ? " g" + gap : ""}${hr ? " hr" : ""}${sel ? " sel" : ""}" data-id="${e.id}">${grp && !side ? firstOf ? `<button class="mav" data-user="${e.from}" tabindex="-1" aria-label="${esc(n)}">${av(n)}</button>` : '<span class="mav"></span>' : ""}<div class="mc">${sel === 2 && messageAction("react", own, true, mod, failed) ? `<div class="qrow" role="group" aria-label="React">${EMOJI.slice(0, quickReactions()).map(([k]) => `<button data-q="${k}" aria-label="React with ${k}"${(e.rx[k] || []).includes("me") ? ' class="on"' : ""}>${k}</button>`).join("")}<button data-q="" aria-label="More emoji" title="More emoji">${I.plus}</button></div>` : ""}
       <div class="bub${tailShown(firstOf ? 1 : 0) ? " tail" : ""}${uns ? " uns" : ""}">${grp && !side && firstOf ? `<button class="nm" data-user="${e.from}" style="color:color-mix(in srgb,hsl(${hue(n)} 70% 50%) 72%,var(--ink))">${esc(n)}</button>` : ""}${e.fwd ? '<div class="fw">Forwarded</div>' : ""}
       ${q ? `<button class="quote" data-jump="${q.id}"><b>${esc(q.from === "me" ? "You" : first(q.from))}</b><span>${esc(q.gone ? "Message deleted" : q.body)}</span></button>` : ""}
@@ -1975,6 +1975,16 @@ function pollDlg() { const r = R(S.cur); if (!r) return; const max = 12;
 function pollsDlg() { const r = R(S.cur), l = pollsOf(r).slice().reverse();   // newest first: running, then ended. Older polls than this browser has loaded come in with Look further back
   choose("Polls", (l.length ? l.map(e => `<button class="o" data-pollgo="${e.id}">${I.poll}<span class="grow" style="min-width:0"><b style="display:block;overflow-wrap:anywhere">${esc(e.poll.q)}</b><small>${e.poll.ended ? "Ended" : "Running"} · ${new Set(e.poll.votes.flat()).size} voted · ${esc(e.from === "me" ? "You" : first(e.from))}</small></span></button>`).join("") : `<p class="ex" style="padding:8px 16px">No polls in what this browser has of this chat.</p>`)
     + (r.more ? `<div class="quick" style="padding:8px 16px"><button class="btn" data-pollmore>Look further back</button></div>` : ""), null, $("[data-polls]") || null); }
+/* ---------- edit history (uor-comms engine.versions): the message as sent, then each edit by its sender, oldest first, each marked against the one before it.
+   Words taken out are struck through and words put in are marked; a word diff, by the longest run of words the two share. Read from this browser's store ---------- */
+function wordDiff(a, b) { const x = a.split(/(\s+)/), y = b.split(/(\s+)/), n = x.length, m = y.length;
+  if (n * m > 400000) return `<del>${esc(a)}</del> <ins>${esc(b)}</ins>`;   // past a size a word diff costs too much: the whole of each
+  const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1)); for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = x[i] === y[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  let i = 0, j = 0, out = ""; while (i < n || j < m) { if (i < n && j < m && x[i] === y[j]) { out += esc(x[i]); i++; j++; } else if (j < m && (i >= n || L[i][j + 1] >= L[i + 1][j])) { out += /\S/.test(y[j]) ? `<ins>${esc(y[j])}</ins>` : esc(y[j]); j++; } else { out += /\S/.test(x[i]) ? `<del>${esc(x[i])}</del>` : ""; i++; } }
+  return out; }
+async function editHistory(e) { const r = R(S.cur); if (!e || !e.addr || !r) return; let l;
+  try { l = await EN.me.engine.versions(r.room, EN.lib.ev.unhex(e.addr)); } catch (er) { return confirmDlg("The edit history could not be read", explain(engSay(er)[0] + ".", "", ""), "OK", "primary", () => {}); }
+  dialog(`<header><h3>Edit history</h3>${CLOSE}</header><div class="c" style="padding:0">${l.map((v, k) => `<div class="ver"><small>${k ? `Edit ${k}` : "As sent"} · ${esc(dayText(v.sent))} ${clock(v.sent)}${k === l.length - 1 ? " · shown now" : ""}</small><div style="overflow-wrap:anywhere;white-space:pre-wrap">${k ? wordDiff(l[k - 1].text, v.text) : esc(v.text)}</div></div>`).join("")}</div>`); }
 function msgActs(l) {   // Menu.messageAction decides. What needs one message is left out when several are chosen
   if (R(S.cur) && R(S.cur).q) { const a = { copy: [l.length === 1 ? "Copy text" : "Copy", I.copy], fwd: ["Forward", I.fwd] }; if (l.length === 1 && $("#ta")) a.quote = ["Quote", I.chat]; return a; }   // Q's chat: kept here, not on the network
   const r = R(S.cur), mod = myPower(r) >= 50, one = l.length === 1, e = l[0], ta = !!$("#ta"), a = {}, can = k => l.every(x => messageAction(k, x.from === "me", true, mod, x.status === "failed"));
@@ -1987,6 +1997,7 @@ function msgActs(l) {   // Menu.messageAction decides. What needs one message is
   if (can("retry")) a.retry = ["Try again", I.send];
   if (ta && can("edit") && !e.pend && e.addr && !e.loc && !e.card && !e.poll) a.edit = ["Edit", I.edit];   // a message still being sent by the engine is neither edited nor deleted
   if (ta && can("reply")) a.quote = ["Quote", I.chat];
+  if (e.edited && e.addr && !e.gone) a.hist = ["Edit history", I.edit];   // engine.versions: the message as sent, then each edit by its sender
   if (Object.values(e.rx).some(v => v.length)) a.rx = ["Reactions", I.smile];
   if (e.reply && r.ev.some(x => x.id === e.reply)) a.chain = ["Show the reply chain", I.reply];
   a.info = ["Info", I.info];
@@ -1999,7 +2010,7 @@ function doAct(k, l, at) { const r = R(S.cur), e = l[0], ta = $("#ta"); if (k ==
   else if (k === "copy") copyText(l.map(x => x.body).join("\n"), "Copied", "");
   else if (k === "pin") engPin(r, e.addr, !isPinned(r, e)); else if (k === "fwd") fwdDlg(l, bub); else if (k === "remove") deleteDlg(r, l); else if (k === "edit") startEdit(e.id);
   else if (k === "quote") ins(ta, "> " + e.body.replace(/\n/g, "\n> ") + "\n");
-  else if (k === "rx") whoReacted(e, bub); else if (k === "chain") chainDlg(e, bub); else if (k === "info") whyDlg(e, "info"); else if (k === "retry") retry(e);
+  else if (k === "hist") editHistory(e); else if (k === "rx") whoReacted(e, bub); else if (k === "chain") chainDlg(e, bub); else if (k === "info") whyDlg(e, "info"); else if (k === "retry") retry(e);
   else if (k === "select") selMsg(e.id);
 }
 function msgMenu(l, at, bar) {   // every action of a message. At the message it is an anchored menu with the emoji row on top; from the bar over a selection it is the rest of the actions, as a sheet on a phone
@@ -2566,6 +2577,7 @@ document.addEventListener("click", e => {
   else if ((b = q("[data-act]"))) msgMore(q(".msg"), b);
   else if ((b = q(".msg [data-q]"))) { const ev = evOf(q(".msg")), k = b.dataset.q; clearSel(); k ? react(ev, k) : picker($(`.msg[data-id="${ev.id}"] .bub`), x => react(ev, x)); }
 
+  else if (q("[data-edits]")) editHistory(evOf(q(".msg")));
   else if ((b = q("[data-vote]"))) pollVote(evOf(q(".msg")), Number(b.dataset.vote));
   else if (q("[data-pollend]")) pollEnd(evOf(q(".msg")));
   else if ((b = q("[data-pollgo]"))) { closeOverlay(); gotoMsg(b.dataset.pollgo); }

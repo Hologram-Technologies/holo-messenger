@@ -22,6 +22,7 @@ uor-comms is the reference for the engine. Its side of Phase 2 was merged on 202
 | HM-SUR-079 | Poll create dialog | A question, two answers to start, Add an answer up to 12, remove down to 2, Allow more than one answer. Editing a poll before votes is not offered: the engine applies no edit to a poll | `Composer.attachOffered` | `client/tests/polls.cjs` |
 | HM-FEA-089, HM-SUR-086, HM-SUR-246 | Poll history | The chat's info lists its polls, newest first, running or ended; a press goes to one; Look further back loads older events | none: a list | `client/tests/polls.cjs` |
 | HM-SUR-085 | End poll and unpin all dialogs | Both ask first. Built in full | `Overlay.explainOrdered` | `client/tests/polls.cjs`, `pins.cjs` |
+| HM-CAP-076, HM-SUR-083 | Edit history; its dialog | Edit history in an edited message's menu, and its word edited, open the versions `engine.versions` gives: as sent, then each edit by its sender, oldest first, each marked against the one before (a word diff). Actions per version are not offered: an older version can only be read | none: a list | `client/tests/edits.cjs` |
 
 What a pin is not here: there is no line in the chat saying who pinned what, and pinning cannot be kept for admins (the engine has no power to pin; uor-comms `docs/DESIGN.md`, "More kinds of content").
 
@@ -29,15 +30,14 @@ What a pin is not here: there is no line in the chat saying who pinned what, and
 
 Each step is one or more small pull requests, each with its rule in `app/src/Messenger`, its suite in `client/tests`, and a row here.
 
-1. **Edit history** (HM-CAP-076, HM-SUR-083): `engine.versions`.
-2. **Threads** (10 items, and the 3 on unread per thread): `engine.messages(room, { thread })`, `unread(room).threads`.
-3. **Spaces** (30 items): `engine.createSpace`, `engine.children`, `transport.askIn`.
-4. **Asking to join and reporting** (13 and 4 items): `engine.notes`; the page must load `notes.mjs`.
-5. **Verifying a contact** (17 items): `verify.mjs`, the record kept with the person's settings on their devices.
-6. **Sharing history with later members** (4 items): the `history` setting.
-7. **Presence** (2 items): `transport.presence`, off until the person turns it on.
-8. **Items that need nothing of the engine** (about 62): export, the slash commands, app lock, share into the app, notification actions, language, and the rest.
-9. **Devices and moderation screens** (about 47): what the Prism frame and the engine's rules already give, drawn.
+1. **Threads** (10 items, and the 3 on unread per thread): `engine.messages(room, { thread })`, `unread(room).threads`.
+2. **Spaces** (30 items): `engine.createSpace`, `engine.children`, `transport.askIn`.
+3. **Asking to join and reporting** (13 and 4 items): `engine.notes`; the page must load `notes.mjs`.
+4. **Verifying a contact** (17 items): `verify.mjs`, the record kept with the person's settings on their devices.
+5. **Sharing history with later members** (4 items): the `history` setting.
+6. **Presence** (2 items): `transport.presence`, off until the person turns it on.
+7. **Items that need nothing of the engine** (about 62): export, the slash commands, app lock, share into the app, notification actions, language, and the rest.
+8. **Devices and moderation screens** (about 47): what the Prism frame and the engine's rules already give, drawn.
 
 ## Waits on something outside this repository
 
