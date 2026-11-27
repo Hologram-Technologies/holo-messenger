@@ -115,5 +115,21 @@ theorem{
   proof: linear_arithmetic{definitions: [Messenger.Menu::messageAction]},
   axioms: [Quot.sound, propext]
 }
+
+theorem{
+  name: aMemberRepliesInAThreadToAMessageThatWasSent,
+  parameters: [isOwn : Nat, moderator : Nat],
+  statement: ((Messenger.Menu::messageAction 7 isOwn 2 moderator 0) = 1),
+  proof: linear_arithmetic{definitions: [Messenger.Menu::messageAction]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: onlyAMemberRepliesInAThreadAndNeverToAFailedMessage,
+  parameters: [isOwn : Nat, status : Nat, moderator : Nat, failed : Nat],
+  statement: (((((status <? 2) || (2 <? status)) || (1 <=? failed)) && (1 <=? (Messenger.Menu::messageAction 7 isOwn status moderator failed))) = false),
+  proof: linear_arithmetic{definitions: [Messenger.Menu::messageAction]},
+  axioms: [Quot.sound, propext]
+}
 \end{semanticmodule}
 \end{lexlean}

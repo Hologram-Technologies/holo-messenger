@@ -49,7 +49,7 @@ const range = (d) => { const nums = [...d.body.matchAll(/\b\d+\b/g)].map((m) => 
 const each = function* (rs, at = 0, acc = []) { if (at === rs.length) { yield acc; return; } for (const v of rs[at]) yield* each(rs, at + 1, [...acc, v]); };
 // copies whose inputs are not the model's numbers: schemeAllowed takes an address, given here by its scheme class (as the page's schemeClass reads it);
 // messageAction takes action names and yes or no, given here by the model's numbers: the seven actions it names, joined as status 2. A number past them names no action the page has
-const URLS = ["https://a", "http://a", "mailto:a", "javascript:a", "data:a", "ftp://a"], ACTIONS = ["react", "reply", "edit", "copy", "remove", "retry", "pin"], ADAPT = { schemeAllowed: (f) => (c) => f(URLS[Math.min(c, 5)]),
+const URLS = ["https://a", "http://a", "mailto:a", "javascript:a", "data:a", "ftp://a"], ACTIONS = ["react", "reply", "edit", "copy", "remove", "retry", "pin", "thread"], ADAPT = { schemeAllowed: (f) => (c) => f(URLS[Math.min(c, 5)]),
   messageAction: (f) => Object.assign((action, own, status, mod, failed) => action < ACTIONS.length ? +!!f(ACTIONS[action], own >= 1, status === 2, mod >= 1, failed >= 1) : M.messageAction(action, own, status, mod, failed), { n: 5 }) };
 const SKIP = {};
 let inputs = 0, differ = 0; const skipped = [];
@@ -57,7 +57,7 @@ for (const [n] of copies) { const d = defs[n], f = ADAPT[n] ? ADAPT[n](P[n]) : P
   if ((f.n || f.length) !== d.params.length) { skipped.push(`${n}: the copy takes ${f.length} inputs, the model ${d.params.length}`); continue; }
   let k = 0, bad = 0, words = false;
   for (const args of each(range(d))) { const a = f(...args), b = M[n](...args); if (typeof a === "string" || Array.isArray(a)) { words = true; break; } k++; if (Number(a) !== Number(b)) { if (bad++ < 3) console.log(`  ${n}(${args}) copy ${a}, model ${b}`); } }
-  if (words) { skipped.push(`${n}: the copy answers words; the holo check (189 answers) compares those`); continue; }
+  if (words) { skipped.push(`${n}: the copy answers words; the holo check (205 answers) compares those`); continue; }
   inputs += k; differ += bad; console.log(`${n} (${d.file}): ${k} inputs, ${bad} differ`); }
 const kc = new Function("return " + page.match(/const KEYCODE = (\{[^}]*\})/)[1])(), keyName = { ArrowUp: "keyUp", ArrowDown: "keyDown", Home: "keyHome", End: "keyEnd", Escape: "keyEscape", l: "keyL", ArrowLeft: "keyLeft", ArrowRight: "keyRight", Enter: "keyEnter", " ": "keySpace", Tab: "keyTab", s: "keyS" };
 let kbad = 0; for (const [k, v] of Object.entries(kc)) if (M[keyName[k]]() !== v) { kbad++; console.log(`  key ${JSON.stringify(k)}: page ${v}, model ${M[keyName[k]]()}`); }
