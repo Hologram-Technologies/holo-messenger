@@ -150,6 +150,7 @@ button.rw:hover,.inv:hover{background:var(--hover)} .ri.on,.ri.sel{background:va
 .who{display:flex;align-items:center;gap:12px;min-height:var(--touch);padding:0 8px 0 4px;text-align:left;border-radius:8px} .who .av,.who .meimg{width:40px;height:40px;font-size:1rem}
 .who b{display:block;font-size:var(--name);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sub{display:block;font-size:var(--meta);color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .sub:empty{display:none}
+.poll{display:flex;flex-direction:column;gap:6px;min-width:min(260px,64vw);padding:2px 0} .poll small{color:var(--ink3)} .popt{position:relative;isolation:isolate;overflow:hidden;display:flex;gap:8px;align-items:center;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer} .popt:disabled{cursor:default} .popt i{position:absolute;inset:0 auto 0 0;background:var(--hl);z-index:-1} .popt.on{border-color:var(--accent);font-weight:600}   /* a poll inside its bubble */
 .loc,.cardc{display:flex;align-items:center;gap:10px;min-width:0;padding:6px 2px;border:0;background:none;color:inherit;font:inherit;text-align:left} .loc{cursor:pointer} .loc>span,.cardc>span{display:flex;flex-direction:column;min-width:0} .loc small,.cardc small{color:var(--ink3);overflow-wrap:anywhere} .loc svg{width:28px;height:28px}   /* a location row and a contact card, inside the bubble */
 #pins{flex:none;display:flex;align-items:center;gap:4px;padding:2px 8px 2px 16px;border-bottom:1px solid var(--line)} .pinb{display:flex;align-items:center;gap:12px;min-width:0;min-height:44px;padding:4px 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer} .pinb>span{display:flex;flex-direction:column;min-width:0} .pinb b{font-size:var(--meta)} .pinb>span>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink3)}   /* the pinned bar, over the messages */
 #banner{flex:none;flex-wrap:wrap;display:flex;gap:8px;align-items:center;padding:8px 16px;background:var(--hl);color:var(--ink);border-bottom:1px solid var(--line)}
@@ -450,6 +451,7 @@ const I = {
   key: '<svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l3 3"/></svg>',
   db: '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3 3 7 3s7-1.300 7-3V6M5 12c0 1.7 3 3 7 3s7-1.300 7-3"/></svg>'
 };
+I.poll = '<svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>';   // bars: polls
 I.loc = '<svg viewBox="0 0 24 24"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>';   // a map pin: locations
 I.pin = '<svg viewBox="0 0 24 24"><path d="M9 4h6l-1 5 3 3v2H7v-2l3-3zM12 14v6"/></svg>';   // a pushpin: pinned messages
 I.fwd = I.reply.replace("<svg", '<svg style="transform:scaleX(-1)"');
@@ -611,10 +613,13 @@ let badgeNumber = count => count > 999 ? 999 : count;                           
 let badgePlus = (count, earlierUnknown) => count > 999 ? 1 : earlierUnknown >= 1 ? 1 : 0;                                                   // RoomList.badgePlus
 let previewTicks = (lastIsOwn, unread) => lastIsOwn === 0 ? 0 : unread >= 1 ? 0 : 1;                                                        // RoomList.previewTicks
 let viewerNext = (index, count) => index + 1 < count ? index + 1 : 0;                                                                       // Render.viewerNext
-let kindIsRow = kind => kind === 1 || kind === 4 || kind === 6 || kind === 7 ? 1 : 0;                                  // Timeline.kindIsRow
+let kindIsRow = kind => kind === 1 || kind === 4 || kind === 6 || kind === 7 || kind === 10 || kind === 11 ? 1 : 0;                                  // Timeline.kindIsRow
+let pollChoiceAfterPick = (current, picked) => current === picked ? 0 : picked;                                       // Timeline.pollChoiceAfterPick
+let pollEndOffered = (isSender, ended) => isSender >= 1 && ended === 0 ? 1 : 0;                                      // Timeline.pollEndOffered
+let pollVoteOffered = (member, ended) => member >= 1 && ended === 0 ? 1 : 0;                                         // Timeline.pollVoteOffered
 let pinBackAfterPress = (back, count) => back + 1 < count ? back + 1 : 0;                                              // Timeline.pinBackAfterPress
 let viewerPreviousWraps = index => index === 0 ? 1 : 0;                                                                                     // Render.viewerPreviousWraps
-let attachOffered = item => item <= 4 ? 1 : 0;                                                                                              // Composer.attachOffered
+let attachOffered = item => item <= 5 ? 1 : 0;                                                                                              // Composer.attachOffered
 let dropOverlay = (dragging, hasFiles, status) => status === 2 ? dragging >= 1 ? hasFiles >= 1 ? 1 : 0 : 0 : 0;                              // Render.dropOverlay
 let viewerArrowsShown = count => count >= 2 ? 1 : 0;                                                                                        // Render.viewerArrowsShown
 let emojiOnlyLarge = (emojiCount, otherCharacters) => otherCharacters >= 1 ? 0 : emojiCount === 0 ? 0 : emojiCount <= 3 ? 1 : 0;           // Render.emojiOnlyLarge: one to three emoji and nothing else
@@ -875,6 +880,8 @@ const rxKey = k => typeof k === "string" && /^\p{RGI_Emoji}$/v.test(k);   // a r
 const engRx = g => Object.fromEntries(Object.entries(g.reactions || {}).filter(([k]) => rxKey(k)).map(([k, l]) => [k, l.map(h => h === EN.me.hex ? "me" : engPerson(h))]));   // messages().reactions: key to members, hex, once each; mine by my identity
 function engApply(e, g) {   // what messages() says of a message, onto the row the page already has: text, edited, reactions, and the reply. The row is drawn again only when one of them changed
   const hx = EN.lib.ev.hex, x = { body: typeof g.text === "string" ? g.text : "", unk: g.unknown || typeof g.text !== "string" ? 1 : 0, att: (g.attachments || []).length ? g.attachments.map(a => ({ a: hx(a.address), size: a.size, kind: a.kind, w: a.width, h: a.height, dur: a.duration, th: a.thumbnail ? hx(a.thumbnail) : null })) : null, edited: !!g.edited, rx: engRx(g), mine: g.mine || {}, reply: g.replyTo ? (EN.ev.get(hx(g.replyTo)) || {}).id || null : null, fwd: g.forwarded ? 1 : 0, ment: !!g.everyone || (g.mentions || []).some(y => hx(y) === EN.me.hex), ts: g.sent || e.ts || Date.now(), notice: 0, miss: 0 };   // unknown: content of a newer version or kind (host/README.md, messages), drawn as the placeholder (Timeline.unsupportedShown); it carries no time, text, edits or reactions
+  x.poll = g.poll ? { q: g.poll.question, opts: g.poll.options, many: !!g.poll.many, votes: g.poll.votes.map(l => l.map(h => h === EN.me.hex ? "me" : engPerson(h))), ended: !!g.poll.ended, mine: g.poll.mine || [], mineEv: (g.poll.mineEvents || []).map(hx) } : null;   // uor-comms kinds 10 and 11: one answer or many; votes are open, one per member, the newest; only its sender ends it
+  if (x.poll) x.body = "Poll: " + x.poll.q;
   x.kind = g.kind || 1; x.loc = g.location ? { la: g.location.latitude, lo: g.location.longitude, u: g.location.uncertainty } : null; x.card = g.contact ? hx(g.contact) : null;   // uor-comms content kinds: 4 an action (/me), 6 a contact card (the person, and their invite link as the text), 7 a location (a geo: URI the engine reads back)
   if (x.loc) x.body = locWords(x.loc); if (x.card) { x.link = x.body; x.body = "Contact: " + cardName(x.card); }   // the words a preview, a quote and search use
   if (Object.keys(x).some(k => JSON.stringify(e[k]) !== JSON.stringify(x[k]))) { Object.assign(e, x); e._k = null; return true; } return false; }
@@ -971,7 +978,7 @@ function engRedraw() { drawList(); drawPanel(); const c = R(S.cur); if (!c || !c
 const engMentions = (r, text) => { const ids = [], all = /(^|\s)@room\b/i.test(text); for (const id of r.members) if (id !== "me" && engId(id) && new RegExp("(^|\\s)@" + tagOf(id).replace(/[^\p{L}\d]/gu, "") + "(?![\\p{L}\\d])", "iu").test(text)) ids.push(engId(id)); return { ids, all }; };   // a mention is sent by identity: each person reads it under the name they gave
 const engOutbox = () => EN.me.engine.outbox ? new Set(EN.me.engine.outbox().map(o => EN.lib.ev.hex(o.address))) : null;   // host/README.md, "Sending, and what is sent": own events no peer holds yet
 function engSend(r, text, x = {}) {   // content version 1: text, mentions by identity, the reply. The clock while it is signed and stored, one tick once announced; with real people its info also says while it is in the outbox; a refusal shows Not sent with the engine's reason
-  const L = EN.lib, hx = L.ev.hex, k = x.kind || 1, e = m("me", 0, x.label || text, { ts: Date.now(), status: "sending", reply: x.reply || null, fwd: x.fwd ? 1 : 0, pend: 1, steps: [], kind: k, loc: x.loc || null, card: x.card || null, link: x.link || undefined }), q = x.reply && (k === 1 || k === 4) && r.ev.find(y => y.id === x.reply), mt = x.mentions ? { ids: x.mentions, all: false } : engMentions(r, text); r.ev.push(e);   // a contact card and a location answer no message (uor-comms Comms.Content::laterAllowed)
+  const L = EN.lib, hx = L.ev.hex, k = x.kind || 1, e = m("me", 0, x.label || text, { ts: Date.now(), status: "sending", reply: x.reply || null, fwd: x.fwd ? 1 : 0, pend: 1, steps: [], kind: k, loc: x.loc || null, card: x.card || null, link: x.link || undefined, poll: x.poll || null }), q = x.reply && (k === 1 || k === 4) && r.ev.find(y => y.id === x.reply), mt = x.mentions ? { ids: x.mentions, all: false } : engMentions(r, text); r.ev.push(e);   // a contact card and a location answer no message (uor-comms Comms.Content::laterAllowed)
   const fail = er => { e.status = "failed"; e.ewhy = engWhy(er); e.ecrash = !(er && er.reason); delete e.pend; e._k = null; for (const [k, v] of EN.pend) if (v === e) EN.pend.delete(k); engRedraw(); };
   const onStep = (step, addr) => { e.steps.push(step); if (step === "sign") EN.pend.set(hx(addr), e); if (step === "announce") { const ob = engOutbox(); e.status = "sent"; e.wait = !!ob && ob.has(hx(addr)); e._k = null; } };
   const content = atts => L.ct.encodeContent({ kind: k, text, sent: e.ts, relates: q && q.addr ? L.ev.unhex(q.addr) : null, mentions: mt.ids, everyone: mt.all, forwarded: !!x.fwd, ...(atts ? { attachments: atts } : {}) });
@@ -1546,10 +1553,10 @@ function drawTimeline(toEnd) {
     const sel = MSEL.has(e.id) ? solo ? 2 : 1 : 0;
     const gap = items.length && items[items.length - 1][0][0] === "m" ? gapAfter(firstOf ? 1 : 0, lastRx) : 0, hr = Object.values(e.rx).some(v => v.length) ? 1 : 0; lastRx = hr;   // Timeline.gapAfter, from the bubble drawn just before; after a day or change line that line keeps its own space
     let key = e._k;   // the key is kept on the event and worked out again only when the event or its place changed
-    if (!key || e._f !== firstOf || e._g !== gap || e._e !== S.epoch) { e._f = firstOf; e._g = gap; e._e = S.epoch; key = e._k = "m" + e.id + keyOf([gap, e.body, e.edited ? 1 : 0, e.status, firstOf ? 1 : 0, JSON.stringify(e.rx), q ? q.from + q.body + (q.gone ? 1 : 0) + U[q.from].n : "", U[e.from].n, ghost(e), e.notice ? 1 : 0, e.fwd ? 1 : 0, e.unk ? 1 : 0, e.wait ? 1 : 0, sel, attKey(e)].join("\u0001")); }
+    if (!key || e._f !== firstOf || e._g !== gap || e._e !== S.epoch) { e._f = firstOf; e._g = gap; e._e = S.epoch; key = e._k = "m" + e.id + keyOf([gap, e.body, e.edited ? 1 : 0, e.status, firstOf ? 1 : 0, JSON.stringify(e.rx), q ? q.from + q.body + (q.gone ? 1 : 0) + U[q.from].n : "", U[e.from].n, ghost(e), e.notice ? 1 : 0, e.fwd ? 1 : 0, e.unk ? 1 : 0, e.wait ? 1 : 0, sel, attKey(e), e.poll ? JSON.stringify(e.poll) : ""].join("\u0001")); }
     prev = e;
     items.push([key, () => { const g = ghost(e), side = bubbleSide(own ? 1 : 0), n = U[e.from].n, rxs = Object.entries(e.rx).filter(([k, v]) => v.length && rxKey(k));
-      const uns = e.unk ? unsupportedShown(0, 1) : 0, txt = g ? `<span class="undec">${uns ? I.info : ""}${g}</span>` : e.loc ? locBody(e) : e.card ? cardBody(e) : e.kind === 4 ? `<i>${esc(first(e.from))} ${rich(e.body, r)}</i>` : e.body.startsWith("/me ") ? `<i>${esc(first(e.from))} ${rich(e.body.slice(4), r)}</i>` : rich(e.body, r), tk = own && tick(e);
+      const uns = e.unk ? unsupportedShown(0, 1) : 0, txt = g ? `<span class="undec">${uns ? I.info : ""}${g}</span>` : e.poll ? pollBody(e, own) : e.loc ? locBody(e) : e.card ? cardBody(e) : e.kind === 4 ? `<i>${esc(first(e.from))} ${rich(e.body, r)}</i>` : e.body.startsWith("/me ") ? `<i>${esc(first(e.from))} ${rich(e.body.slice(4), r)}</i>` : rich(e.body, r), tk = own && tick(e);
       const meta = ov => `<span class="meta${ov ? " ov" : ""}">${e.edited ? '<span class="ed">edited</span>' : ""}<span>${clock(e.ts)}</span>${failed ? '<button class="tkb bad" data-why aria-label="Not sent. Why, and what you can do" title="Not sent">!</button>' : tk ? `<button class="tkb" data-why title="What this mark means">${tk}</button>` : ""}</span>`;
       return `<div class="msg${side ? " own" : ""}${firstOf ? " first" : ""}${gap ? " g" + gap : ""}${hr ? " hr" : ""}${sel ? " sel" : ""}" data-id="${e.id}">${grp && !side ? firstOf ? `<button class="mav" data-user="${e.from}" tabindex="-1" aria-label="${esc(n)}">${av(n)}</button>` : '<span class="mav"></span>' : ""}<div class="mc">${sel === 2 && messageAction("react", own, true, mod, failed) ? `<div class="qrow" role="group" aria-label="React">${EMOJI.slice(0, quickReactions()).map(([k]) => `<button data-q="${k}" aria-label="React with ${k}"${(e.rx[k] || []).includes("me") ? ' class="on"' : ""}>${k}</button>`).join("")}<button data-q="" aria-label="More emoji" title="More emoji">${I.plus}</button></div>` : ""}
       <div class="bub${tailShown(firstOf ? 1 : 0) ? " tail" : ""}${uns ? " uns" : ""}">${grp && !side && firstOf ? `<button class="nm" data-user="${e.from}" style="color:color-mix(in srgb,hsl(${hue(n)} 70% 50%) 72%,var(--ink))">${esc(n)}</button>` : ""}${e.fwd ? '<div class="fw">Forwarded</div>' : ""}
@@ -1626,7 +1633,7 @@ function drawPanel() {
     <div class="hero"><button data-avbig="${id || "room"}" aria-label="Show picture full size">${rav(r, "xl")}</button><h3>${esc(r.name)}</h3><p>${id ? (U[id].named ? "Name only you see · " : "") + shortId(addrFor(id)) : `Group · ${r.members.length} ${r.members.length === 1 ? "person" : "people"}`}</p></div>${!id && r.setMiss ? `<p class="ex" style="margin:0 16px 8px">${r.rname ? "Part of this group's description or picture" : "This group's name"} has not reached this browser yet. It shows once a connected browser sends it.</p>` : ""}
     ${!id && r.topic ? `<button class="topic" data-topic title="Show the whole description">${esc(r.topic)}</button>` : mod ? '<button class="topic add" data-editroom>Add a description</button>' : ""}
     <div class="qa">${qact("data-find", I.search, "Search")}${qact(`data-mute aria-pressed="${mu}"`, mu ? I.bell : I.mute, mu ? "Unmute" : "Mute")}</div>
-    ${irow("data-files", I.clip, "Links", "", "", shared(r).length)}
+    ${irow("data-files", I.clip, "Links", "", "", shared(r).length)}${pollsOf(r).length ? irow("data-polls", I.poll, "Polls", "", "", pollsOf(r).length) : ""}
     ${id ? "" : `<hr><div class="sect" style="padding:4px 4px 4px 16px"><span class="grow" id="mc"></span><button class="icon" data-mfind aria-label="Find a person here" title="Find a person">${I.search}</button></div><input class="pin" type="search" id="mq" hidden placeholder="Find a person here" aria-label="Find a person in this room" autocomplete="off" style="margin:0 16px 8px;width:calc(100% - 32px)"><div id="ml"></div>`}
     <hr>${irow("data-levels", I.bell, "Notifications", mu ? "Muted" : LEVELS.find(x => x[0] === r.level)[1])}${irow(`data-fav aria-pressed="${!!r.fav}"`, I.star, r.fav ? "Remove from favourites" : "Add to favourites")}
     ${id ? personRows(id) : irow("data-roles", I.key, "Roles and permissions", (r.open ? "Open" : "Invite only") + (r.sendPower ? " · only moderators send" : ""))}
@@ -1939,17 +1946,46 @@ function cardOpen(e) { if (!e || !e.card) return; const pl = prLink(e.link || ""
   if (!pl || !pl.id || pl.room || EN.lib.ev.hex(pl.id) !== e.card) return confirmDlg("This card cannot be opened", explain("Its link does not name the person it shows.", "Ask for their link again.", ""), "OK", "primary", () => {});
   const id = engPerson(e.card), dm = S.rooms.find(x => x.dm === id && !x.invite && !x.ousted); if (dm) return openRoom(dm.id);   // a chat with them already: it opens
   engLinkOpen(e.link); }
+/* ---------- polls: uor-comms kinds 10 and 11 (one answer, or several), 12 a vote and 13 the end. Votes are open: every member sees who chose what. One vote per member, the newest;
+   picking your answer again takes it back (Timeline.pollChoiceAfterPick); with several answers each press adds or removes one. Only the person who asked ends it, and an ended poll
+   takes no vote (Timeline.pollEndOffered, pollVoteOffered); ending asks first. The chat's info lists its polls ---------- */
+const pollsOf = r => r.ev.filter(e => e.poll && !e.gone);
+function pollBody(e, own) { const p = e.poll, voters = new Set(p.votes.flat()).size, can = !!e.addr && pollVoteOffered(1, p.ended ? 1 : 0);
+  return `<div class="poll"><b>${rich(p.q, R(S.cur))}</b><small>${p.ended ? "Ended · final results" : p.many ? "Choose any" : "Choose one"}</small>`
+    + p.opts.map((o, i) => { const n = p.votes[i].length, on = p.mine.includes(i + 1), pct = voters ? Math.round(n * 100 / voters) : 0;
+      return `<button class="popt${on ? " on" : ""}" data-vote="${i + 1}"${can ? "" : " disabled"} aria-pressed="${on}" aria-label="${esc(o)}: ${n} ${n === 1 ? "vote" : "votes"}${on ? ", your answer" : ""}"><span class="grow">${esc(o)}</span><span>${n}</span><i style="width:${pct}%"></i></button>`; }).join("")
+    + `<small>${voters} ${voters === 1 ? "person voted" : "people voted"}${pollEndOffered(own ? 1 : 0, p.ended ? 1 : 0) && e.addr ? ' · <button class="btn small" data-pollend>End poll</button>' : ""}</small></div>`; }
+function pollVote(e, k) { const r = R(S.cur), p = e && e.poll; if (!p || !e.addr || !pollVoteOffered(1, p.ended ? 1 : 0)) return;
+  const next = p.many ? (p.mine.includes(k) ? p.mine.filter(x => x !== k) : [...p.mine, k]) : (n => n ? [n] : [])(pollChoiceAfterPick(p.mine[0] || 0, k)), L = EN.lib, me = EN.me.engine;
+  if (!next.length) return engAct("taking your vote back", async () => { for (const a of p.mineEv) await me.redact(r.room, L.ev.unhex(a)); });   // a vote is taken back by deleting it (host/README.md, "Polls")
+  return engAct("voting", () => me.send(r.room, L.ct.encodeContent({ kind: L.ct.KIND.vote, sent: Date.now(), relates: L.ev.unhex(e.addr), key: L.ct.voteKey(next) }))); }
+function pollEnd(e) { const r = R(S.cur), p = e && e.poll; if (!p || !e.addr || !pollEndOffered(e.from === "me" ? 1 : 0, p.ended ? 1 : 0)) return; const L = EN.lib;
+  confirmDlg("End this poll?", explain("Nobody can vote once it ends, and the results stay as they are.", "", ""), "End poll", "danger", () => engAct("ending the poll", () => EN.me.engine.send(r.room, L.ct.encodeContent({ kind: L.ct.KIND.pollEnd, sent: Date.now(), relates: L.ev.unhex(e.addr) })))); }
+function pollDlg() { const r = R(S.cur); if (!r) return; const max = 12;
+  const opt = (v = "") => `<p class="popr" style="display:flex;gap:8px"><input class="grow" data-popt maxlength="200" placeholder="An answer" value="${esc(v)}" aria-label="An answer"><button class="icon" data-poptx aria-label="Remove this answer" title="Remove">${I.x}</button></p>`;
+  dialog(`<header><h3>New poll</h3>${CLOSE}</header><div class="c"><p><input id="pq" class="grow" maxlength="300" placeholder="Ask a question" aria-label="Question" style="width:100%"></p><div id="popts">${opt()}${opt()}</div>
+    <p><button class="btn small" id="padd">Add an answer</button></p><p><label><input type="checkbox" id="pmany"> Allow more than one answer</label></p>${explain("Everyone in this chat sees who voted for what.", "", "")}<small id="pwhy" role="status"></small></div>
+    <footer><button class="btn" data-close>Cancel</button><button class="btn primary" id="psend">Send poll</button></footer>`, sc => {
+    const box = $("#popts", sc), n = () => box.querySelectorAll("[data-popt]").length, sync = () => { $("#padd", sc).disabled = n() >= max; for (const b of box.querySelectorAll("[data-poptx]")) b.disabled = n() <= 2; }; sync();
+    $("#padd", sc).onclick = () => { if (n() < max) { box.insertAdjacentHTML("beforeend", opt()); sync(); box.lastElementChild.querySelector("input").focus(); } };
+    box.addEventListener("click", ev => { const x = ev.target.closest("[data-poptx]"); if (x && n() > 2) { ev.stopPropagation(); x.closest(".popr").remove(); sync(); } });
+    $("#psend", sc).onclick = () => { const q = $("#pq", sc).value.trim(), opts = [...box.querySelectorAll("[data-popt]")].map(i => i.value.trim()).filter(Boolean), many = $("#pmany", sc).checked, t = EN.lib.ct.pollText({ question: q, options: opts });
+      if (!t) return $("#pwhy", sc).textContent = !q ? "Ask a question." : `A poll needs 2 to ${max} answers.`;
+      closeOverlay(); engSend(r, t, { kind: many ? 11 : 10, label: "Poll: " + q, poll: { q, opts, many, votes: opts.map(() => []), ended: false, mine: [], mineEv: [] } }); drawTimeline(true); drawList(); }; }); }
+function pollsDlg() { const r = R(S.cur), l = pollsOf(r).slice().reverse();   // newest first: running, then ended. Older polls than this browser has loaded come in with Look further back
+  choose("Polls", (l.length ? l.map(e => `<button class="o" data-pollgo="${e.id}">${I.poll}<span class="grow" style="min-width:0"><b style="display:block;overflow-wrap:anywhere">${esc(e.poll.q)}</b><small>${e.poll.ended ? "Ended" : "Running"} · ${new Set(e.poll.votes.flat()).size} voted · ${esc(e.from === "me" ? "You" : first(e.from))}</small></span></button>`).join("") : `<p class="ex" style="padding:8px 16px">No polls in what this browser has of this chat.</p>`)
+    + (r.more ? `<div class="quick" style="padding:8px 16px"><button class="btn" data-pollmore>Look further back</button></div>` : ""), null, $("[data-polls]") || null); }
 function msgActs(l) {   // Menu.messageAction decides. What needs one message is left out when several are chosen
   if (R(S.cur) && R(S.cur).q) { const a = { copy: [l.length === 1 ? "Copy text" : "Copy", I.copy], fwd: ["Forward", I.fwd] }; if (l.length === 1 && $("#ta")) a.quote = ["Quote", I.chat]; return a; }   // Q's chat: kept here, not on the network
   const r = R(S.cur), mod = myPower(r) >= 50, one = l.length === 1, e = l[0], ta = !!$("#ta"), a = {}, can = k => l.every(x => messageAction(k, x.from === "me", true, mod, x.status === "failed"));
   if (one && ta && can("reply")) a.reply = ["Reply", I.reply];
   if (can("copy")) a.copy = [one ? "Copy text" : "Copy", I.copy];
-  if (can("reply")) a.fwd = ["Forward", I.fwd];
+  if (can("reply") && l.every(x => !x.poll)) a.fwd = ["Forward", I.fwd];   // a poll is not forwarded: its votes belong to its chat
   if (one && e.addr && !e.pend && !e.gone && can("pin")) a.pin = [isPinned(r, e) ? "Unpin" : "Pin", I.pin];   // Menu.messageAction: any member, a message that was sent
   if (l.every(x => x.addr ? EN.may && EN.may.get(x.addr) === true : can("remove") && !x.pend)) a.remove = ["Delete", I.trash];   // engine.mayRedact, the kernel's answer on the redaction this identity would send, read per message (a refusal stays the fallback); a message the engine refused, Menu.messageAction
   if (!one) return a;
   if (can("retry")) a.retry = ["Try again", I.send];
-  if (ta && can("edit") && !e.pend && e.addr && !e.loc && !e.card) a.edit = ["Edit", I.edit];   // a message still being sent by the engine is neither edited nor deleted
+  if (ta && can("edit") && !e.pend && e.addr && !e.loc && !e.card && !e.poll) a.edit = ["Edit", I.edit];   // a message still being sent by the engine is neither edited nor deleted
   if (ta && can("reply")) a.quote = ["Quote", I.chat];
   if (Object.values(e.rx).some(v => v.length)) a.rx = ["Reactions", I.smile];
   if (e.reply && r.ev.some(x => x.id === e.reply)) a.chain = ["Show the reply chain", I.reply];
@@ -2331,9 +2367,9 @@ async function viewer(e, i) {   // Render.viewerNext, viewerPreviousWraps, viewe
   const d = $("#vd"); d.disabled = false; d.onclick = () => { const l = Object.assign(document.createElement("a"), { href: f.url, download: f.name || (a.kind ? "video" : "photo") }); document.body.append(l); l.click(); l.remove(); }; }
 function attachMenu(anchor) {   // Composer.attachOffered: three ways in, photo or video, the camera, a file. A phone opens its camera from the file chooser; a computer uses the camera here
   const pick = (accept, cap) => { const i = Object.assign(document.createElement("input"), { type: "file", accept, multiple: !cap, hidden: true }); if (cap) i.setAttribute("capture", "environment"); i.onchange = () => attStage(i.files); document.body.append(i); i.click(); i.remove(); };
-  const it = [["media", I.photo, "Photo or video"], ["cam", I.cam, "Camera"], ["any", fileIcon, "File"], ["loc", I.loc, "Location"], ["contact", I.addp, "Contact"]].filter(([k], n) => attachOffered(n) && (k !== "cam" || touch || navigator.mediaDevices));
+  const it = [["media", I.photo, "Photo or video"], ["cam", I.cam, "Camera"], ["any", fileIcon, "File"], ["loc", I.loc, "Location"], ["contact", I.addp, "Contact"], ["poll", I.poll, "Poll"]].filter(([k], n) => attachOffered(n) && (k !== "cam" || touch || navigator.mediaDevices));
   choose("Attach", `<div class="att">${it.map(([k, i, t]) => `<button class="o" data-a="${k}"><span class="av ic">${i}</span>${t}</button>`).join("")}</div>`, root => root.addEventListener("click", e => { const x = e.target.closest("[data-a]"); if (!x) return; e.stopPropagation(); shut(root);
-    const k = x.dataset.a; if (k === "loc") return locDlg(); if (k === "contact") return cardPick(anchor); k === "media" ? pick("image/*,video/*") : k === "any" ? pick("") : touch ? pick("image/*", 1) : camDlg(); }), anchor); }
+    const k = x.dataset.a; if (k === "loc") return locDlg(); if (k === "contact") return cardPick(anchor); if (k === "poll") return pollDlg(); k === "media" ? pick("image/*,video/*") : k === "any" ? pick("") : touch ? pick("image/*", 1) : camDlg(); }), anchor); }
 function camDlg() {   // a computer's camera: a live view, Take photo, and Record, which records a video until Stop or until it nears 25 MB. What it makes is added to what waits to be sent. The camera is let go when the dialog closes
   let stream = null, rec = null, size = 0; const canRec = typeof MediaRecorder === "function";
   dialog(`<header><h3>Camera</h3>${CLOSE}</header><div class="c"><video id="cv" autoplay playsinline muted style="width:100%;border-radius:8px;background:#000"></video><small id="ct" role="status"></small></div><footer><button class="btn" data-close>Cancel</button>${canRec ? '<button class="btn" id="cr" disabled>Record video</button>' : ""}<button class="btn primary" id="cs" disabled>Take photo</button></footer>`, sc => {
@@ -2530,6 +2566,10 @@ document.addEventListener("click", e => {
   else if ((b = q("[data-act]"))) msgMore(q(".msg"), b);
   else if ((b = q(".msg [data-q]"))) { const ev = evOf(q(".msg")), k = b.dataset.q; clearSel(); k ? react(ev, k) : picker($(`.msg[data-id="${ev.id}"] .bub`), x => react(ev, x)); }
 
+  else if ((b = q("[data-vote]"))) pollVote(evOf(q(".msg")), Number(b.dataset.vote));
+  else if (q("[data-pollend]")) pollEnd(evOf(q(".msg")));
+  else if ((b = q("[data-pollgo]"))) { closeOverlay(); gotoMsg(b.dataset.pollgo); }
+  else if (q("[data-pollmore]")) { const r = R(S.cur); closeOverlay(); engOlder(r, 200).then(() => pollsDlg()); }
   else if ((b = q("[data-loc]"))) locView(evOf(q(".msg")));
   else if ((b = q("[data-cardmsg]"))) cardOpen(evOf(q(".msg")));
   else if (q("[data-pinbar]")) { const r = R(S.cur), l = r.pins || [], n = l.length, back = Math.min(r.pinBack || 0, n - 1); if (n) { r.pinBack = pinBackAfterPress(back, n); drawPins(); pinGo(l[n - 1 - back]); } }
@@ -2589,6 +2629,7 @@ document.addEventListener("click", e => {
   else if (!r) return;
   else if (q("[data-topic]")) topicDlg();
   else if (q("[data-files]")) card("files");
+  else if (q("[data-polls]")) pollsDlg();
   else if (q("[data-roles]")) card("roles");
   else if (q("[data-fav]")) { r.fav = !r.fav; saveUi(); drawList(); drawPanel(); $("#panel [data-fav]").focus(); }
   else if (q("[data-mute]")) { setLevel(r, r.level === "mute" ? r.was || "default" : (r.was = r.level, "mute")); $("#panel [data-mute]").focus(); }

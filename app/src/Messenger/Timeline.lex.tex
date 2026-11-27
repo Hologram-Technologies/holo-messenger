@@ -263,7 +263,28 @@ definition{
   name: kindIsRow,
   parameters: [kind : Nat],
   result: Nat,
-  body: (if (kind =? 1) then 1 else (if (kind =? 4) then 1 else (if (kind =? 6) then 1 else (if (kind =? 7) then 1 else 0))))
+  body: (if (kind =? 1) then 1 else (if (kind =? 4) then 1 else (if (kind =? 6) then 1 else (if (kind =? 7) then 1 else (if (kind =? 10) then 1 else (if (kind =? 11) then 1 else 0))))))
+}
+
+definition{
+  name: pollChoiceAfterPick,
+  parameters: [current : Nat, picked : Nat],
+  result: Nat,
+  body: (if (current =? picked) then 0 else picked)
+}
+
+definition{
+  name: pollEndOffered,
+  parameters: [isSender : Nat, ended : Nat],
+  result: Nat,
+  body: (if (1 <=? isSender) then (if (ended =? 0) then 1 else 0) else 0)
+}
+
+definition{
+  name: pollVoteOffered,
+  parameters: [member : Nat, ended : Nat],
+  result: Nat,
+  body: (if (1 <=? member) then (if (ended =? 0) then 1 else 0) else 0)
 }
 
 definition{

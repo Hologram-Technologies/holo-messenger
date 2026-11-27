@@ -60,6 +60,10 @@ The first of Phase 2 (`docs/phase-2-coverage.md`). A pin and an unpin are conten
 
 Content kinds 4, 7 and 6 of uor-comms, which the engine lists as rows (`Timeline.kindIsRow`). `/me text` sends an action, drawn with the sender's name first. Attach offers a location and a contact besides photos and files (`Composer.attachOffered`). A location is a position someone chose to send: where the browser says they are, after it asks, or typed; it shows as coordinates and opens in a maps app (a phone's `geo:`) or on openstreetmap.org only after a dialog that says so. No map is fetched. A contact card names a person and carries their invite link; Message opens that link as any invite link opens, or the chat with them if there is one. Both are sent again, never edited, and forwarding keeps what they are.
 
+## Polls
+
+uor-comms kinds 10 and 11 (one answer, or several), 12 a vote and 13 the end. Attach offers a poll: a question and 2 to 12 answers. Votes are open, and the new-poll dialog says so: every member sees who chose what. Each member has one vote, the newest; picking your answer again takes it back (`Timeline.pollChoiceAfterPick`), and with several answers each press adds or removes one. Only the person who asked ends it, after a question, and an ended poll takes no vote (`Timeline.pollEndOffered`, `pollVoteOffered`). The chat's info lists its polls. A poll is not edited or forwarded. Results hidden until the end are not offered: the votes are open events, so hiding them would only pretend.
+
 ## Why this folder is exempt from the gate
 
 The gate refuses non-Prism code everywhere else in this repository. A browser page cannot be written in LexLean, so files under `client/` are not counted. The exemption is in `xtask/src/audit.rs` and covers this folder only.

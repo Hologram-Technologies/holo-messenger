@@ -111,9 +111,9 @@ theorem{
 }
 
 theorem{
-  name: attachOffersNothingPastAContact,
+  name: attachOffersNothingPastAPoll,
   parameters: [item : Nat],
-  statement: (((5 <=? item) && (1 <=? (Messenger.Composer::attachOffered item))) = false),
+  statement: (((6 <=? item) && (1 <=? (Messenger.Composer::attachOffered item))) = false),
   proof: linear_arithmetic{definitions: [Messenger.Composer::attachOffered]},
   axioms: [Quot.sound, propext]
 }
@@ -396,9 +396,9 @@ theorem{
 }
 
 theorem{
-  name: attachOffersALocationAndAContact,
+  name: attachOffersALocationAContactAndAPoll,
   parameters: [],
-  statement: ((((Messenger.Composer::attachOffered 3) =? 1) && ((Messenger.Composer::attachOffered 4) =? 1)) = true),
+  statement: ((((Messenger.Composer::attachOffered 3) =? 1) && (((Messenger.Composer::attachOffered 4) =? 1) && ((Messenger.Composer::attachOffered 5) =? 1))) = true),
   proof: reflexivity{},
   axioms: []
 }
