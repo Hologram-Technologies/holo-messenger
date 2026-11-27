@@ -635,8 +635,56 @@ theorem{
 theorem{
   name: anUnknownKindIsNoRow,
   parameters: [kind : Nat],
-  statement: (((7 <? kind) && (1 <=? (Messenger.Timeline::kindIsRow kind))) = false),
+  statement: ((((11 <? kind) || ((7 <? kind) && (kind <? 10))) && (1 <=? (Messenger.Timeline::kindIsRow kind))) = false),
   proof: linear_arithmetic{definitions: [Messenger.Timeline::kindIsRow]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: aPollIsARow,
+  parameters: [],
+  statement: ((((Messenger.Timeline::kindIsRow 10) =? 1) && ((Messenger.Timeline::kindIsRow 11) =? 1)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: onlyTheSenderEndsAPoll,
+  parameters: [ended : Nat],
+  statement: ((Messenger.Timeline::pollEndOffered 0 ended) = 0),
+  proof: linear_arithmetic{definitions: [Messenger.Timeline::pollEndOffered]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: anEndedPollIsNotEndedAgain,
+  parameters: [isSender : Nat],
+  statement: ((Messenger.Timeline::pollEndOffered isSender 1) = 0),
+  proof: linear_arithmetic{definitions: [Messenger.Timeline::pollEndOffered]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: anEndedPollTakesNoVote,
+  parameters: [member : Nat, ended : Nat],
+  statement: (((1 <=? ended) && (1 <=? (Messenger.Timeline::pollVoteOffered member ended))) = false),
+  proof: linear_arithmetic{definitions: [Messenger.Timeline::pollVoteOffered]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: pickingYourAnswerAgainTakesItBack,
+  parameters: [picked : Nat],
+  statement: ((Messenger.Timeline::pollChoiceAfterPick picked picked) = 0),
+  proof: linear_arithmetic{definitions: [Messenger.Timeline::pollChoiceAfterPick]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: anotherAnswerReplacesYours,
+  parameters: [current : Nat, picked : Nat],
+  statement: (((not (current =? picked)) && (not ((Messenger.Timeline::pollChoiceAfterPick current picked) =? picked))) = false),
+  proof: linear_arithmetic{definitions: [Messenger.Timeline::pollChoiceAfterPick]},
   axioms: [Quot.sound, propext]
 }
 \end{semanticmodule}

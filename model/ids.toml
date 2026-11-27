@@ -101,5 +101,13 @@ theorems = ["Messenger.MenuProofs.aMemberPinsAnyMessageThatWasSent", "Messenger.
 id = "MR-10"
 level = "build"
 suite = "rules"
-statement = "A message, an action, a contact card and a location are rows; an edit, a reaction, a pin, an unpin and a thread message never are; and a message offers a location and a contact to attach, and nothing past them"
-theorems = ["Messenger.TimelineProofs.aMessageAnActionAContactAndALocationAreRows", "Messenger.TimelineProofs.whatChangesARowIsNoRow", "Messenger.TimelineProofs.anUnknownKindIsNoRow", "Messenger.ComposerProofs.attachOffersALocationAndAContact", "Messenger.ComposerProofs.attachOffersNothingPastAContact"]
+statement = "A message, an action, a contact card, a location and a poll are rows; an edit, a reaction, a pin, an unpin and a thread message never are; and a message offers a location, a contact and a poll to attach, and nothing past them"
+theorems = ["Messenger.TimelineProofs.aMessageAnActionAContactAndALocationAreRows", "Messenger.TimelineProofs.aPollIsARow", "Messenger.TimelineProofs.whatChangesARowIsNoRow", "Messenger.TimelineProofs.anUnknownKindIsNoRow", "Messenger.ComposerProofs.attachOffersALocationAContactAndAPoll", "Messenger.ComposerProofs.attachOffersNothingPastAPoll"]
+
+
+[[id]]
+id = "MR-11"
+level = "build"
+suite = "rules"
+statement = "Only the person who asked ends a poll and only while it runs; an ended poll takes no vote; picking your answer again takes it back, and picking another replaces it"
+theorems = ["Messenger.TimelineProofs.onlyTheSenderEndsAPoll", "Messenger.TimelineProofs.anEndedPollIsNotEndedAgain", "Messenger.TimelineProofs.anEndedPollTakesNoVote", "Messenger.TimelineProofs.pickingYourAnswerAgainTakesItBack", "Messenger.TimelineProofs.anotherAnswerReplacesYours"]

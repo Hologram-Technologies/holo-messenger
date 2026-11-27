@@ -208,13 +208,27 @@ Feature: rules
     And pinPressExamples in Messenger/TimelineProofs.lex.tex states ((((Messenger.Timeline::pinBackAfterPress 0 3) =? 1) && (((Messenger.Timeline::pinBackAfterPress 1 3) =? 2) && (((Messenger.Timeline::pinBackAfterPress 2 3) =? 0) && ((Messenger.Timeline::pinBackAfterPress 0 1) =? 0)))) = true)
 
   @MR-10 @build
-  Scenario: A message, an action, a contact card and a location are rows; an edit, a reaction, a pin, an unpin and a thread message never are; and a message offers a location and a contact to attach, and nothing past them
+  Scenario: A message, an action, a contact card, a location and a poll are rows; an edit, a reaction, a pin, an unpin and a thread message never are; and a message offers a location, a contact and a poll to attach, and nothing past them
     Given the timeline rules in app/src/Messenger/Timeline.lex.tex and the composer rules in app/src/Messenger/Composer.lex.tex
     When the Lean kernel checks the theorems of TimelineProofs and ComposerProofs during prism-code check
-    Then kindIsRow in Messenger/Timeline.lex.tex contains body: (if (kind =? 1) then 1 else (if (kind =? 4) then 1 else (if (kind =? 6) then 1 else (if (kind =? 7) then 1 else 0))))
-    And attachOffered in Messenger/Composer.lex.tex contains body: (if (item <=? 4) then 1 else 0)
+    Then kindIsRow in Messenger/Timeline.lex.tex contains body: (if (kind =? 1) then 1 else (if (kind =? 4) then 1 else (if (kind =? 6) then 1 else (if (kind =? 7) then 1 else (if (kind =? 10) then 1 else (if (kind =? 11) then 1 else 0))))))
+    And attachOffered in Messenger/Composer.lex.tex contains body: (if (item <=? 5) then 1 else 0)
     And aMessageAnActionAContactAndALocationAreRows in Messenger/TimelineProofs.lex.tex states ((((Messenger.Timeline::kindIsRow 1) =? 1) && (((Messenger.Timeline::kindIsRow 4) =? 1) && (((Messenger.Timeline::kindIsRow 6) =? 1) && ((Messenger.Timeline::kindIsRow 7) =? 1)))) = true)
+    And aPollIsARow in Messenger/TimelineProofs.lex.tex states ((((Messenger.Timeline::kindIsRow 10) =? 1) && ((Messenger.Timeline::kindIsRow 11) =? 1)) = true)
     And whatChangesARowIsNoRow in Messenger/TimelineProofs.lex.tex states ((((kind =? 2) || ((kind =? 3) || ((kind =? 8) || ((kind =? 9) || (kind =? 5))))) && (1 <=? (Messenger.Timeline::kindIsRow kind))) = false)
-    And anUnknownKindIsNoRow in Messenger/TimelineProofs.lex.tex states (((7 <? kind) && (1 <=? (Messenger.Timeline::kindIsRow kind))) = false)
-    And attachOffersALocationAndAContact in Messenger/ComposerProofs.lex.tex states ((((Messenger.Composer::attachOffered 3) =? 1) && ((Messenger.Composer::attachOffered 4) =? 1)) = true)
-    And attachOffersNothingPastAContact in Messenger/ComposerProofs.lex.tex states (((5 <=? item) && (1 <=? (Messenger.Composer::attachOffered item))) = false)
+    And anUnknownKindIsNoRow in Messenger/TimelineProofs.lex.tex states ((((11 <? kind) || ((7 <? kind) && (kind <? 10))) && (1 <=? (Messenger.Timeline::kindIsRow kind))) = false)
+    And attachOffersALocationAContactAndAPoll in Messenger/ComposerProofs.lex.tex states ((((Messenger.Composer::attachOffered 3) =? 1) && (((Messenger.Composer::attachOffered 4) =? 1) && ((Messenger.Composer::attachOffered 5) =? 1))) = true)
+    And attachOffersNothingPastAPoll in Messenger/ComposerProofs.lex.tex states (((6 <=? item) && (1 <=? (Messenger.Composer::attachOffered item))) = false)
+
+  @MR-11 @build
+  Scenario: Only the person who asked ends a poll and only while it runs; an ended poll takes no vote; picking your answer again takes it back, and picking another replaces it
+    Given the timeline rules in app/src/Messenger/Timeline.lex.tex
+    When the Lean kernel checks the theorems of TimelineProofs during prism-code check
+    Then pollEndOffered in Messenger/Timeline.lex.tex contains body: (if (1 <=? isSender) then (if (ended =? 0) then 1 else 0) else 0)
+    And pollVoteOffered in Messenger/Timeline.lex.tex contains body: (if (1 <=? member) then (if (ended =? 0) then 1 else 0) else 0)
+    And pollChoiceAfterPick in Messenger/Timeline.lex.tex contains body: (if (current =? picked) then 0 else picked)
+    And onlyTheSenderEndsAPoll in Messenger/TimelineProofs.lex.tex states ((Messenger.Timeline::pollEndOffered 0 ended) = 0)
+    And anEndedPollIsNotEndedAgain in Messenger/TimelineProofs.lex.tex states ((Messenger.Timeline::pollEndOffered isSender 1) = 0)
+    And anEndedPollTakesNoVote in Messenger/TimelineProofs.lex.tex states (((1 <=? ended) && (1 <=? (Messenger.Timeline::pollVoteOffered member ended))) = false)
+    And pickingYourAnswerAgainTakesItBack in Messenger/TimelineProofs.lex.tex states ((Messenger.Timeline::pollChoiceAfterPick picked picked) = 0)
+    And anotherAnswerReplacesYours in Messenger/TimelineProofs.lex.tex states (((not (current =? picked)) && (not ((Messenger.Timeline::pollChoiceAfterPick current picked) =? picked))) = false)
