@@ -111,9 +111,9 @@ theorem{
 }
 
 theorem{
-  name: phaseOneOffersNoLocationOrPoll,
+  name: attachOffersNothingPastAContact,
   parameters: [item : Nat],
-  statement: (((3 <=? item) && (1 <=? (Messenger.Composer::attachOffered item))) = false),
+  statement: (((5 <=? item) && (1 <=? (Messenger.Composer::attachOffered item))) = false),
   proof: linear_arithmetic{definitions: [Messenger.Composer::attachOffered]},
   axioms: [Quot.sound, propext]
 }
@@ -391,6 +391,14 @@ theorem{
   name: pickerWidthExamples,
   parameters: [],
   statement: ((((Messenger.Composer::pickerFull 320) =? 0) && (((Messenger.Composer::pickerFull 412) =? 1) && (((Messenger.Composer::pickerFull 1280) =? 1) && ((Messenger.Composer::pickerMostWidth) =? 340)))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: attachOffersALocationAndAContact,
+  parameters: [],
+  statement: ((((Messenger.Composer::attachOffered 3) =? 1) && ((Messenger.Composer::attachOffered 4) =? 1)) = true),
   proof: reflexivity{},
   axioms: []
 }

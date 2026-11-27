@@ -260,6 +260,13 @@ definition{
 }
 
 definition{
+  name: kindIsRow,
+  parameters: [kind : Nat],
+  result: Nat,
+  body: (if (kind =? 1) then 1 else (if (kind =? 4) then 1 else (if (kind =? 6) then 1 else (if (kind =? 7) then 1 else 0))))
+}
+
+definition{
   name: pinBackAfterPress,
   parameters: [back : Nat, count : Nat],
   result: Nat,

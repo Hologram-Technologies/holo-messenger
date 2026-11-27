@@ -150,6 +150,7 @@ button.rw:hover,.inv:hover{background:var(--hover)} .ri.on,.ri.sel{background:va
 .who{display:flex;align-items:center;gap:12px;min-height:var(--touch);padding:0 8px 0 4px;text-align:left;border-radius:8px} .who .av,.who .meimg{width:40px;height:40px;font-size:1rem}
 .who b{display:block;font-size:var(--name);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sub{display:block;font-size:var(--meta);color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .sub:empty{display:none}
+.loc,.cardc{display:flex;align-items:center;gap:10px;min-width:0;padding:6px 2px;border:0;background:none;color:inherit;font:inherit;text-align:left} .loc{cursor:pointer} .loc>span,.cardc>span{display:flex;flex-direction:column;min-width:0} .loc small,.cardc small{color:var(--ink3);overflow-wrap:anywhere} .loc svg{width:28px;height:28px}   /* a location row and a contact card, inside the bubble */
 #pins{flex:none;display:flex;align-items:center;gap:4px;padding:2px 8px 2px 16px;border-bottom:1px solid var(--line)} .pinb{display:flex;align-items:center;gap:12px;min-width:0;min-height:44px;padding:4px 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer} .pinb>span{display:flex;flex-direction:column;min-width:0} .pinb b{font-size:var(--meta)} .pinb>span>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink3)}   /* the pinned bar, over the messages */
 #banner{flex:none;flex-wrap:wrap;display:flex;gap:8px;align-items:center;padding:8px 16px;background:var(--hl);color:var(--ink);border-bottom:1px solid var(--line)}
 #tl{flex:1;overflow:hidden auto;padding:8px 0;overflow-anchor:none;contain:content}
@@ -449,6 +450,7 @@ const I = {
   key: '<svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l3 3"/></svg>',
   db: '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3 3 7 3s7-1.300 7-3V6M5 12c0 1.7 3 3 7 3s7-1.300 7-3"/></svg>'
 };
+I.loc = '<svg viewBox="0 0 24 24"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>';   // a map pin: locations
 I.pin = '<svg viewBox="0 0 24 24"><path d="M9 4h6l-1 5 3 3v2H7v-2l3-3zM12 14v6"/></svg>';   // a pushpin: pinned messages
 I.fwd = I.reply.replace("<svg", '<svg style="transform:scaleX(-1)"');
 const fileIcon = '<svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM14 3v4h4"/></svg>';
@@ -609,9 +611,10 @@ let badgeNumber = count => count > 999 ? 999 : count;                           
 let badgePlus = (count, earlierUnknown) => count > 999 ? 1 : earlierUnknown >= 1 ? 1 : 0;                                                   // RoomList.badgePlus
 let previewTicks = (lastIsOwn, unread) => lastIsOwn === 0 ? 0 : unread >= 1 ? 0 : 1;                                                        // RoomList.previewTicks
 let viewerNext = (index, count) => index + 1 < count ? index + 1 : 0;                                                                       // Render.viewerNext
+let kindIsRow = kind => kind === 1 || kind === 4 || kind === 6 || kind === 7 ? 1 : 0;                                  // Timeline.kindIsRow
 let pinBackAfterPress = (back, count) => back + 1 < count ? back + 1 : 0;                                              // Timeline.pinBackAfterPress
 let viewerPreviousWraps = index => index === 0 ? 1 : 0;                                                                                     // Render.viewerPreviousWraps
-let attachOffered = item => item <= 2 ? 1 : 0;                                                                                              // Composer.attachOffered
+let attachOffered = item => item <= 4 ? 1 : 0;                                                                                              // Composer.attachOffered
 let dropOverlay = (dragging, hasFiles, status) => status === 2 ? dragging >= 1 ? hasFiles >= 1 ? 1 : 0 : 0 : 0;                              // Render.dropOverlay
 let viewerArrowsShown = count => count >= 2 ? 1 : 0;                                                                                        // Render.viewerArrowsShown
 let emojiOnlyLarge = (emojiCount, otherCharacters) => otherCharacters >= 1 ? 0 : emojiCount === 0 ? 0 : emojiCount <= 3 ? 1 : 0;           // Render.emojiOnlyLarge: one to three emoji and nothing else
@@ -872,6 +875,8 @@ const rxKey = k => typeof k === "string" && /^\p{RGI_Emoji}$/v.test(k);   // a r
 const engRx = g => Object.fromEntries(Object.entries(g.reactions || {}).filter(([k]) => rxKey(k)).map(([k, l]) => [k, l.map(h => h === EN.me.hex ? "me" : engPerson(h))]));   // messages().reactions: key to members, hex, once each; mine by my identity
 function engApply(e, g) {   // what messages() says of a message, onto the row the page already has: text, edited, reactions, and the reply. The row is drawn again only when one of them changed
   const hx = EN.lib.ev.hex, x = { body: typeof g.text === "string" ? g.text : "", unk: g.unknown || typeof g.text !== "string" ? 1 : 0, att: (g.attachments || []).length ? g.attachments.map(a => ({ a: hx(a.address), size: a.size, kind: a.kind, w: a.width, h: a.height, dur: a.duration, th: a.thumbnail ? hx(a.thumbnail) : null })) : null, edited: !!g.edited, rx: engRx(g), mine: g.mine || {}, reply: g.replyTo ? (EN.ev.get(hx(g.replyTo)) || {}).id || null : null, fwd: g.forwarded ? 1 : 0, ment: !!g.everyone || (g.mentions || []).some(y => hx(y) === EN.me.hex), ts: g.sent || e.ts || Date.now(), notice: 0, miss: 0 };   // unknown: content of a newer version or kind (host/README.md, messages), drawn as the placeholder (Timeline.unsupportedShown); it carries no time, text, edits or reactions
+  x.kind = g.kind || 1; x.loc = g.location ? { la: g.location.latitude, lo: g.location.longitude, u: g.location.uncertainty } : null; x.card = g.contact ? hx(g.contact) : null;   // uor-comms content kinds: 4 an action (/me), 6 a contact card (the person, and their invite link as the text), 7 a location (a geo: URI the engine reads back)
+  if (x.loc) x.body = locWords(x.loc); if (x.card) { x.link = x.body; x.body = "Contact: " + cardName(x.card); }   // the words a preview, a quote and search use
   if (Object.keys(x).some(k => JSON.stringify(e[k]) !== JSON.stringify(x[k]))) { Object.assign(e, x); e._k = null; return true; } return false; }
 function engGone(e) { if (e.engGone) return false; Object.assign(e, { gone: 1, engGone: 1, body: "", rx: {}, edited: false, hist: null, reply: null, notice: 0, miss: 0 }); e._k = null; return true; }   // redacted: the text is dropped from the page, never shown again
 async function engEvent(t, a, mm) {   // a page event from one timeline entry: a change, or a message as messages() gives it. null: no row (an edit, a reaction, or a redaction, which shows on its target)
@@ -880,9 +885,9 @@ async function engEvent(t, a, mm) {   // a page event from one timeline entry: a
   if (t.action === 6) { const x = { id, addr: a, status: "sent", rx: {} }, g = mm.get(a);
     if (g && !g.locked && !t.redacted) { const e = m(from, 0, "", x); engApply(e, g); return e; }   // a locked row (uor-comms #50) is drawn below, as content this device cannot open yet
     const ks = EN.me.engine.keys, held = await EN.me.store.get(t.content), open = held && ks.holds(held), plain = open ? await ks.open(held, t.sender) : null, kind = plain && (L.ct.decodeContent(plain) || {}).kind;   // only the kind is read from a copy this browser holds and opens, never its text. Content is sealed (host/keys.mjs): unsealed bytes are not a message
-    if (t.redacted) return kind && kind !== 1 || EN.side && EN.side.has(a) ? null : Object.assign(m(from, 0, "", x), { gone: 1, engGone: 1, ts: Date.now() });   // a redacted message, or one whose kind this browser never learned: a redacted message and a redacted reaction look the same (host/README.md, messages)
-    if (held && kind && kind !== 1) engSide(a);
-    if (held && kind === 1 && !EN.reasked.has(a)) { EN.reasked.add(a); EN.reask = 1; return null; }   // its text landed after messages() was read: read again once, not hidden
+    if (t.redacted) return kind && !kindIsRow(kind) || EN.side && EN.side.has(a) ? null : Object.assign(m(from, 0, "", x), { gone: 1, engGone: 1, ts: Date.now() });   // a redacted message, or one whose kind this browser never learned: a redacted message and a redacted reaction look the same (host/README.md, messages)
+    if (held && kind && !kindIsRow(kind)) engSide(a);   // Timeline.kindIsRow: an edit, a reaction, a pin is not a row
+    if (held && kindIsRow(kind) && !EN.reasked.has(a)) { EN.reasked.add(a); EN.reask = 1; return null; }   // its text landed after messages() was read: read again once, not hidden
     if (open === false) return m(from, 0, "Can't open this message on this device.", Object.assign(x, { ts: Date.now(), notice: 1, lock: 1 }));   // sealed, and its key has not reached this device (messages() counts it locked): drawn again when a key arrives. Someone who joined after it was sent never gets it
     if (held) { EN.hid.add(a); return null; }   // held and not a message: an edit or a reaction, applied by messages(), or content the kernel refused
     engWant(t.content, a); return m(from, 0, "This message has not arrived in full yet. It shows once a connected browser sends it.", Object.assign(x, { ts: Date.now(), notice: 1, miss: 1 })); }
@@ -966,10 +971,10 @@ function engRedraw() { drawList(); drawPanel(); const c = R(S.cur); if (!c || !c
 const engMentions = (r, text) => { const ids = [], all = /(^|\s)@room\b/i.test(text); for (const id of r.members) if (id !== "me" && engId(id) && new RegExp("(^|\\s)@" + tagOf(id).replace(/[^\p{L}\d]/gu, "") + "(?![\\p{L}\\d])", "iu").test(text)) ids.push(engId(id)); return { ids, all }; };   // a mention is sent by identity: each person reads it under the name they gave
 const engOutbox = () => EN.me.engine.outbox ? new Set(EN.me.engine.outbox().map(o => EN.lib.ev.hex(o.address))) : null;   // host/README.md, "Sending, and what is sent": own events no peer holds yet
 function engSend(r, text, x = {}) {   // content version 1: text, mentions by identity, the reply. The clock while it is signed and stored, one tick once announced; with real people its info also says while it is in the outbox; a refusal shows Not sent with the engine's reason
-  const L = EN.lib, hx = L.ev.hex, e = m("me", 0, text, { ts: Date.now(), status: "sending", reply: x.reply || null, fwd: x.fwd ? 1 : 0, pend: 1, steps: [] }), q = x.reply && r.ev.find(y => y.id === x.reply), mt = engMentions(r, text); r.ev.push(e);
+  const L = EN.lib, hx = L.ev.hex, k = x.kind || 1, e = m("me", 0, x.label || text, { ts: Date.now(), status: "sending", reply: x.reply || null, fwd: x.fwd ? 1 : 0, pend: 1, steps: [], kind: k, loc: x.loc || null, card: x.card || null, link: x.link || undefined }), q = x.reply && (k === 1 || k === 4) && r.ev.find(y => y.id === x.reply), mt = x.mentions ? { ids: x.mentions, all: false } : engMentions(r, text); r.ev.push(e);   // a contact card and a location answer no message (uor-comms Comms.Content::laterAllowed)
   const fail = er => { e.status = "failed"; e.ewhy = engWhy(er); e.ecrash = !(er && er.reason); delete e.pend; e._k = null; for (const [k, v] of EN.pend) if (v === e) EN.pend.delete(k); engRedraw(); };
   const onStep = (step, addr) => { e.steps.push(step); if (step === "sign") EN.pend.set(hx(addr), e); if (step === "announce") { const ob = engOutbox(); e.status = "sent"; e.wait = !!ob && ob.has(hx(addr)); e._k = null; } };
-  const content = atts => L.ct.encodeContent({ text, sent: e.ts, relates: q && q.addr ? L.ev.unhex(q.addr) : null, mentions: mt.ids, everyone: mt.all, forwarded: !!x.fwd, ...(atts ? { attachments: atts } : {}) });
+  const content = atts => L.ct.encodeContent({ kind: k, text, sent: e.ts, relates: q && q.addr ? L.ev.unhex(q.addr) : null, mentions: mt.ids, everyone: mt.all, forwarded: !!x.fwd, ...(atts ? { attachments: atts } : {}) });
   if (x.files && x.files.length) {   // each file is read, sealed and kept by engine.attach, a picture or video with its size and a small thumbnail; then one message names them (uor-comms #49)
     e.att = x.files.map(f => ({ kind: f.kind, size: f.size, w: 0, h: 0, local: f.url || "", name: f.name })); e.up = { r: r.id, n: x.files.length, done: 0, name: x.files[0].name, stop: 0 }; UPS.add(e); drawUp();
     const kept = [], gone = () => { UPS.delete(e); delete e.up; drawUp(); };
@@ -1544,7 +1549,7 @@ function drawTimeline(toEnd) {
     if (!key || e._f !== firstOf || e._g !== gap || e._e !== S.epoch) { e._f = firstOf; e._g = gap; e._e = S.epoch; key = e._k = "m" + e.id + keyOf([gap, e.body, e.edited ? 1 : 0, e.status, firstOf ? 1 : 0, JSON.stringify(e.rx), q ? q.from + q.body + (q.gone ? 1 : 0) + U[q.from].n : "", U[e.from].n, ghost(e), e.notice ? 1 : 0, e.fwd ? 1 : 0, e.unk ? 1 : 0, e.wait ? 1 : 0, sel, attKey(e)].join("\u0001")); }
     prev = e;
     items.push([key, () => { const g = ghost(e), side = bubbleSide(own ? 1 : 0), n = U[e.from].n, rxs = Object.entries(e.rx).filter(([k, v]) => v.length && rxKey(k));
-      const uns = e.unk ? unsupportedShown(0, 1) : 0, txt = g ? `<span class="undec">${uns ? I.info : ""}${g}</span>` : e.body.startsWith("/me ") ? `<i>${esc(first(e.from))} ${rich(e.body.slice(4), r)}</i>` : rich(e.body, r), tk = own && tick(e);
+      const uns = e.unk ? unsupportedShown(0, 1) : 0, txt = g ? `<span class="undec">${uns ? I.info : ""}${g}</span>` : e.loc ? locBody(e) : e.card ? cardBody(e) : e.kind === 4 ? `<i>${esc(first(e.from))} ${rich(e.body, r)}</i>` : e.body.startsWith("/me ") ? `<i>${esc(first(e.from))} ${rich(e.body.slice(4), r)}</i>` : rich(e.body, r), tk = own && tick(e);
       const meta = ov => `<span class="meta${ov ? " ov" : ""}">${e.edited ? '<span class="ed">edited</span>' : ""}<span>${clock(e.ts)}</span>${failed ? '<button class="tkb bad" data-why aria-label="Not sent. Why, and what you can do" title="Not sent">!</button>' : tk ? `<button class="tkb" data-why title="What this mark means">${tk}</button>` : ""}</span>`;
       return `<div class="msg${side ? " own" : ""}${firstOf ? " first" : ""}${gap ? " g" + gap : ""}${hr ? " hr" : ""}${sel ? " sel" : ""}" data-id="${e.id}">${grp && !side ? firstOf ? `<button class="mav" data-user="${e.from}" tabindex="-1" aria-label="${esc(n)}">${av(n)}</button>` : '<span class="mav"></span>' : ""}<div class="mc">${sel === 2 && messageAction("react", own, true, mod, failed) ? `<div class="qrow" role="group" aria-label="React">${EMOJI.slice(0, quickReactions()).map(([k]) => `<button data-q="${k}" aria-label="React with ${k}"${(e.rx[k] || []).includes("me") ? ' class="on"' : ""}>${k}</button>`).join("")}<button data-q="" aria-label="More emoji" title="More emoji">${I.plus}</button></div>` : ""}
       <div class="bub${tailShown(firstOf ? 1 : 0) ? " tail" : ""}${uns ? " uns" : ""}">${grp && !side && firstOf ? `<button class="nm" data-user="${e.from}" style="color:color-mix(in srgb,hsl(${hue(n)} 70% 50%) 72%,var(--ink))">${esc(n)}</button>` : ""}${e.fwd ? '<div class="fw">Forwarded</div>' : ""}
@@ -1900,6 +1905,40 @@ function pinsDlg(at) { const r = R(S.cur), l = [...(r.pins || [])].reverse();   
   if (!l.length) return; choose("Pinned messages", l.map(a => { const e = EN.ev.get(a); return `<div class="mem"><button class="o grow" data-pingo="${a}" style="min-width:0">${e ? pav(e.from) : ""}<span class="grow" style="min-width:0">${e ? `<b>${esc(e.from === "me" ? "You" : first(e.from))}</b>` : ""}<span style="display:block;overflow-wrap:anywhere">${pinWords(e)}</span></span></button><button class="btn small" data-unpin="${a}">Unpin</button></div>`; }).join("")
     + (l.length > 1 ? `<div class="quick" style="padding:8px 16px"><button class="btn" data-unpinall>Unpin all</button></div>` : ""), null, at); }
 function unpinAll() { const r = R(S.cur), l = [...(r.pins || [])]; confirmDlg(`Unpin all ${l.length} messages?`, explain("They stay in the chat; they leave the bar over the messages for everyone.", "", ""), "Unpin all", "danger", async () => { for (const a of l) if (!(await engPin(r, a, false))) break; }); }
+/* ---------- an action (/me), a location and a contact card: content kinds 4, 7 and 6 of uor-comms (host/content.mjs). A location is a position someone chose to send:
+   their own, read by the browser after it asks, or typed. It opens in a maps app only after a dialog that says so. A contact card names a person and carries their invite link;
+   Message opens that link as any invite link opens. Both are sent again, never edited ---------- */
+const locNum = v => String(Number(v.toFixed(6)));
+const locWords = p => `Location: ${locNum(p.la)}, ${locNum(p.lo)}`;
+const cardName = h => h === EN.me.hex ? "you" : U[engPerson(h)].n;
+const locBody = e => `<button class="loc" data-loc aria-label="${esc(e.body)}. Open">${I.loc}<span><b>Location</b><small>${locNum(e.loc.la)}, ${locNum(e.loc.lo)}${e.loc.u != null ? ` · within ${e.loc.u.toLocaleString()} m` : ""}</small></span></button>`;
+function cardBody(e) { const h = e.card, me = h === EN.me.hex, id = me ? "me" : engPerson(h);
+  return `<div class="cardc">${pav(id)}<span class="grow"><b>${esc(me ? "You" : U[id].n)}</b><small>${esc(shortId(h))}</small></span>${me ? "" : `<button class="btn small" data-cardmsg>Message</button>`}</div>`; }
+function sendLoc(r, p, x = {}) { const t = EN.lib.ct.geoText({ latitude: p.la, longitude: p.lo, uncertainty: p.u == null ? undefined : p.u }); if (!t) return null;
+  return engSend(r, t, { ...x, kind: 7, loc: { la: p.la, lo: p.lo, u: p.u == null ? null : Math.round(p.u) }, label: locWords(p) }); }
+function sendCard(r, h, x = {}) { const who = EN.lib.ev.unhex(h); return engSend(r, prInvite(PAGE, who), { ...x, kind: 6, card: h, link: prInvite(PAGE, who), mentions: [who], label: "Contact: " + cardName(h) }); }
+function locDlg() { const r = R(S.cur); if (!r) return; const geo = "geolocation" in navigator;
+  dialog(`<header><h3>Send a location</h3>${CLOSE}</header><div class="c">${explain("A position goes to everyone in this chat, as coordinates. No map is fetched.", geo ? "Send where you are, which the browser asks you to allow, or type a position." : "This browser cannot read where you are; type a position.", "")}
+    ${geo ? '<p><button class="btn primary" id="lhere">Send my current location</button></p>' : ""}<p class="row2"><label>Latitude <input id="lla" inputmode="decimal" placeholder="48.2082"></label> <label>Longitude <input id="llo" inputmode="decimal" placeholder="16.3738"></label></p><small id="lwhy" role="status"></small></div>
+    <footer><button class="btn" data-close>Cancel</button><button class="btn" id="lsend">Send this position</button></footer>`, sc => {
+    const why = t => { $("#lwhy", sc).textContent = t; }, go = p => { closeOverlay(); if (!sendLoc(r, p)) return; drawTimeline(true); drawList(); };
+    $("#lsend", sc).onclick = () => { const la = Number($("#lla", sc).value.replace(",", ".")), lo = Number($("#llo", sc).value.replace(",", "."));
+      if (!$("#lla", sc).value.trim() || !$("#llo", sc).value.trim() || !EN.lib.ct.geoText({ latitude: la, longitude: lo })) return why("A latitude is from -90 to 90 and a longitude from -180 to 180, in degrees."); go({ la, lo, u: null }); };
+    if (geo) $("#lhere", sc).onclick = () => { why("Asking the browser where you are…"); navigator.geolocation.getCurrentPosition(p => go({ la: p.coords.latitude, lo: p.coords.longitude, u: p.coords.accuracy }),
+      er => why(er.code === 1 ? "The browser was not allowed to say where you are. Allow it in the site settings, or type a position." : "The browser could not tell where you are. Try again, or type a position."), { enableHighAccuracy: true, timeout: 15000 }); }; }); }
+function locView(e) { if (!e || !e.loc) return; const p = e.loc, url = touch ? `geo:${locNum(p.la)},${locNum(p.lo)}` : `https://www.openstreetmap.org/?mlat=${locNum(p.la)}&mlon=${locNum(p.lo)}#map=16/${locNum(p.la)}/${locNum(p.lo)}`;   // a phone's maps app, else a map site, only once asked
+  dialog(`<header><h3>Location</h3>${CLOSE}</header><div class="c"><p><b>${esc(e.from === "me" ? "You" : U[e.from].n)}</b>, ${esc(dayText(e.ts))} ${clock(e.ts)}</p><p>${locNum(p.la)}, ${locNum(p.lo)}${p.u != null ? `, within ${p.u.toLocaleString()} m` : ""}</p>
+    ${explain(touch ? "Open in maps hands these coordinates to your phone's maps app." : "Open in maps opens openstreetmap.org at these coordinates, in a new tab: that site learns them.", "", "")}</div>
+    <footer><button class="btn" id="lcopy">Copy coordinates</button><a class="btn primary" id="lopen" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open in maps</a></footer>`, sc => {
+    $("#lcopy", sc).onclick = () => copyText(`${locNum(p.la)}, ${locNum(p.lo)}`, "Coordinates copied", ""); $("#lopen", sc).addEventListener("click", () => closeOverlay()); }); }
+function cardPick(at) { const r = R(S.cur); if (!r) return; const l = Object.keys(U).filter(id => id !== "me" && U[id].eid && !blocked(id) && (EN.ids && EN.ids.has(id)));
+  if (!l.length) return confirmDlg("No one to share yet", explain("A contact card shares someone you have a chat with.", "Start a chat with them first.", ""), "OK", "primary", () => {});
+  choose("Share a contact", l.map(id => `<button class="o" data-cardpick="${id}">${pav(id)}<span class="grow">${esc(U[id].n)}</span></button>`).join(""), root => root.addEventListener("click", ev => { const b = ev.target.closest("[data-cardpick]"); if (!b) return; ev.stopPropagation();
+    closeOverlay(); sendCard(r, U[b.dataset.cardpick].eid); drawTimeline(true); drawList(); }), at); }
+function cardOpen(e) { if (!e || !e.card) return; const pl = prLink(e.link || "");
+  if (!pl || !pl.id || pl.room || EN.lib.ev.hex(pl.id) !== e.card) return confirmDlg("This card cannot be opened", explain("Its link does not name the person it shows.", "Ask for their link again.", ""), "OK", "primary", () => {});
+  const id = engPerson(e.card), dm = S.rooms.find(x => x.dm === id && !x.invite && !x.ousted); if (dm) return openRoom(dm.id);   // a chat with them already: it opens
+  engLinkOpen(e.link); }
 function msgActs(l) {   // Menu.messageAction decides. What needs one message is left out when several are chosen
   if (R(S.cur) && R(S.cur).q) { const a = { copy: [l.length === 1 ? "Copy text" : "Copy", I.copy], fwd: ["Forward", I.fwd] }; if (l.length === 1 && $("#ta")) a.quote = ["Quote", I.chat]; return a; }   // Q's chat: kept here, not on the network
   const r = R(S.cur), mod = myPower(r) >= 50, one = l.length === 1, e = l[0], ta = !!$("#ta"), a = {}, can = k => l.every(x => messageAction(k, x.from === "me", true, mod, x.status === "failed"));
@@ -1910,7 +1949,7 @@ function msgActs(l) {   // Menu.messageAction decides. What needs one message is
   if (l.every(x => x.addr ? EN.may && EN.may.get(x.addr) === true : can("remove") && !x.pend)) a.remove = ["Delete", I.trash];   // engine.mayRedact, the kernel's answer on the redaction this identity would send, read per message (a refusal stays the fallback); a message the engine refused, Menu.messageAction
   if (!one) return a;
   if (can("retry")) a.retry = ["Try again", I.send];
-  if (ta && can("edit") && !e.pend && e.addr) a.edit = ["Edit", I.edit];   // a message still being sent by the engine is neither edited nor deleted
+  if (ta && can("edit") && !e.pend && e.addr && !e.loc && !e.card) a.edit = ["Edit", I.edit];   // a message still being sent by the engine is neither edited nor deleted
   if (ta && can("reply")) a.quote = ["Quote", I.chat];
   if (Object.values(e.rx).some(v => v.length)) a.rx = ["Reactions", I.smile];
   if (e.reply && r.ev.some(x => x.id === e.reply)) a.chain = ["Show the reply chain", I.reply];
@@ -2173,7 +2212,7 @@ function whyDlg(ev, mode) { const r = R(S.cur), lock = mode === "lock" || !ev, i
       if (f) { $("#wt", sc).onclick = () => { closeOverlay(); retry(ev); }; $("#wr", sc).onclick = () => { closeOverlay(); rmFail(ev); }; } }); }
 function fwdDlg(l, at) { l = [].concat(l).filter(ev => (ev.body || ev.att) && !ev.gone); const rs = S.rooms.filter(x => !x.q && !x.invite && !x.ousted && maySend(x));   // a copy of the text, sent through the engine as a new message marked forwarded
   choose("Forward to", rs.map(x => `<button class="o" data-fwd="${x.id}">${rav(x)}<span class="grow">${esc(x.name)}</span></button>`).join(""), root => root.addEventListener("click", e => { const b = e.target.closest("[data-fwd]"); if (!b) return; e.stopPropagation(); const x = R(b.dataset.fwd);
-    for (const ev of l) ev.att ? attForward(x, ev) : engSend(x, ev.body, { fwd: 1 });
+    for (const ev of l) ev.att ? attForward(x, ev) : ev.loc ? sendLoc(x, ev.loc, { fwd: 1 }) : ev.card ? sendCard(x, ev.card, { fwd: 1 }) : engSend(x, ev.body, { fwd: 1, kind: ev.kind === 4 ? 4 : 0 });
     closeOverlay(); drawTimeline(); drawList(); drawBanner(); toastMsg("Forwarded", "A copy is in " + x.name + ".", [["Open", () => openRoom(x.id)]], 4000); }), at); }
 
 /* ---------- reading a picture code; signing out; no connection ---------- */
@@ -2292,9 +2331,9 @@ async function viewer(e, i) {   // Render.viewerNext, viewerPreviousWraps, viewe
   const d = $("#vd"); d.disabled = false; d.onclick = () => { const l = Object.assign(document.createElement("a"), { href: f.url, download: f.name || (a.kind ? "video" : "photo") }); document.body.append(l); l.click(); l.remove(); }; }
 function attachMenu(anchor) {   // Composer.attachOffered: three ways in, photo or video, the camera, a file. A phone opens its camera from the file chooser; a computer uses the camera here
   const pick = (accept, cap) => { const i = Object.assign(document.createElement("input"), { type: "file", accept, multiple: !cap, hidden: true }); if (cap) i.setAttribute("capture", "environment"); i.onchange = () => attStage(i.files); document.body.append(i); i.click(); i.remove(); };
-  const it = [["media", I.photo, "Photo or video"], ["cam", I.cam, "Camera"], ["any", fileIcon, "File"]].filter(([k], n) => attachOffered(n) && (k !== "cam" || touch || navigator.mediaDevices));
+  const it = [["media", I.photo, "Photo or video"], ["cam", I.cam, "Camera"], ["any", fileIcon, "File"], ["loc", I.loc, "Location"], ["contact", I.addp, "Contact"]].filter(([k], n) => attachOffered(n) && (k !== "cam" || touch || navigator.mediaDevices));
   choose("Attach", `<div class="att">${it.map(([k, i, t]) => `<button class="o" data-a="${k}"><span class="av ic">${i}</span>${t}</button>`).join("")}</div>`, root => root.addEventListener("click", e => { const x = e.target.closest("[data-a]"); if (!x) return; e.stopPropagation(); shut(root);
-    const k = x.dataset.a; k === "media" ? pick("image/*,video/*") : k === "any" ? pick("") : touch ? pick("image/*", 1) : camDlg(); }), anchor); }
+    const k = x.dataset.a; if (k === "loc") return locDlg(); if (k === "contact") return cardPick(anchor); k === "media" ? pick("image/*,video/*") : k === "any" ? pick("") : touch ? pick("image/*", 1) : camDlg(); }), anchor); }
 function camDlg() {   // a computer's camera: a live view, Take photo, and Record, which records a video until Stop or until it nears 25 MB. What it makes is added to what waits to be sent. The camera is let go when the dialog closes
   let stream = null, rec = null, size = 0; const canRec = typeof MediaRecorder === "function";
   dialog(`<header><h3>Camera</h3>${CLOSE}</header><div class="c"><video id="cv" autoplay playsinline muted style="width:100%;border-radius:8px;background:#000"></video><small id="ct" role="status"></small></div><footer><button class="btn" data-close>Cancel</button>${canRec ? '<button class="btn" id="cr" disabled>Record video</button>' : ""}<button class="btn primary" id="cs" disabled>Take photo</button></footer>`, sc => {
@@ -2324,13 +2363,14 @@ document.addEventListener("drop", e => { if (!dragHas(e)) return; e.preventDefau
 document.addEventListener("paste", e => { const f = e.target && e.target.id === "ta" && e.clipboardData ? [...e.clipboardData.files || []] : []; if (f.length) { e.preventDefault(); attStage(f); } });
 function send() {
   const ta = $("#ta"), r = R(S.cur); let text = ta.value.trim(); const files = r ? STG.filter(x => x.r === r.id) : []; if (!text && !files.length || !r) return;
-  const c = text.match(/^\/(shrug|spoiler)(?:\s+([^]*))?$/);   // commands that change what is sent; /me is kept and shown as an action
+  const act = !files.length && text.match(/^\/me\s+([^]+)$/); if (act) text = act[1].trim();   // /me: an action, content kind 4, drawn with your name in front
+  const c = !act && text.match(/^\/(shrug|spoiler)(?:\s+([^]*))?$/);   // commands that change what is sent; /me is kept and shown as an action
   if (c && text) { const t = c[2] || ""; if (!t && c[1] !== "shrug") return; text = c[1] === "shrug" ? (t + " ¯\\_(ツ)_/¯").trim() : "||" + t + "||"; }
   text = text.replace(/\r\n?/g, "\n"); const no = engContentWhy(r, text); if (no) return confirmDlg(no[0], no[1], "OK", "primary", () => {});   // LF only, then the engine's content limits, before send is called
   if (r.q) { myTyping(false); ta.value = ""; delete S.drafts[r.id]; S.mode = null; grow(); drawCtx(); qAsk(r, text); return; }   // Q's chat: asked of Q's host, not sent on the network
   const t0 = performance.now();       // Composer.sendable
   for (const f of files) STG.splice(STG.indexOf(f), 1); drawStg();
-  myTyping(false); engSend(r, text, { reply: S.mode ? S.mode.id : null, files: files.map(x => ({ f: x.f, kind: x.kind, url: x.url, name: x.f.name, type: x.f.type, size: x.f.size })) });   // the engine signs, stores and announces it; with no connection it is kept and goes out when two browsers meet
+  myTyping(false); engSend(r, text, { kind: act ? 4 : 0, reply: S.mode ? S.mode.id : null, files: files.map(x => ({ f: x.f, kind: x.kind, url: x.url, name: x.f.name, type: x.f.type, size: x.f.size })) });   // the engine signs, stores and announces it; with no connection it is kept and goes out when two browsers meet
   S.mode = null; ta.value = ""; delete S.drafts[r.id]; r.lastRead = Date.now(); r.seenLine = 0; S.pop = null; drawPop();
   grow(); drawCtx(); drawTimeline(true); drawList(); drawBanner(); saveUi();
   S.perf.send = performance.now() - t0;
@@ -2490,6 +2530,8 @@ document.addEventListener("click", e => {
   else if ((b = q("[data-act]"))) msgMore(q(".msg"), b);
   else if ((b = q(".msg [data-q]"))) { const ev = evOf(q(".msg")), k = b.dataset.q; clearSel(); k ? react(ev, k) : picker($(`.msg[data-id="${ev.id}"] .bub`), x => react(ev, x)); }
 
+  else if ((b = q("[data-loc]"))) locView(evOf(q(".msg")));
+  else if ((b = q("[data-cardmsg]"))) cardOpen(evOf(q(".msg")));
   else if (q("[data-pinbar]")) { const r = R(S.cur), l = r.pins || [], n = l.length, back = Math.min(r.pinBack || 0, n - 1); if (n) { r.pinBack = pinBackAfterPress(back, n); drawPins(); pinGo(l[n - 1 - back]); } }
   else if ((b = q("[data-pinall]"))) pinsDlg(b);
   else if ((b = q("[data-pingo]"))) { closeOverlay(); pinGo(b.dataset.pingo); }

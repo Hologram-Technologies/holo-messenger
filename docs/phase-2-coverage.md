@@ -13,6 +13,11 @@ uor-comms is the reference for the engine. Its side of Phase 2 was merged on 202
 | HM-SUR-077 | Pinned message banner | The bar shows the newest pin. A press goes to that message and the bar then shows the pin before it, and after the oldest the newest again. Its button opens the list | `Timeline.pinBackAfterPress` | `client/tests/pins.cjs` |
 | HM-SUR-080 | Pinned messages card | Every pin, newest first; a press goes to the message; Unpin on each. Forwarding is from the message itself, where the press lands | none: a list | `client/tests/pins.cjs` |
 | HM-SUR-085 | End poll and unpin all dialogs | Unpin all asks first. The poll half waits for polls | `Overlay.explainOrdered` | `client/tests/pins.cjs` |
+| HM-FEA-115 | Slash: /me | `/me text` sends content kind 4; every browser draws it with the sender's name first | `Timeline.kindIsRow`, MR-10 | `client/tests/kinds.cjs` |
+| HM-CAP-125, HM-FEA-135, HM-JRN-052 | Share static location | Attach, Location: where the browser says you are, after it asks, or a typed position; content kind 7, a `geo:` URI | `Composer.attachOffered`, MR-10 | `client/tests/kinds.cjs` |
+| HM-SUR-150 | Location share menu and picker | Send my current location, or a typed latitude and longitude, refused out of range. No map, so no pin on one | `Composer.attachOffered` | `client/tests/kinds.cjs` |
+| HM-FEA-150, HM-SUR-144, HM-SUR-159 | View location; location body; viewer | The row shows the coordinates and how sure they are; pressing it shows who sent it, when, and what Open in maps does, before a phone's maps app (`geo:`) or openstreetmap.org opens | none: what a dialog says | `client/tests/kinds.cjs` |
+| HM-FEA-268, HM-SUR-319 | Share a contact; contact card body | Attach, Contact: a person you chat with; content kind 6, naming them, with their invite link. The card shows their picture, name and identity; Message opens the link, or the chat with them | `Timeline.kindIsRow` | `client/tests/kinds.cjs` |
 
 What a pin is not here: there is no line in the chat saying who pinned what, and pinning cannot be kept for admins (the engine has no power to pin; uor-comms `docs/DESIGN.md`, "More kinds of content").
 
@@ -20,7 +25,7 @@ What a pin is not here: there is no line in the chat saying who pinned what, and
 
 Each step is one or more small pull requests, each with its rule in `app/src/Messenger`, its suite in `client/tests`, and a row here.
 
-1. **More kinds of row the engine already gives**: `/me` (HM-FEA-115), location (7 items), contact cards (2), polls (8 with the poll half of HM-SUR-085). Until built, the page shows each as its text.
+1. **Polls** (8, with the poll half of HM-SUR-085). `/me`, location and contact cards are built.
 2. **Edit history** (HM-CAP-076, HM-SUR-083): `engine.versions`.
 3. **Threads** (10 items, and the 3 on unread per thread): `engine.messages(room, { thread })`, `unread(room).threads`.
 4. **Spaces** (30 items): `engine.createSpace`, `engine.children`, `transport.askIn`.

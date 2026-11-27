@@ -56,6 +56,10 @@ Your name and picture are your profile (uor-comms #48): a signed record that rea
 
 The first of Phase 2 (`docs/phase-2-coverage.md`). A pin and an unpin are content on the engine (uor-comms `KIND.pin` and `KIND.unpin`), and `engine.pinned(room)` gives the pinned messages in the order they were pinned, the same on every member's browser. Any member pins a message that was sent, in a direct chat too (`Menu.messageAction`, action 6); for each message the last pin or unpin decides. The bar over the messages shows the newest pin; a press goes to that message and the bar then shows the pin before (`Timeline.pinBackAfterPress`). Its button opens the list, where each pin has Unpin and Unpin all asks first. A pin makes no row in the chat. Pinning cannot be kept for admins: the engine has no power to pin.
 
+## Actions, locations and contact cards
+
+Content kinds 4, 7 and 6 of uor-comms, which the engine lists as rows (`Timeline.kindIsRow`). `/me text` sends an action, drawn with the sender's name first. Attach offers a location and a contact besides photos and files (`Composer.attachOffered`). A location is a position someone chose to send: where the browser says they are, after it asks, or typed; it shows as coordinates and opens in a maps app (a phone's `geo:`) or on openstreetmap.org only after a dialog that says so. No map is fetched. A contact card names a person and carries their invite link; Message opens that link as any invite link opens, or the chat with them if there is one. Both are sent again, never edited, and forwarding keeps what they are.
+
 ## Why this folder is exempt from the gate
 
 The gate refuses non-Prism code everywhere else in this repository. A browser page cannot be written in LexLean, so files under `client/` are not counted. The exemption is in `xtask/src/audit.rs` and covers this folder only.
