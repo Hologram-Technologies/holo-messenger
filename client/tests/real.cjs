@@ -21,7 +21,7 @@ const COMBOS = [[320, 'dark'], [320, 'light'], [412, 'dark'], [412, 'light'], [1
       ok('onboarding from cleared storage ends on the chats, the name kept here and published as the profile', await E(() => U.me.n === 'Ada' && EN.meta.get('myname') === 'Ada' && (EN.me.engine.profiles.of(EN.me.identity) || {}).name === 'Ada' && !!localStorage.getItem('hm-engine-on')));
       await nox(A, 'chat list');
       ok('the empty list offers Invite someone and Open an invite, and holds nobody made up', await E(() => !!document.querySelector('#rooms [data-nc="code"]') && !!document.querySelector('#rooms [data-nc="open"]') && S.rooms.length === 0 && Object.keys(U).length === 1));
-      ok('holo verified, 173 old answers, none differ', await W(A, () => RULES.source === 'the verified holo' && RULES.asked === 173 && !RULES.differ.length), await E(() => RULES));
+      ok('holo verified, 189 old answers, none differ', await W(A, () => RULES.source === 'the verified holo' && RULES.asked === 189 && !RULES.differ.length), await E(() => RULES));
       const B = await S0.open({ name: 'Ben' }); all.push(B);
       await page.click('#rooms [data-nc="code"]'); await sleep(300);
       const inv = await E(() => ({ link: document.querySelector('#scrim .addr').textContent, qr: !!document.querySelector('#scrim img.qr'), t: document.querySelector('#scrim').innerText }));

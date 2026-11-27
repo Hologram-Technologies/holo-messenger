@@ -258,5 +258,12 @@ definition{
   result: Nat,
   body: (if (2 <=? total) then 1 else 0)
 }
+
+definition{
+  name: pinBackAfterPress,
+  parameters: [back : Nat, count : Nat],
+  result: Nat,
+  body: (if ((back + 1) <? count) then (back + 1) else 0)
+}
 \end{semanticmodule}
 \end{lexlean}

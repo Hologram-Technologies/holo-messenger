@@ -591,5 +591,29 @@ theorem{
   proof: linear_arithmetic{definitions: [Messenger.Timeline::reactionCountShown]},
   axioms: [Quot.sound, propext]
 }
+
+theorem{
+  name: aPressStaysAmongThePins,
+  parameters: [back : Nat, count : Nat],
+  statement: (((1 <=? count) && (count <=? (Messenger.Timeline::pinBackAfterPress back count))) = false),
+  proof: linear_arithmetic{definitions: [Messenger.Timeline::pinBackAfterPress]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: aPressGoesOnePinBackOrToTheNewest,
+  parameters: [back : Nat, count : Nat],
+  statement: (((not ((Messenger.Timeline::pinBackAfterPress back count) =? (back + 1))) && (not ((Messenger.Timeline::pinBackAfterPress back count) =? 0))) = false),
+  proof: linear_arithmetic{definitions: [Messenger.Timeline::pinBackAfterPress]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: pinPressExamples,
+  parameters: [],
+  statement: ((((Messenger.Timeline::pinBackAfterPress 0 3) =? 1) && (((Messenger.Timeline::pinBackAfterPress 1 3) =? 2) && (((Messenger.Timeline::pinBackAfterPress 2 3) =? 0) && ((Messenger.Timeline::pinBackAfterPress 0 1) =? 0)))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
 \end{semanticmodule}
 \end{lexlean}
