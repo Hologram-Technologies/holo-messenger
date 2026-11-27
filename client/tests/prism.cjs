@@ -236,9 +236,9 @@ const OLD = { page: '4f53a68', engine: 'd25ea604d725c04aaf34cbea288a31aea10f5bbd
         await panel(A1); await A1.page.locator('#account-devices').click(); await A1.page.locator('#account-device-list li').first().waitFor({ timeout: 15000 });
         await A1.page.locator('#account-device-list li', { hasText: 'Browser' }).filter({ hasNotText: '(this one)' }).getByRole('button', { name: 'Remove' }).click();
         ok('Ada removes the second device in the frame\'s Devices list', await W(A1, () => document.querySelector('prism-frame').shadowRoot.querySelectorAll('#account-device-list li').length === 2, null, 15000)); await A1.page.keyboard.press('Escape');
-        await B.E(() => { window.refused = []; const e = EN.me.engine, r = e.receive.bind(e); e.receive = async m => { const x = await r(m); if (!x.admitted && !x.held) refused.push(x.reason); return x; }; const d = Date.now; Date.now = () => d() + 6 * 60000; });   // past the signer's five minutes, so Ben asks the relay again
+        await B.E(() => { window.refused = []; const e = EN.me.engine, r = e.receive.bind(e); e.receive = async m => { const x = await r(m); if (!x.admitted && (!x.held || x.reason === 'device')) refused.push(x.reason); return x; }; const d = Date.now; Date.now = () => d() + 6 * 60000; });   // past the signer's five minutes, so Ben asks the relay again
         await A2.E(() => { document.querySelector('#ta').value = 'After the removal'; send(); });
-        ok('the removed device\'s later message is refused by Ben, for its device', await W(B, () => refused.includes('device'), null, 40000), await B.E(() => refused));
+        ok('the removed device\'s later message is not admitted by Ben, for its device: it is kept aside until a device in good standing builds on it, and none does (uor-comms decision 25, amended)', await W(B, () => refused.includes('device'), null, 40000), await B.E(() => refused));
         await sleep(3000);
         ok('Ben never shows it, and keeps the message the device sent before', await B.E(() => !S.rooms.some(r => r.ev.some(e => e.body === 'After the removal')) && S.rooms.some(r => r.ev.some(e => e.body === 'From the second device'))));
         ok('no console errors on Ada\'s first browser and Ben\'s', !A1.errors.length && !B.errors.length, [A1.errors, B.errors]);
