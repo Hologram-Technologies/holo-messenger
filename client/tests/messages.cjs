@@ -9,7 +9,7 @@ const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep, connect, group
     ok('Ada, Ben and Cam are in Trio', await A.E(id => R(id).members.length === 3, gid));
     const say = (P, t) => P.E(t => { openRoom(S.rooms.find(r => !r.dm).id); document.querySelector('#ta').value = t; send(); }, t);
     await say(A, 'Hello from Ada.'); await say(B, 'Hello group.'); await say(Cm, 'Cam here.'); await say(A, 'Ada again.');
-    const SLOW = 120000;   // Ben and Cam first met as strangers on Ada's identity topic and were dropped; a dropped stranger's hellos go unanswered for a minute (uor-comms #51), so in the group's first minute what only the two of them can give each other may wait that long
+    const SLOW = 30000;   // the usual wait: uor-comms #67 ended the minute two members who first met through a third used to wait for each other
     const has = (P, t) => W(P, t => S.rooms.find(r => !r.dm).ev.some(e => e.body === t), t, SLOW);
     ok('every browser shows the four messages', (await Promise.all(P3.map(async p => (await Promise.all(['Hello from Ada.', 'Hello group.', 'Cam here.', 'Ada again.'].map(t => has(p, t)))).every(Boolean)))).every(Boolean));
     // a reaction key the engine accepts (1 to 32 bytes, no whitespace) but that is HTML: nothing runs, and it is not drawn (review of 1e0bfc9, item 2)

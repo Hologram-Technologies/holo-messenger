@@ -21,11 +21,11 @@ const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep, closeAll, conn
     const say = (P, t) => P.E(t => { openRoom(S.rooms.find(r => r.rname === 'Trio').id); document.querySelector('#ta').value = t; send(); }, t);
     const got = (P, t, ms) => W(P, t => S.rooms.some(r => r.ev.some(e => e.body === t)), t, ms);
     await say(B, 'Ben to the group.'); await say(Cm, 'Cam to the group.');
-    ok('Cam receives and checks Ben\'s message', await got(Cm, 'Ben to the group.', 120000)); ok('Ben receives Cam\'s message', await got(B, 'Cam to the group.', 120000));   // up to the minute a dropped stranger waits (uor-comms #51), when no member passes it on sooner
+    ok('Cam receives and checks Ben\'s message', await got(Cm, 'Ben to the group.')); ok('Ben receives Cam\'s message', await got(B, 'Cam to the group.'));
     ok('Ada receives both', await got(A, 'Ben to the group.') && await got(A, 'Cam to the group.'));
     ok('Ben\'s people list lists Cam, known through Trio', await B.E(h => { newChat(); const t = document.querySelector('#scrim').innerText; closeOverlay(); return t.includes(U[EN.who.get(h)].n); }, ch));
     await B.E(h => makeRoom({ name: 'Ben and Cam', topic: '', members: ['me', EN.who.get(h)] }), ch); await sleep(300); await B.E(() => closeOverlay());
-    ok('Cam receives Ben\'s new group invitation', await W(Cm, () => S.rooms.some(r => !r.dm && r.invite), null, 120000));   // Ben and Cam first met as strangers on Ada's identity topic and were dropped (uor-comms #51); a dropped stranger's hellos go unanswered for a minute, so once they share Trio they connect directly only after about that long
+    ok('Cam receives Ben\'s new group invitation', await W(Cm, () => S.rooms.some(r => !r.dm && r.invite)));
     for (const n of [450, 1000, 4096]) { const t = 'x'.repeat(n - 4) + `${n}`.padStart(4, '-'); await say(A, t); ok(`a ${n}-byte message arrives whole at Ben and Cam`, await got(B, t) && await got(Cm, t)); }
     await E(() => { document.querySelector('#ta').value = 'y'.repeat(4097); send(); }); await sleep(200);
     ok('a 4,097-byte message is refused on the page, in plain words, text kept', /This message is too long/.test(await dlg(A)) && await E(() => document.querySelector('#ta').value.length === 4097)); await closeAll(A);

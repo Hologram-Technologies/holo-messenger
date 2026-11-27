@@ -3,7 +3,7 @@
 // that can carry nothing between two labelled browsers (no direct path), and browser contexts with separate
 // storage whose engine files come from a checked local copy, or from uor-foundation.github.io when asked.
 const fs = require('fs'), path = require('path'), http = require('http'), os = require('os'), { execSync } = require('child_process');
-const REPO = path.join(__dirname, '..', '..', '..'); let PAGE = path.join(REPO, 'client', 'index.html');   // setPage serves another copy of the page at the same origin (a store made by an older page)
+const REPO = path.join(__dirname, '..', '..', '..'); const OWN = process.env.HM_PAGE || path.join(REPO, 'client', 'index.html'); let PAGE = OWN;   /* HM_PAGE and HM_ENGINE: a copy of the page pinned to an engine that is not published yet, and the folder that holds that engine, to try it before it is */   // setPage serves another copy of the page at the same origin (a store made by an older page)
 const SITE = 'https://hologram-technologies.github.io/holo-messenger/', CACHE = path.join(os.tmpdir(), 'holo-messenger-site');
 const MIME = { '.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript', '.js': 'text/javascript', '.json': 'application/json', '.holo': 'application/octet-stream', '.wasm': 'application/wasm' };
 const sleep = ms => new Promise(f => setTimeout(f, ms));
@@ -35,7 +35,7 @@ async function frameSite() {
 }
 
 /** engine: 'pinned' (the page's pin, downloaded and checked), a folder, or null for the published files. realNtfy: the real ntfy.sh, not the local subset */
-exports.start = async ({ engine = 'pinned', realNtfy = false, camera = false } = {}) => {   // the page always runs the Prism frame
+exports.start = async ({ engine = process.env.HM_ENGINE || 'pinned', realNtfy = false, camera = false } = {}) => {   // the page always runs the Prism frame
   const FR = await frameSite(), cache = await site(), FE = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'fetch-engine.mjs')).href);
   const engineDir = engine === 'pinned' ? await FE.fetchEngine((await FE.pinned()).version) : engine;
   const streams = new Map(), blocked = new Set(), held = new Map(), sockets = new Map(); let posts = 0;   // held and sockets: the frame's relay, ntfy's GET <topic>/json?poll=1 and wss <topic>/ws, so a Prism id's devices meet
@@ -82,7 +82,7 @@ exports.start = async ({ engine = 'pinned', realNtfy = false, camera = false } =
       await page.waitForSelector('#onb [data-o="ok"]', { timeout: 20000 }); await page.click('#onb [data-o="ok"]'); await page.waitForFunction(() => EN.ready === 1 && !document.querySelector('#onb'), null, { timeout: 60000 }); };
     if (o.hash !== null) { await page.goto(URL + (o.hash || '')); if (!o.fresh) { await page.waitForSelector('#onb [data-o="create"]', { timeout: 20000 }); await P.onboard(); } }
     return P; };
-  return { open, URL, ORIGIN, engineDir, frame: FR, setPage: f => { PAGE = f || path.join(REPO, 'client', 'index.html'); }, posts: () => posts, block: (a, b) => { blocked.add(a + '|' + b); blocked.add(b + '|' + a); }, unblock: () => blocked.clear(),
+  return { open, URL, ORIGIN, engineDir, frame: FR, setPage: f => { PAGE = f || OWN; }, posts: () => posts, block: (a, b) => { blocked.add(a + '|' + b); blocked.add(b + '|' + a); }, unblock: () => blocked.clear(),
     stop: async () => { await browser.close(); for (const set of streams.values()) for (const r of set) r.end(); srv.close(); } };
 };
 exports.sleep = sleep;
