@@ -54,7 +54,7 @@ const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep, connect } = re
       && await A.E(async () => { const r = S.rooms.find(x => x.dm), e = r.ev.find(x => x.body === 'Third'); await EN.me.engine.redact(r.room, EN.lib.ev.unhex(e.addr)); await engSync(); engRedraw(); return true; })
       && await pinned(A, 0) && await pinned(B, 0));
     const rules = await A.E(() => ({ source: RULES.source, asked: RULES.asked, differ: RULES.differ.length, note: RULES.note }));   // the pin action is one of the answers the page compares with the holo, when it can open it
-    if (rules.source === 'the verified holo') ok('the holo answers the pin rule as the copy in the page does: 189 answers, none differ', rules.asked === 189 && !rules.differ, rules);
+    if (rules.source === 'the verified holo') ok('the holo answers the pin rule as the copy in the page does: 205 answers, none differ', rules.asked === 205 && !rules.differ, rules);
     else console.log('KNOWN-GAP the page could not open the rules holo, so it ran on its built-in copies, which compare-model.mjs checks against the model: ' + rules.note);
     for (const [n, p] of [['A', A], ['B', B]]) ok(`${n}: no console errors`, !p.errors.length, p.errors);
   } catch (e) { C.threw(e); }

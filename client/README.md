@@ -20,7 +20,7 @@ Works between real people: direct chats and groups, read receipts (two ticks onc
 
 Not built, so not shown: pictures, files, the camera and voice (message content version 1 holds text only); "online" and when someone read a message (the engine cannot know); verifying people; blocking, reporting and message pins. A group's name, description and picture reach every member through the engine; until the bytes arrive the group shows as "Group · N people". Two people on different networks reach each other through a member's device that passes messages on (You, Privacy, "Pass messages on for my chats", off by default): one step, both ends online through it; what passes is sealed, and the member opens it only as a member of that chat.
 
-The page asks the verified holo for nine of its rules and compares every answer with a built-in copy (189 answers, none differ in the tests); the other rules are built-in copies of the model's definitions, listed under Help and about.
+The page asks the verified holo for nine of its rules and compares every answer with a built-in copy (205 answers, none differ in the tests); the other rules are built-in copies of the model's definitions, listed under Help and about.
 
 ## Emoji
 
@@ -63,6 +63,10 @@ Content kinds 4, 7 and 6 of uor-comms, which the engine lists as rows (`Timeline
 ## Polls
 
 uor-comms kinds 10 and 11 (one answer, or several), 12 a vote and 13 the end. Attach offers a poll: a question and 2 to 12 answers. Votes are open, and the new-poll dialog says so: every member sees who chose what. Each member has one vote, the newest; picking your answer again takes it back (`Timeline.pollChoiceAfterPick`), and with several answers each press adds or removes one. Only the person who asked ends it, after a question, and an ended poll takes no vote (`Timeline.pollEndOffered`, `pollVoteOffered`). The chat's info lists its polls. A poll is not edited or forwarded. Results hidden until the end are not offered: the votes are open events, so hiding them would only pretend.
+
+## Threads
+
+A thread message (uor-comms kind 5) names its thread's first message and is no row of the chat (`Timeline.kindIsRow`). Reply in thread, in a message's menu (`Menu.messageAction`, action 7), opens the thread beside the chat, in its info panel on a wide screen and over it on a phone: the first message, View in chat, the replies, and a composer. Under the first message, its reply count, who replied last and how many are new open the thread. The chat's info lists its threads, All or Mine (started or replied in). New replies are counted per thread from the one read marker a chat has (uor-comms decision 22), so reading the chat to its end reads its threads; Threads in the menu over the chats lists the chats with new replies in threads (`Layout.overflowItem`, item 5).
 
 ## Why this folder is exempt from the gate
 

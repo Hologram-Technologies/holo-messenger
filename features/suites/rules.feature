@@ -199,7 +199,7 @@ Feature: rules
   Scenario: A member pins any message that was sent, a non-member and a failed message never, and each press on the pinned bar shows the pin before, then the newest again
     Given the menu rules in app/src/Messenger/Menu.lex.tex and the timeline rules in app/src/Messenger/Timeline.lex.tex
     When the Lean kernel checks the theorems of MenuProofs and TimelineProofs during prism-code check
-    Then messageAction in Messenger/Menu.lex.tex contains body: (if (status =? 2) then (if (1 <=? failed) then (if (action =? 5) then 1 else (if (action =? 4) then 1 else (if (action =? 3) then 1 else 0))) else (if (action =? 5) then 0 else (if (action =? 2) then (if (1 <=? isOwn) then 1 else 0) else (if (action =? 4) then (if (1 <=? isOwn) then 1 else (if (1 <=? moderator) then 1 else 0)) else (if (action <=? 3) then 1 else (if (action =? 6) then 1 else 0)))))) else (if (action =? 3) then 1 else 0))
+    Then messageAction in Messenger/Menu.lex.tex contains body: (if (status =? 2) then (if (1 <=? failed) then (if (action =? 5) then 1 else (if (action =? 4) then 1 else (if (action =? 3) then 1 else 0))) else (if (action =? 5) then 0 else (if (action =? 2) then (if (1 <=? isOwn) then 1 else 0) else (if (action =? 4) then (if (1 <=? isOwn) then 1 else (if (1 <=? moderator) then 1 else 0)) else (if (action <=? 3) then 1 else (if (action =? 6) then 1 else (if (action =? 7) then 1 else 0))))))) else (if (action =? 3) then 1 else 0))
     And pinBackAfterPress in Messenger/Timeline.lex.tex contains body: (if ((back + 1) <? count) then (back + 1) else 0)
     And aMemberPinsAnyMessageThatWasSent in Messenger/MenuProofs.lex.tex states ((Messenger.Menu::messageAction 6 isOwn 2 moderator 0) = 1)
     And onlyAMemberPinsAndNeverAFailedMessage in Messenger/MenuProofs.lex.tex states (((((status <? 2) || (2 <? status)) || (1 <=? failed)) && (1 <=? (Messenger.Menu::messageAction 6 isOwn status moderator failed))) = false)
@@ -232,3 +232,14 @@ Feature: rules
     And anEndedPollTakesNoVote in Messenger/TimelineProofs.lex.tex states (((1 <=? ended) && (1 <=? (Messenger.Timeline::pollVoteOffered member ended))) = false)
     And pickingYourAnswerAgainTakesItBack in Messenger/TimelineProofs.lex.tex states ((Messenger.Timeline::pollChoiceAfterPick picked picked) = 0)
     And anotherAnswerReplacesYours in Messenger/TimelineProofs.lex.tex states (((not (current =? picked)) && (not ((Messenger.Timeline::pollChoiceAfterPick current picked) =? picked))) = false)
+
+  @MR-12 @build
+  Scenario: A member replies in a thread to any message that was sent, a non-member and a failed message never; the menu over the chats always offers the threads with new replies, and nothing past them
+    Given the menu rules in app/src/Messenger/Menu.lex.tex and the layout rules in app/src/Messenger/Layout.lex.tex
+    When the Lean kernel checks the theorems of MenuProofs and LayoutProofs during prism-code check
+    Then messageAction in Messenger/Menu.lex.tex contains body: (if (status =? 2) then (if (1 <=? failed) then (if (action =? 5) then 1 else (if (action =? 4) then 1 else (if (action =? 3) then 1 else 0))) else (if (action =? 5) then 0 else (if (action =? 2) then (if (1 <=? isOwn) then 1 else 0) else (if (action =? 4) then (if (1 <=? isOwn) then 1 else (if (1 <=? moderator) then 1 else 0)) else (if (action <=? 3) then 1 else (if (action =? 6) then 1 else (if (action =? 7) then 1 else 0))))))) else (if (action =? 3) then 1 else 0))
+    And overflowItem in Messenger/Layout.lex.tex contains body: (if (item =? 0) then (if (1 <=? groupsBuilt) then 1 else 0) else (if (item =? 1) then (if (1 <=? devicesBuilt) then 1 else 0) else (if (item =? 2) then (if (1 <=? starredBuilt) then 1 else 0) else (if (item =? 3) then (if (1 <=? unreadCount) then 1 else 0) else (if (item =? 4) then 1 else (if (item =? 5) then 1 else 0))))))
+    And aMemberRepliesInAThreadToAMessageThatWasSent in Messenger/MenuProofs.lex.tex states ((Messenger.Menu::messageAction 7 isOwn 2 moderator 0) = 1)
+    And onlyAMemberRepliesInAThreadAndNeverToAFailedMessage in Messenger/MenuProofs.lex.tex states (((((status <? 2) || (2 <? status)) || (1 <=? failed)) && (1 <=? (Messenger.Menu::messageAction 7 isOwn status moderator failed))) = false)
+    And threadsActivityAlwaysOffered in Messenger/LayoutProofs.lex.tex states ((Messenger.Layout::overflowItem 5 groupsBuilt devicesBuilt starredBuilt unreadCount) = 1)
+    And unknownItemNeverOffered in Messenger/LayoutProofs.lex.tex states (((6 <=? item) && (1 <=? (Messenger.Layout::overflowItem item groupsBuilt devicesBuilt starredBuilt unreadCount))) = false)

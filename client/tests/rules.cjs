@@ -8,7 +8,7 @@ const H = require('./lib/harness.cjs'), { counter, W, sleep, connect, group } = 
     let bid = await connect(A, B, 'Ada', 'Ben'), cid = await connect(A, Cm, 'Ada', 'Cam');
     const gid = await group(A, [bid, cid], [B, Cm], 'Crew'), did = await E(b => S.rooms.find(r => r.dm === b).id, bid);
     ok('setup: Ada, Ben and Cam in Crew, and Ada in a direct chat with each', await E(id => R(id).members.length === 3, gid));
-    ok('holo verified, 189 old answers, none differ', await W(A, () => RULES.source === 'the verified holo' && RULES.asked === 189 && !RULES.differ.length), await E(() => RULES));
+    ok('holo verified, 205 old answers, none differ', await W(A, () => RULES.source === 'the verified holo' && RULES.asked === 205 && !RULES.differ.length), await E(() => RULES));
     // ---------- one pane, 412 ----------
     await page.setViewportSize({ width: 412, height: 780 }); await sleep(300);
     await E(id => openRoom(id), gid); await sleep(200);

@@ -23,6 +23,10 @@ uor-comms is the reference for the engine. Its side of Phase 2 was merged on 202
 | HM-FEA-089, HM-SUR-086, HM-SUR-246 | Poll history | The chat's info lists its polls, newest first, running or ended; a press goes to one; Look further back loads older events | none: a list | `client/tests/polls.cjs` |
 | HM-SUR-085 | End poll and unpin all dialogs | Both ask first. Built in full | `Overlay.explainOrdered` | `client/tests/polls.cjs`, `pins.cjs` |
 | HM-CAP-076, HM-SUR-083 | Edit history; its dialog | Edit history in an edited message's menu, and its word edited, open the versions `engine.versions` gives: as sent, then each edit by its sender, oldest first, each marked against the one before (a word diff). Actions per version are not offered: an older version can only be read | none: a list | `client/tests/edits.cjs` |
+| HM-CAP-143, HM-FEA-163, HM-JRN-059 | Thread model; threads; reply in thread | Reply in thread opens it beside the chat; replies group under the first message with a count; a thread message is no row of the chat | `Menu.messageAction` (action 7), `Timeline.kindIsRow`, MR-12 | `client/tests/threads.cjs` |
+| HM-SUR-177, HM-SUR-179 | Thread summary; thread view | The count, the last replier and new replies under the message open the thread; the view has the first message, View in chat, the replies and a composer, and says when it is loading or could not be read. Copy link is not offered: no message has a link yet | none | `client/tests/threads.cjs` |
+| HM-FEA-165, HM-SUR-178 | Thread list | The chat's info lists its threads with their reply counts, All or Mine; the empty list explains threads. Mark all read is not offered: one marker per chat, read by reading the chat | none: a list | `client/tests/threads.cjs` |
+| HM-CAP-144, HM-FEA-164, HM-SUR-180 | Thread unread; activity | New replies per thread, from the chat's one marker, under the first message and in the list; Threads in the menu over the chats lists the chats with new replies in threads, or says there are none | `Layout.overflowItem` (item 5), MR-12 | `client/tests/threads.cjs` |
 
 What a pin is not here: there is no line in the chat saying who pinned what, and pinning cannot be kept for admins (the engine has no power to pin; uor-comms `docs/DESIGN.md`, "More kinds of content").
 
@@ -30,14 +34,13 @@ What a pin is not here: there is no line in the chat saying who pinned what, and
 
 Each step is one or more small pull requests, each with its rule in `app/src/Messenger`, its suite in `client/tests`, and a row here.
 
-1. **Threads** (10 items, and the 3 on unread per thread): `engine.messages(room, { thread })`, `unread(room).threads`.
-2. **Spaces** (30 items): `engine.createSpace`, `engine.children`, `transport.askIn`.
-3. **Asking to join and reporting** (13 and 4 items): `engine.notes`; the page must load `notes.mjs`.
-4. **Verifying a contact** (17 items): `verify.mjs`, the record kept with the person's settings on their devices.
-5. **Sharing history with later members** (4 items): the `history` setting.
-6. **Presence** (2 items): `transport.presence`, off until the person turns it on.
-7. **Items that need nothing of the engine** (about 62): export, the slash commands, app lock, share into the app, notification actions, language, and the rest.
-8. **Devices and moderation screens** (about 47): what the Prism frame and the engine's rules already give, drawn.
+1. **Spaces** (30 items): `engine.createSpace`, `engine.children`, `transport.askIn`.
+2. **Asking to join and reporting** (13 and 4 items): `engine.notes`; the page must load `notes.mjs`.
+3. **Verifying a contact** (17 items): `verify.mjs`, the record kept with the person's settings on their devices.
+4. **Sharing history with later members** (4 items): the `history` setting.
+5. **Presence** (2 items): `transport.presence`, off until the person turns it on.
+6. **Items that need nothing of the engine** (about 62): export, the slash commands, app lock, share into the app, notification actions, language, and the rest.
+7. **Devices and moderation screens** (about 47): what the Prism frame and the engine's rules already give, drawn.
 
 ## Waits on something outside this repository
 
@@ -51,3 +54,5 @@ Each step is one or more small pull requests, each with its rule in `app/src/Mes
 
 - **The page cannot open the rules holo it is published with.** The holo `prism-code` 0.11.5 builds begins `UORC`; the worker runtime the page loads beside it (`try/vendor/prism-code`, 0.2.0) expects `HOLO`. The standalone page therefore runs on its built-in copies of the rules, and says so (`RULES.note`). This is so on `main` with freshly downloaded site files; a test machine with an older cached copy still passes "holo verified". The copies are checked against the model by `client/tests/compare-model.mjs`, which now compares `messageAction` too. `real.cjs`, `rules.cjs` and `pins.cjs` cannot confirm the holo's answers until the page's runtime reads the new format.
 - **One start-up check follows the same gap.** `start.cjs`, "the earlier in-tab engine database is deleted", passes when the page opens the rules holo and fails when it cannot: without that load the welcome shows before the old database is gone, and the check reads the list 1.5 s later. The deletion is asked for either way; whether it always completes was not looked into.
+
+- **The lists inside a choice did not answer on a phone.** On one pane a choice is a sheet, which the page's click handler does not reach; the pin and poll lists of #16 and #18 relied on it. Each now has its own handler (`onPick`), in the threads change.

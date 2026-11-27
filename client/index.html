@@ -151,6 +151,7 @@ button.rw:hover,.inv:hover{background:var(--hover)} .ri.on,.ri.sel{background:va
 .who b{display:block;font-size:var(--name);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sub{display:block;font-size:var(--meta);color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .sub:empty{display:none}
 .poll{display:flex;flex-direction:column;gap:6px;min-width:min(260px,64vw);padding:2px 0} .poll small{color:var(--ink3)} .popt{position:relative;isolation:isolate;overflow:hidden;display:flex;gap:8px;align-items:center;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer} .popt:disabled{cursor:default} .popt i{position:absolute;inset:0 auto 0 0;background:var(--hl);z-index:-1} .popt.on{border-color:var(--accent);font-weight:600}   /* a poll inside its bubble */
+.thsum{display:flex;gap:6px;align-items:center;margin-top:4px;padding:2px 0;border:0;background:none;color:var(--accent);font:inherit;font-size:var(--meta);cursor:pointer;text-align:left} .thsum b{color:var(--ink)} .tmsg{padding:8px 16px} .tmsg small{color:var(--ink3)} .troot{border-bottom:1px solid var(--line);background:var(--hl)} .tcomp{display:flex;gap:8px;padding:8px 16px;border-top:1px solid var(--line)} .tcomp textarea{flex:1;min-height:40px;resize:vertical}   /* threads */
 .loc,.cardc{display:flex;align-items:center;gap:10px;min-width:0;padding:6px 2px;border:0;background:none;color:inherit;font:inherit;text-align:left} .loc{cursor:pointer} .loc>span,.cardc>span{display:flex;flex-direction:column;min-width:0} .loc small,.cardc small{color:var(--ink3);overflow-wrap:anywhere} .loc svg{width:28px;height:28px}   /* a location row and a contact card, inside the bubble */
 #pins{flex:none;display:flex;align-items:center;gap:4px;padding:2px 8px 2px 16px;border-bottom:1px solid var(--line)} .pinb{display:flex;align-items:center;gap:12px;min-width:0;min-height:44px;padding:4px 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer} .pinb>span{display:flex;flex-direction:column;min-width:0} .pinb b{font-size:var(--meta)} .pinb>span>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink3)}   /* the pinned bar, over the messages */
 #banner{flex:none;flex-wrap:wrap;display:flex;gap:8px;align-items:center;padding:8px 16px;background:var(--hl);color:var(--ink);border-bottom:1px solid var(--line)}
@@ -558,7 +559,7 @@ let messageAction = (action, own, joined, moderator, failed) =>                 
 const FEATURES = { calls: false, spaces: false, status: false, voice: false, groups: true, devices: false, starred: false };   // devices: the page draws no device screens; the Prism frame's panel lists, links and removes them (You, Devices)
 const KNOWS = { delivery: false, read: true };   // what the engine reports of a message once it has left: who has read it (engine.readers, uor-comms #41), and no delivery of its own. transport.delivered (a peer holds it, or was sent it) does not confirm it was stored, so it drives only the outbox. A message someone has read was delivered to them: for that message only, delivery is known (tick, below)
 let tabsShown = (calls, spaces, status) => ["chats", status && "updates", spaces && "spaces", calls && "calls", "you"].filter(Boolean);   // Layout.tabShown
-let overflowItem = (item, groups, devices, starred, unreadCount) => !![groups, devices, starred, unreadCount > 0, true][item];             // Layout.overflowItem: 0 new group, 1 linked devices, 2 starred, 3 read all, 4 settings
+let overflowItem = (item, groups, devices, starred, unreadCount) => !![groups, devices, starred, unreadCount > 0, true, true][item];             // Layout.overflowItem: 0 new group, 1 linked devices, 2 starred, 3 read all, 4 settings, 5 threads
 let chipMatches = (chip, unread, favourite, group, invite) => !chip || !invite && !![unread, favourite, group][chip - 1];                  // RoomList.chipMatches: 0 all, 1 unread, 2 favourites, 3 groups
 let timeAccented = (unread, muted) => !muted && unread > 0;                                                                                // RoomList.timeAccented
 let rowMark = (unread, muted, mentionsOnly, mention) => muted ? 0 : mention ? 3 : !unread ? 0 : mentionsOnly ? 1 : 2;                      // RoomList.rowMark: 0 none, 1 dot, 2 count, 3 mention
@@ -651,8 +652,8 @@ async function loadRules() {
       const v = { send: 1, newline: 2, complete: 3 }[await ask(5, s, m, q, p)]; enter["" + s + m + q + p] = v; check(`Enter ${s}${m}${q}${p}`, v, built.enterAction(s, m, q, p)); }
     for (const en of bit) for (const mode of [0, 1, 2]) for (const men of bit) for (const vw of bit) for (const own of bit) {
       const v = { none: 0, badge: 1, notify: 2, highlight: 3 }[await ask(2, en, mode, men, vw, own)]; notify["" + en + mode + men + vw + own] = v; check(`notify ${en}${mode}${men}${vw}${own}`, v, built.notifyLevel(en, mode, men, vw, own)); }
-    const names = ["react", "reply", "edit", "copy", "remove", "retry", "pin"];
-    for (let a = 0; a < 7; a++) for (const own of bit) for (const joined of bit) for (const mod of bit) for (const failed of bit) {
+    const names = ["react", "reply", "edit", "copy", "remove", "retry", "pin", "thread"];
+    for (let a = 0; a < 8; a++) for (const own of bit) for (const joined of bit) for (const mod of bit) for (const failed of bit) {
       const v = (await ask(3, a, own, joined ? 2 : 0, mod, failed)) === "offered"; action["" + a + own + joined + mod + failed] = v; check(`action ${names[a]} ${own}${joined}${mod}${failed}`, v, !!built.messageAction(names[a], !!own, !!joined, !!mod, !!failed)); }
     for (let c = 0; c < 6; c++) scheme[c] = (await ask(6, c)) === "opens";
     for (const [u, c] of [["https://a", 0], ["http://a", 1], ["mailto:a", 2], ["javascript:a", 3], ["data:a", 4], ["ftp://a", 5]]) check(`scheme ${u}`, scheme[c], built.schemeAllowed(u));
@@ -880,6 +881,7 @@ const rxKey = k => typeof k === "string" && /^\p{RGI_Emoji}$/v.test(k);   // a r
 const engRx = g => Object.fromEntries(Object.entries(g.reactions || {}).filter(([k]) => rxKey(k)).map(([k, l]) => [k, l.map(h => h === EN.me.hex ? "me" : engPerson(h))]));   // messages().reactions: key to members, hex, once each; mine by my identity
 function engApply(e, g) {   // what messages() says of a message, onto the row the page already has: text, edited, reactions, and the reply. The row is drawn again only when one of them changed
   const hx = EN.lib.ev.hex, x = { body: typeof g.text === "string" ? g.text : "", unk: g.unknown || typeof g.text !== "string" ? 1 : 0, att: (g.attachments || []).length ? g.attachments.map(a => ({ a: hx(a.address), size: a.size, kind: a.kind, w: a.width, h: a.height, dur: a.duration, th: a.thumbnail ? hx(a.thumbnail) : null })) : null, edited: !!g.edited, rx: engRx(g), mine: g.mine || {}, reply: g.replyTo ? (EN.ev.get(hx(g.replyTo)) || {}).id || null : null, fwd: g.forwarded ? 1 : 0, ment: !!g.everyone || (g.mentions || []).some(y => hx(y) === EN.me.hex), ts: g.sent || e.ts || Date.now(), notice: 0, miss: 0 };   // unknown: content of a newer version or kind (host/README.md, messages), drawn as the placeholder (Timeline.unsupportedShown); it carries no time, text, edits or reactions
+  x.replies = g.replies || 0; x.lastReply = g.lastReply ? hx(g.lastReply) : null;   // a thread under this message: how many replies, and the newest (uor-comms messages(room), "Threads")
   x.poll = g.poll ? { q: g.poll.question, opts: g.poll.options, many: !!g.poll.many, votes: g.poll.votes.map(l => l.map(h => h === EN.me.hex ? "me" : engPerson(h))), ended: !!g.poll.ended, mine: g.poll.mine || [], mineEv: (g.poll.mineEvents || []).map(hx) } : null;   // uor-comms kinds 10 and 11: one answer or many; votes are open, one per member, the newest; only its sender ends it
   if (x.poll) x.body = "Poll: " + x.poll.q;
   x.kind = g.kind || 1; x.loc = g.location ? { la: g.location.latitude, lo: g.location.longitude, u: g.location.uncertainty } : null; x.card = g.contact ? hx(g.contact) : null;   // uor-comms content kinds: 4 an action (/me), 6 a contact card (the person, and their invite link as the text), 7 a location (a geo: URI the engine reads back)
@@ -974,7 +976,7 @@ async function engSyncNow() {   // the chat list, members and timelines, read fr
   if (EN.ready) for (const [r, e] of fresh) if (!r.invite && e.t === "m" && S.rooms.includes(r)) arrived(r, e);
 }
 const engRoomState = c => !!c.invite + "" + (c.ousted ? c.ousted.kind : 0);   // invited, or removed or banned: these change the whole room view
-function engRedraw() { drawList(); drawPanel(); const c = R(S.cur); if (!c || !c.eng) return; const st = engRoomState(c); if (c._inv !== st) drawRoom(); else { drawTimeline(); drawRbar(); drawBanner(); drawPins(); } }
+function engRedraw() { drawList(); drawPanel(); const c = R(S.cur); if (c && c.thread && S.panel && (c.ph || []).slice(-1)[0] === "thread") loadThread(c); if (!c || !c.eng) return; const st = engRoomState(c); if (c._inv !== st) drawRoom(); else { drawTimeline(); drawRbar(); drawBanner(); drawPins(); } }
 const engMentions = (r, text) => { const ids = [], all = /(^|\s)@room\b/i.test(text); for (const id of r.members) if (id !== "me" && engId(id) && new RegExp("(^|\\s)@" + tagOf(id).replace(/[^\p{L}\d]/gu, "") + "(?![\\p{L}\\d])", "iu").test(text)) ids.push(engId(id)); return { ids, all }; };   // a mention is sent by identity: each person reads it under the name they gave
 const engOutbox = () => EN.me.engine.outbox ? new Set(EN.me.engine.outbox().map(o => EN.lib.ev.hex(o.address))) : null;   // host/README.md, "Sending, and what is sent": own events no peer holds yet
 function engSend(r, text, x = {}) {   // content version 1: text, mentions by identity, the reply. The clock while it is signed and stored, one tick once announced; with real people its info also says while it is in the outbox; a refusal shows Not sent with the engine's reason
@@ -1553,7 +1555,7 @@ function drawTimeline(toEnd) {
     const sel = MSEL.has(e.id) ? solo ? 2 : 1 : 0;
     const gap = items.length && items[items.length - 1][0][0] === "m" ? gapAfter(firstOf ? 1 : 0, lastRx) : 0, hr = Object.values(e.rx).some(v => v.length) ? 1 : 0; lastRx = hr;   // Timeline.gapAfter, from the bubble drawn just before; after a day or change line that line keeps its own space
     let key = e._k;   // the key is kept on the event and worked out again only when the event or its place changed
-    if (!key || e._f !== firstOf || e._g !== gap || e._e !== S.epoch) { e._f = firstOf; e._g = gap; e._e = S.epoch; key = e._k = "m" + e.id + keyOf([gap, e.body, e.edited ? 1 : 0, e.status, firstOf ? 1 : 0, JSON.stringify(e.rx), q ? q.from + q.body + (q.gone ? 1 : 0) + U[q.from].n : "", U[e.from].n, ghost(e), e.notice ? 1 : 0, e.fwd ? 1 : 0, e.unk ? 1 : 0, e.wait ? 1 : 0, sel, attKey(e), e.poll ? JSON.stringify(e.poll) : ""].join("\u0001")); }
+    if (!key || e._f !== firstOf || e._g !== gap || e._e !== S.epoch) { e._f = firstOf; e._g = gap; e._e = S.epoch; key = e._k = "m" + e.id + keyOf([gap, e.body, e.edited ? 1 : 0, e.status, firstOf ? 1 : 0, JSON.stringify(e.rx), q ? q.from + q.body + (q.gone ? 1 : 0) + U[q.from].n : "", U[e.from].n, ghost(e), e.notice ? 1 : 0, e.fwd ? 1 : 0, e.unk ? 1 : 0, e.wait ? 1 : 0, sel, attKey(e), e.poll ? JSON.stringify(e.poll) : "", e.replies || 0, e.lastReply || "", thUnread(r, e)].join("\u0001")); }
     prev = e;
     items.push([key, () => { const g = ghost(e), side = bubbleSide(own ? 1 : 0), n = U[e.from].n, rxs = Object.entries(e.rx).filter(([k, v]) => v.length && rxKey(k));
       const uns = e.unk ? unsupportedShown(0, 1) : 0, txt = g ? `<span class="undec">${uns ? I.info : ""}${g}</span>` : e.poll ? pollBody(e, own) : e.loc ? locBody(e) : e.card ? cardBody(e) : e.kind === 4 ? `<i>${esc(first(e.from))} ${rich(e.body, r)}</i>` : e.body.startsWith("/me ") ? `<i>${esc(first(e.from))} ${rich(e.body.slice(4), r)}</i>` : rich(e.body, r), tk = own && tick(e);
@@ -1561,7 +1563,7 @@ function drawTimeline(toEnd) {
       return `<div class="msg${side ? " own" : ""}${firstOf ? " first" : ""}${gap ? " g" + gap : ""}${hr ? " hr" : ""}${sel ? " sel" : ""}" data-id="${e.id}">${grp && !side ? firstOf ? `<button class="mav" data-user="${e.from}" tabindex="-1" aria-label="${esc(n)}">${av(n)}</button>` : '<span class="mav"></span>' : ""}<div class="mc">${sel === 2 && messageAction("react", own, true, mod, failed) ? `<div class="qrow" role="group" aria-label="React">${EMOJI.slice(0, quickReactions()).map(([k]) => `<button data-q="${k}" aria-label="React with ${k}"${(e.rx[k] || []).includes("me") ? ' class="on"' : ""}>${k}</button>`).join("")}<button data-q="" aria-label="More emoji" title="More emoji">${I.plus}</button></div>` : ""}
       <div class="bub${tailShown(firstOf ? 1 : 0) ? " tail" : ""}${uns ? " uns" : ""}">${grp && !side && firstOf ? `<button class="nm" data-user="${e.from}" style="color:color-mix(in srgb,hsl(${hue(n)} 70% 50%) 72%,var(--ink))">${esc(n)}</button>` : ""}${e.fwd ? '<div class="fw">Forwarded</div>' : ""}
       ${q ? `<button class="quote" data-jump="${q.id}"><b>${esc(q.from === "me" ? "You" : first(q.from))}</b><span>${esc(q.gone ? "Message deleted" : q.body)}</span></button>` : ""}
-      ${e.att && !g ? rowAtt(e) : ""}${!timeOnMedia(e.att && !g ? 1 : 0, txt ? 1 : 0) ? `<div class="body${emojiOnly(e.body) ? " big" : ""}${e.notice ? " nt" : ""}">${txt}${meta()}</div>` : meta(1)}${e.gone ? "" : `<button class="chv" data-act="more" aria-label="Message menu" title="Menu">${I.down}</button>`}</div>
+      ${e.att && !g ? rowAtt(e) : ""}${!g && e.replies ? thSummary(r, e) : ""}${!timeOnMedia(e.att && !g ? 1 : 0, txt ? 1 : 0) ? `<div class="body${emojiOnly(e.body) ? " big" : ""}${e.notice ? " nt" : ""}">${txt}${meta()}</div>` : meta(1)}${e.gone ? "" : `<button class="chv" data-act="more" aria-label="Message menu" title="Menu">${I.down}</button>`}</div>
       ${rxs.length ? `<button class="rxc${rxs.some(([, v]) => v.includes("me")) ? " mine" : ""}" data-rxall aria-label="Reactions: ${rxs.map(([k, v]) => esc(k) + " " + v.length).join(", ")}. Show who reacted">${rxs.length > 1 ? rxs.slice(0, 3).map(x => `<i>${esc(x[0])}</i>`).join("") : esc(rxs[0][0])}${reactionCountShown(rxs.reduce((a, x) => a + x[1].length, 0)) ? `<span>${rxs.reduce((a, x) => a + x[1].length, 0)}</span>` : ""}</button>` : ""}</div>${!e.gone && messageAction("react", own, true, mod, failed) ? `<button class="rxb" data-rxb aria-label="React" title="React">${I.smile}</button>` : ""}</div>`; }]);
   }
   flush();
@@ -1633,7 +1635,7 @@ function drawPanel() {
     <div class="hero"><button data-avbig="${id || "room"}" aria-label="Show picture full size">${rav(r, "xl")}</button><h3>${esc(r.name)}</h3><p>${id ? (U[id].named ? "Name only you see · " : "") + shortId(addrFor(id)) : `Group · ${r.members.length} ${r.members.length === 1 ? "person" : "people"}`}</p></div>${!id && r.setMiss ? `<p class="ex" style="margin:0 16px 8px">${r.rname ? "Part of this group's description or picture" : "This group's name"} has not reached this browser yet. It shows once a connected browser sends it.</p>` : ""}
     ${!id && r.topic ? `<button class="topic" data-topic title="Show the whole description">${esc(r.topic)}</button>` : mod ? '<button class="topic add" data-editroom>Add a description</button>' : ""}
     <div class="qa">${qact("data-find", I.search, "Search")}${qact(`data-mute aria-pressed="${mu}"`, mu ? I.bell : I.mute, mu ? "Unmute" : "Mute")}</div>
-    ${irow("data-files", I.clip, "Links", "", "", shared(r).length)}${pollsOf(r).length ? irow("data-polls", I.poll, "Polls", "", "", pollsOf(r).length) : ""}
+    ${irow("data-files", I.clip, "Links", "", "", shared(r).length)}${irow("data-threads", I.chat, "Threads", "", "", r.ev.filter(e => e.replies && !e.gone).length)}${pollsOf(r).length ? irow("data-polls", I.poll, "Polls", "", "", pollsOf(r).length) : ""}
     ${id ? "" : `<hr><div class="sect" style="padding:4px 4px 4px 16px"><span class="grow" id="mc"></span><button class="icon" data-mfind aria-label="Find a person here" title="Find a person">${I.search}</button></div><input class="pin" type="search" id="mq" hidden placeholder="Find a person here" aria-label="Find a person in this room" autocomplete="off" style="margin:0 16px 8px;width:calc(100% - 32px)"><div id="ml"></div>`}
     <hr>${irow("data-levels", I.bell, "Notifications", mu ? "Muted" : LEVELS.find(x => x[0] === r.level)[1])}${irow(`data-fav aria-pressed="${!!r.fav}"`, I.star, r.fav ? "Remove from favourites" : "Add to favourites")}
     ${id ? personRows(id) : irow("data-roles", I.key, "Roles and permissions", (r.open ? "Open" : "Invite only") + (r.sendPower ? " · only moderators send" : ""))}
@@ -1652,6 +1654,15 @@ function memList() {   // the people of a room: you first, then by role, then by
     + (mem.map(id => row(id, role(lv(id)))).join("") + (r.invited || []).filter(hit).map(id => row(id, "Invited")).join("") + (myPower(r) >= 50 ? (r.banned || []).filter(hit).map(id => row(id, "Banned")).join("") : "") || `<div class="empty">Nobody here matches "${esc(q)}".</div>`);
 }
 const CARDS = {   // what each card holds: its title, how many items, their rows, and the words for when it holds none
+  threads(r) { const l = r.ev.filter(e => e.replies && !e.gone && (!r.thMine || e.from === "me" || (r.thPart && r.thPart.has(e.addr)))).sort((a, b) => (b.lastReply ? 1 : 0) - (a.lastReply ? 1 : 0) || b.ts - a.ts);   // All or Mine: threads you started or replied in
+    const f = `<div class="quick" role="group" aria-label="Show" style="padding:8px 16px"><button class="btn small${r.thMine ? "" : " primary"}" data-thfilter="all" aria-pressed="${!r.thMine}">All</button><button class="btn small${r.thMine ? " primary" : ""}" data-thfilter="mine" aria-pressed="${!!r.thMine}">Mine</button></div>`;
+    return ["Threads", l.length || 1, f + (l.length ? l.map(e => { const n = thUnread(r, e); return `<button class="pv" style="width:100%;text-align:left" data-thread="${e.addr}"><span class="ph">${I.chat}</span><span style="min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(e.body.replace(/\s+/g, " ")) || "A message"}</b><small>${e.replies} ${e.replies === 1 ? "reply" : "replies"} · started by ${esc(e.from === "me" ? "you" : first(e.from))}${n ? ` · <b>${n} new</b>` : ""}</small></span></button>`; }).join("")
+      : `<div class="empty">${r.thMine ? "No threads you started or replied in." : "No threads yet. A thread is a conversation under one message, beside the chat: Reply in thread from a message's menu."}${r.more ? " Only the messages loaded so far were checked." : ""}</div>`), ""]; },
+  thread(r) { const root = r.ev.find(e => e.addr === r.thread), l = r.tmsg;
+    const one = (from, ts, html, cls = "") => `<div class="tmsg ${cls}"><small><b>${esc(from === "me" ? "You" : U[from] ? U[from].n : "Someone")}</b> · ${esc(dayText(ts))} ${clock(ts)}</small><div style="overflow-wrap:anywhere;white-space:pre-wrap">${html}</div></div>`;
+    const head = root ? one(root.from, root.ts, root.gone ? "<i>Message deleted</i>" : root.poll ? esc(root.body) : rich(root.body, r), "troot") + `<div class="quick" style="padding:4px 16px"><button class="btn small" data-goto="${root.id}">View in chat</button></div>` : `<div class="tmsg troot"><i>The message this thread is under is not loaded here.</i></div>`;
+    const body = l == null ? `<div class="tmsg" role="status">Loading the thread…</div>` : l.error ? `<div class="tmsg" role="alert">The thread could not be read: ${esc(l.error)}</div>` : l.length ? l.map(m => one(m.from, m.sent, rich(m.text, r) + (m.edited ? ' <span class="ed">edited</span>' : ""))).join("") : `<div class="tmsg"><small>No replies yet.</small></div>`;
+    return ["Thread", 1, head + body + (maySend(r) && !r.invite && !r.ousted ? `<div class="tcomp"><textarea id="tta" rows="1" maxlength="4096" placeholder="Reply in thread" aria-label="Reply in thread"></textarea><button class="btn primary" data-tsend>Send</button></div>` : ""), ""]; },
   files(r) { const l = shared(r).reverse();   // the links among the messages loaded
     return ["Links", l.length, `<div class="yp" style="gap:0">${r.more ? "<small>From the messages loaded so far. Scroll up in the chat for earlier ones.</small>" : ""}${l.map(e => `<button class="pv" style="width:100%;text-align:left" data-goto="${e.id}"><span class="ph">${I.clip}</span><span><b>${esc(linkOf(e))}</b><small>${esc(e.from === "me" ? "You" : first(e.from))} · ${listTime(e.ts)}</small></span></button>`).join("")}</div>`,
       `No links yet.${r.more ? " Only the messages loaded so far were checked." : ""}`]; },
@@ -1856,7 +1867,7 @@ function youSub(t) {   // one settings screen. Every setting sits under the head
 }
 const readAll = () => { S.rooms.forEach(r => { if (!r.invite) { delete r.um; r.lastRead = Date.now(); engMarkRead(r, 1); } }); drawList(); };
 function homeMenu() {   // anchored to its button, and only entries that lead somewhere
-  const b = $("#moreBtn").getBoundingClientRect(), n = S.rooms.reduce((a, r) => a + unread(r), 0), it = { 0: ["New group", createRoom], 3: ["Read all", readAll], 4: ["Settings", () => settings()] };   // by Layout.overflowItem's numbers. 1, linked devices, and 2, starred, get their entries when they are built
+  const b = $("#moreBtn").getBoundingClientRect(), n = S.rooms.reduce((a, r) => a + unread(r), 0), it = { 0: ["New group", createRoom], 3: ["Read all", readAll], 4: ["Settings", () => settings()], 5: ["Threads", () => threadsActivity()] };   // by Layout.overflowItem's numbers. 1, linked devices, and 2, starred, get their entries when they are built
   menuAt(b.right, b.bottom, Object.keys(it).map(i => overflowItem(+i, FEATURES.groups, FEATURES.devices, FEATURES.starred, n) ? `<button data-c="${i}" role="menuitem">${it[i][0]}</button>` : "").join(""), c => it[c][1](), 1); $("#menu").dataset.h = 1;
 }
 function setPin(l, on) { const free = 3 - S.rooms.filter(r => r.pin && !l.includes(r)).length;   // at most three chats stay on top
@@ -1899,6 +1910,7 @@ function clearSel() { if (!MSEL.size) return; dropSel(); drawTimeline(); drawRba
 /* ---------- pinned messages (uor-comms: a pin and an unpin are content, kinds 8 and 9; engine.pinned(room) lists them). Whoever may send pins and unpins, in a direct chat too;
    for each message the last pin or unpin decides, on every browser. A bar over the messages shows the newest pin; each press goes to the one shown, then shows the pin before
    (Timeline.pinBackAfterPress). The list has them all, each with Unpin; Unpin all asks first ---------- */
+const onPick = (sel, fn) => root => root.addEventListener("click", ev => { const b = ev.target.closest(sel); if (!b) return; ev.stopPropagation(); fn(b); });   // a list in a choice: on one pane it is a sheet, which the page's click handler does not reach
 const isPinned = (r, e) => !!(e && e.addr && (r.pins || []).includes(e.addr));
 const pinWords = e => !e ? "<i>A message from earlier in this chat</i>" : e.gone ? "<i>Message deleted</i>" : esc(e.body.replace(/\s+/g, " ")) || (e.att ? ATT.word[e.att[0].kind] : "<i>Message cannot be shown</i>");
 function drawPins() { const el = $("#pins"), r = R(S.cur); if (!el || !r) return; const l = r.pins || [], n = l.length; el.hidden = !n || !!r.invite || !!r.q; if (el.hidden) { el.innerHTML = ""; return; }
@@ -1910,7 +1922,8 @@ async function engPin(r, addr, on) { const L = EN.lib; let bytes; try { bytes = 
   const ok = await engAct(on ? "pinning the message" : "unpinning the message", () => EN.me.engine.send(r.room, bytes)); if (ok) { r.pinBack = 0; drawPins(); toastMsg(on ? "Pinned" : "Unpinned", on ? "Everyone in this chat sees it over the messages." : "", [], 3000); } return ok; }
 function pinsDlg(at) { const r = R(S.cur), l = [...(r.pins || [])].reverse();   // newest first, as the bar starts
   if (!l.length) return; choose("Pinned messages", l.map(a => { const e = EN.ev.get(a); return `<div class="mem"><button class="o grow" data-pingo="${a}" style="min-width:0">${e ? pav(e.from) : ""}<span class="grow" style="min-width:0">${e ? `<b>${esc(e.from === "me" ? "You" : first(e.from))}</b>` : ""}<span style="display:block;overflow-wrap:anywhere">${pinWords(e)}</span></span></button><button class="btn small" data-unpin="${a}">Unpin</button></div>`; }).join("")
-    + (l.length > 1 ? `<div class="quick" style="padding:8px 16px"><button class="btn" data-unpinall>Unpin all</button></div>` : ""), null, at); }
+    + (l.length > 1 ? `<div class="quick" style="padding:8px 16px"><button class="btn" data-unpinall>Unpin all</button></div>` : ""),
+    onPick("[data-pingo],[data-unpin],[data-unpinall]", b => { closeOverlay(); b.dataset.pingo ? pinGo(b.dataset.pingo) : b.dataset.unpin ? engPin(R(S.cur), b.dataset.unpin, false) : unpinAll(); }), at); }
 function unpinAll() { const r = R(S.cur), l = [...(r.pins || [])]; confirmDlg(`Unpin all ${l.length} messages?`, explain("They stay in the chat; they leave the bar over the messages for everyone.", "", ""), "Unpin all", "danger", async () => { for (const a of l) if (!(await engPin(r, a, false))) break; }); }
 /* ---------- an action (/me), a location and a contact card: content kinds 4, 7 and 6 of uor-comms (host/content.mjs). A location is a position someone chose to send:
    their own, read by the browser after it asks, or typed. It opens in a maps app only after a dialog that says so. A contact card names a person and carries their invite link;
@@ -1974,7 +1987,8 @@ function pollDlg() { const r = R(S.cur); if (!r) return; const max = 12;
       closeOverlay(); engSend(r, t, { kind: many ? 11 : 10, label: "Poll: " + q, poll: { q, opts, many, votes: opts.map(() => []), ended: false, mine: [], mineEv: [] } }); drawTimeline(true); drawList(); }; }); }
 function pollsDlg() { const r = R(S.cur), l = pollsOf(r).slice().reverse();   // newest first: running, then ended. Older polls than this browser has loaded come in with Look further back
   choose("Polls", (l.length ? l.map(e => `<button class="o" data-pollgo="${e.id}">${I.poll}<span class="grow" style="min-width:0"><b style="display:block;overflow-wrap:anywhere">${esc(e.poll.q)}</b><small>${e.poll.ended ? "Ended" : "Running"} · ${new Set(e.poll.votes.flat()).size} voted · ${esc(e.from === "me" ? "You" : first(e.from))}</small></span></button>`).join("") : `<p class="ex" style="padding:8px 16px">No polls in what this browser has of this chat.</p>`)
-    + (r.more ? `<div class="quick" style="padding:8px 16px"><button class="btn" data-pollmore>Look further back</button></div>` : ""), null, $("[data-polls]") || null); }
+    + (r.more ? `<div class="quick" style="padding:8px 16px"><button class="btn" data-pollmore>Look further back</button></div>` : ""),
+    onPick("[data-pollgo],[data-pollmore]", b => { closeOverlay(); b.dataset.pollgo ? gotoMsg(b.dataset.pollgo) : engOlder(R(S.cur), 200).then(() => pollsDlg()); }), $("[data-polls]") || null); }
 /* ---------- edit history (uor-comms engine.versions): the message as sent, then each edit by its sender, oldest first, each marked against the one before it.
    Words taken out are struck through and words put in are marked; a word diff, by the longest run of words the two share. Read from this browser's store ---------- */
 function wordDiff(a, b) { const x = a.split(/(\s+)/), y = b.split(/(\s+)/), n = x.length, m = y.length;
@@ -1985,6 +1999,26 @@ function wordDiff(a, b) { const x = a.split(/(\s+)/), y = b.split(/(\s+)/), n = 
 async function editHistory(e) { const r = R(S.cur); if (!e || !e.addr || !r) return; let l;
   try { l = await EN.me.engine.versions(r.room, EN.lib.ev.unhex(e.addr)); } catch (er) { return confirmDlg("The edit history could not be read", explain(engSay(er)[0] + ".", "", ""), "OK", "primary", () => {}); }
   dialog(`<header><h3>Edit history</h3>${CLOSE}</header><div class="c" style="padding:0">${l.map((v, k) => `<div class="ver"><small>${k ? `Edit ${k}` : "As sent"} · ${esc(dayText(v.sent))} ${clock(v.sent)}${k === l.length - 1 ? " · shown now" : ""}</small><div style="overflow-wrap:anywhere;white-space:pre-wrap">${k ? wordDiff(l[k - 1].text, v.text) : esc(v.text)}</div></div>`).join("")}</div>`); }
+/* ---------- threads (uor-comms: a thread message, kind 5, names its thread's first message; messages(room, { thread }) lists them, and each first message carries replies
+   and lastReply). A thread opens beside the chat, in its info panel, with the first message, its replies and its own composer. A thread message is no row of the chat
+   (Timeline.kindIsRow). New replies are counted per thread from the one read marker a chat has (uor-comms decision 22): reading the chat to its end reads its threads ---------- */
+const thUnread = (r, e) => (r && e && e.addr && r.uc && r.uc.threads && r.uc.threads[e.addr]) || 0;
+function thSummary(r, e) { const n = thUnread(r, e), by = thLastBy(r, e);
+  return `<button class="thsum" data-thread="${e.addr}" aria-label="${e.replies} ${e.replies === 1 ? "reply" : "replies"} in a thread${n ? `, ${n} new` : ""}. Open the thread">${I.chat}<span>${e.replies} ${e.replies === 1 ? "reply" : "replies"}${by ? ` · last by <b>${esc(by === "me" ? "you" : first(by))}</b>` : ""}${n ? ` · ${n} new` : ""}</span></button>`; }
+function thLastBy(r, e) { try { const t = e.lastReply && EN.me.engine.eventOf(r.room, EN.lib.ev.unhex(e.lastReply)); return t ? engPerson(EN.lib.ev.hex(EN.lib.ev.decode(t.bytes).sender)) : null; } catch (er) { return null; } }
+async function loadThread(r) { if (!r || !r.thread || !EN.me) return; const L = EN.lib;
+  try { const q = await EN.me.engine.messages(r.room, { thread: L.ev.unhex(r.thread), limit: 1000 }); r.tmsg = q.messages.filter(m => !m.locked && !m.unknown).map(m => ({ from: m.sender && L.ev.hex(m.sender) === EN.me.hex ? "me" : engPerson(L.ev.hex(m.sender)), sent: m.sent, text: m.text || "", edited: !!m.edited }));
+    if (r.tmsg.some(m => m.from === "me")) (r.thPart || (r.thPart = new Set())).add(r.thread); }
+  catch (er) { r.tmsg = { error: engSay(er)[0] }; }
+  if (R(S.cur) === r) drawPanel(); }
+function openThread(addr) { const r = R(S.cur); if (!r || !addr) return; r.thread = addr; r.tmsg = null; card("thread"); loadThread(r); }
+async function threadSend() { const r = R(S.cur), ta = $("#tta"); if (!r || !r.thread || !ta) return; const text = ta.value.trim().replace(/\r\n?/g, "\n"); if (!text) return;
+  const no = engContentWhy(r, text); if (no) return confirmDlg(no[0], no[1], "OK", "primary", () => {}); const L = EN.lib, mt = engMentions(r, text);
+  ta.value = ""; const ok = await engAct("replying in the thread", () => EN.me.engine.send(r.room, L.ct.encodeContent({ kind: L.ct.KIND.thread, sent: Date.now(), relates: L.ev.unhex(r.thread), text, mentions: mt.ids, everyone: mt.all })));
+  if (!ok) ta.value = text; else (r.thPart || (r.thPart = new Set())).add(r.thread); await loadThread(r); const t = $("#tta"); if (t) t.focus(); }
+function threadsActivity() { const l = S.rooms.filter(r => r.uc && r.uc.threads && Object.values(r.uc.threads).some(n => n > 0));   // the chats with new replies in threads (Layout.overflowItem 5)
+  choose("Threads", l.length ? l.map(r => { const t = Object.values(r.uc.threads).filter(n => n > 0), n = t.reduce((a, x) => a + x, 0); return `<button class="o" data-thgo="${r.id}:">${rav(r)}<span class="grow"><b>${esc(r.name)}</b><small style="display:block">${n} new ${n === 1 ? "reply" : "replies"} in ${t.length} ${t.length === 1 ? "thread" : "threads"}</small></span></button>`; }).join("")
+    : `<p class="ex" style="padding:8px 16px">No new replies in threads.</p>`, onPick("[data-thgo]", b => { const r = R(b.dataset.thgo.split(":")[0]); closeOverlay(); if (r) { openRoom(r.id); card("threads"); } }), $("#moreBtn")); }
 function msgActs(l) {   // Menu.messageAction decides. What needs one message is left out when several are chosen
   if (R(S.cur) && R(S.cur).q) { const a = { copy: [l.length === 1 ? "Copy text" : "Copy", I.copy], fwd: ["Forward", I.fwd] }; if (l.length === 1 && $("#ta")) a.quote = ["Quote", I.chat]; return a; }   // Q's chat: kept here, not on the network
   const r = R(S.cur), mod = myPower(r) >= 50, one = l.length === 1, e = l[0], ta = !!$("#ta"), a = {}, can = k => l.every(x => messageAction(k, x.from === "me", true, mod, x.status === "failed"));
@@ -1997,6 +2031,7 @@ function msgActs(l) {   // Menu.messageAction decides. What needs one message is
   if (can("retry")) a.retry = ["Try again", I.send];
   if (ta && can("edit") && !e.pend && e.addr && !e.loc && !e.card && !e.poll) a.edit = ["Edit", I.edit];   // a message still being sent by the engine is neither edited nor deleted
   if (ta && can("reply")) a.quote = ["Quote", I.chat];
+  if (e.addr && !e.pend && !e.gone && can("thread")) a.thread = ["Reply in thread", I.chat];   // Menu.messageAction, action 7
   if (e.edited && e.addr && !e.gone) a.hist = ["Edit history", I.edit];   // engine.versions: the message as sent, then each edit by its sender
   if (Object.values(e.rx).some(v => v.length)) a.rx = ["Reactions", I.smile];
   if (e.reply && r.ev.some(x => x.id === e.reply)) a.chain = ["Show the reply chain", I.reply];
@@ -2010,7 +2045,7 @@ function doAct(k, l, at) { const r = R(S.cur), e = l[0], ta = $("#ta"); if (k ==
   else if (k === "copy") copyText(l.map(x => x.body).join("\n"), "Copied", "");
   else if (k === "pin") engPin(r, e.addr, !isPinned(r, e)); else if (k === "fwd") fwdDlg(l, bub); else if (k === "remove") deleteDlg(r, l); else if (k === "edit") startEdit(e.id);
   else if (k === "quote") ins(ta, "> " + e.body.replace(/\n/g, "\n> ") + "\n");
-  else if (k === "hist") editHistory(e); else if (k === "rx") whoReacted(e, bub); else if (k === "chain") chainDlg(e, bub); else if (k === "info") whyDlg(e, "info"); else if (k === "retry") retry(e);
+  else if (k === "thread") openThread(e.addr); else if (k === "hist") editHistory(e); else if (k === "rx") whoReacted(e, bub); else if (k === "chain") chainDlg(e, bub); else if (k === "info") whyDlg(e, "info"); else if (k === "retry") retry(e);
   else if (k === "select") selMsg(e.id);
 }
 function msgMenu(l, at, bar) {   // every action of a message. At the message it is an anchored menu with the emoji row on top; from the bar over a selection it is the rest of the actions, as a sheet on a phone
@@ -2641,6 +2676,11 @@ document.addEventListener("click", e => {
   else if (!r) return;
   else if (q("[data-topic]")) topicDlg();
   else if (q("[data-files]")) card("files");
+  else if (q("[data-threads]")) card("threads");
+  else if ((b = q("[data-thread]"))) openThread(b.dataset.thread);
+  else if ((b = q("[data-thfilter]"))) { R(S.cur).thMine = b.dataset.thfilter === "mine"; drawPanel(); }
+  else if (q("[data-tsend]")) threadSend();
+  else if ((b = q("[data-thgo]"))) { const r = R(b.dataset.thgo.split(":")[0]); closeOverlay(); if (r) { openRoom(r.id); card("threads"); } }
   else if (q("[data-polls]")) pollsDlg();
   else if (q("[data-roles]")) card("roles");
   else if (q("[data-fav]")) { r.fav = !r.fav; saveUi(); drawList(); drawPanel(); $("#panel [data-fav]").focus(); }

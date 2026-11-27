@@ -247,7 +247,7 @@ theorem{
     starredBuilt : Nat,
     unreadCount : Nat
   ],
-  statement: (((5 <=? item) && (1 <=? (Messenger.Layout::overflowItem item groupsBuilt devicesBuilt starredBuilt unreadCount))) = false),
+  statement: (((6 <=? item) && (1 <=? (Messenger.Layout::overflowItem item groupsBuilt devicesBuilt starredBuilt unreadCount))) = false),
   proof: linear_arithmetic{definitions: [Messenger.Layout::overflowItem]},
   axioms: [Quot.sound, propext]
 }
@@ -476,6 +476,14 @@ theorem{
   statement: ((((Messenger.Layout::onlineShown 1 1 1) =? 1) && (((Messenger.Layout::onlineShown 0 1 1) =? 0) && ((Messenger.Layout::onlineShown 1 0 1) =? 0))) = true),
   proof: reflexivity{},
   axioms: []
+}
+
+theorem{
+  name: threadsActivityAlwaysOffered,
+  parameters: [groupsBuilt : Nat, devicesBuilt : Nat, starredBuilt : Nat, unreadCount : Nat],
+  statement: ((Messenger.Layout::overflowItem 5 groupsBuilt devicesBuilt starredBuilt unreadCount) = 1),
+  proof: linear_arithmetic{definitions: [Messenger.Layout::overflowItem]},
+  axioms: [Quot.sound, propext]
 }
 \end{semanticmodule}
 \end{lexlean}
