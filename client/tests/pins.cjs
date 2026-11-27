@@ -31,6 +31,7 @@ const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep, connect } = re
     ok('the next press goes to that one and the bar is back at the newest', await A.E(() => { const m = document.querySelector('#tl .msg.act'); return !!m && /Second/.test(m.innerText); }) && /2 of 2/.test(await bar(A)));
     ok('no row stands for a pin: three messages, no notice', await A.E(() => { const l = S.rooms.find(r => r.dm).ev.filter(e => e.t === 'm'); return l.length === 3 && !l.some(e => e.notice); }) && await B.E(() => S.rooms.find(r => r.dm).ev.filter(e => e.t === 'm').length === 3));
     ok('on a 320 px phone nothing is wider than the screen', (await B.nox()).length === 0, await B.nox());
+    ok('the bar and the menu draw their pin icon: no undefined in the bar or the menu', await A.E(() => { const e = S.rooms.find(r => r.dm).ev.find(x => x.body === 'Second'); return !document.querySelector('#pins').innerHTML.includes('undefined') && /<svg/.test(document.querySelector('#pins').innerHTML) && /<svg/.test(msgActs([e]).pin[1]); }));
 
     await A.page.click('#pins [data-pinall]'); await sleep(300);
     const card = await A.E(() => { const s = document.querySelector('#scrim, #menu'); return { text: s ? s.innerText.replace(/\s+/g, ' ') : '', rows: document.querySelectorAll('[data-pingo]').length, unpin: document.querySelectorAll('[data-unpin]').length, all: !!document.querySelector('[data-unpinall]') }; });
