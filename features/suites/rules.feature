@@ -206,3 +206,15 @@ Feature: rules
     And aPressStaysAmongThePins in Messenger/TimelineProofs.lex.tex states (((1 <=? count) && (count <=? (Messenger.Timeline::pinBackAfterPress back count))) = false)
     And aPressGoesOnePinBackOrToTheNewest in Messenger/TimelineProofs.lex.tex states (((not ((Messenger.Timeline::pinBackAfterPress back count) =? (back + 1))) && (not ((Messenger.Timeline::pinBackAfterPress back count) =? 0))) = false)
     And pinPressExamples in Messenger/TimelineProofs.lex.tex states ((((Messenger.Timeline::pinBackAfterPress 0 3) =? 1) && (((Messenger.Timeline::pinBackAfterPress 1 3) =? 2) && (((Messenger.Timeline::pinBackAfterPress 2 3) =? 0) && ((Messenger.Timeline::pinBackAfterPress 0 1) =? 0)))) = true)
+
+  @MR-10 @build
+  Scenario: A message, an action, a contact card and a location are rows; an edit, a reaction, a pin, an unpin and a thread message never are; and a message offers a location and a contact to attach, and nothing past them
+    Given the timeline rules in app/src/Messenger/Timeline.lex.tex and the composer rules in app/src/Messenger/Composer.lex.tex
+    When the Lean kernel checks the theorems of TimelineProofs and ComposerProofs during prism-code check
+    Then kindIsRow in Messenger/Timeline.lex.tex contains body: (if (kind =? 1) then 1 else (if (kind =? 4) then 1 else (if (kind =? 6) then 1 else (if (kind =? 7) then 1 else 0))))
+    And attachOffered in Messenger/Composer.lex.tex contains body: (if (item <=? 4) then 1 else 0)
+    And aMessageAnActionAContactAndALocationAreRows in Messenger/TimelineProofs.lex.tex states ((((Messenger.Timeline::kindIsRow 1) =? 1) && (((Messenger.Timeline::kindIsRow 4) =? 1) && (((Messenger.Timeline::kindIsRow 6) =? 1) && ((Messenger.Timeline::kindIsRow 7) =? 1)))) = true)
+    And whatChangesARowIsNoRow in Messenger/TimelineProofs.lex.tex states ((((kind =? 2) || ((kind =? 3) || ((kind =? 8) || ((kind =? 9) || (kind =? 5))))) && (1 <=? (Messenger.Timeline::kindIsRow kind))) = false)
+    And anUnknownKindIsNoRow in Messenger/TimelineProofs.lex.tex states (((7 <? kind) && (1 <=? (Messenger.Timeline::kindIsRow kind))) = false)
+    And attachOffersALocationAndAContact in Messenger/ComposerProofs.lex.tex states ((((Messenger.Composer::attachOffered 3) =? 1) && ((Messenger.Composer::attachOffered 4) =? 1)) = true)
+    And attachOffersNothingPastAContact in Messenger/ComposerProofs.lex.tex states (((5 <=? item) && (1 <=? (Messenger.Composer::attachOffered item))) = false)

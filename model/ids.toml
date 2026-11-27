@@ -96,3 +96,10 @@ level = "build"
 suite = "rules"
 statement = "A member pins any message that was sent, a non-member and a failed message never, and each press on the pinned bar shows the pin before, then the newest again"
 theorems = ["Messenger.MenuProofs.aMemberPinsAnyMessageThatWasSent", "Messenger.MenuProofs.onlyAMemberPinsAndNeverAFailedMessage", "Messenger.TimelineProofs.aPressStaysAmongThePins", "Messenger.TimelineProofs.aPressGoesOnePinBackOrToTheNewest", "Messenger.TimelineProofs.pinPressExamples"]
+
+[[id]]
+id = "MR-10"
+level = "build"
+suite = "rules"
+statement = "A message, an action, a contact card and a location are rows; an edit, a reaction, a pin, an unpin and a thread message never are; and a message offers a location and a contact to attach, and nothing past them"
+theorems = ["Messenger.TimelineProofs.aMessageAnActionAContactAndALocationAreRows", "Messenger.TimelineProofs.whatChangesARowIsNoRow", "Messenger.TimelineProofs.anUnknownKindIsNoRow", "Messenger.ComposerProofs.attachOffersALocationAndAContact", "Messenger.ComposerProofs.attachOffersNothingPastAContact"]
