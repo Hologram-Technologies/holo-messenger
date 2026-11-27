@@ -9,7 +9,8 @@ const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep, connect, group
     ok('Ada, Ben and Cam are in Trio', await A.E(id => R(id).members.length === 3, gid));
     const say = (P, t) => P.E(t => { openRoom(S.rooms.find(r => !r.dm).id); document.querySelector('#ta').value = t; send(); }, t);
     await say(A, 'Hello from Ada.'); await say(B, 'Hello group.'); await say(Cm, 'Cam here.'); await say(A, 'Ada again.');
-    const has = (P, t) => W(P, t => S.rooms.find(r => !r.dm).ev.some(e => e.body === t), t);
+    const SLOW = 120000;   // Ben and Cam first met as strangers on Ada's identity topic and were dropped; a dropped stranger's hellos go unanswered for a minute (uor-comms #51), so in the group's first minute what only the two of them can give each other may wait that long
+    const has = (P, t) => W(P, t => S.rooms.find(r => !r.dm).ev.some(e => e.body === t), t, SLOW);
     ok('every browser shows the four messages', (await Promise.all(P3.map(async p => (await Promise.all(['Hello from Ada.', 'Hello group.', 'Cam here.', 'Ada again.'].map(t => has(p, t)))).every(Boolean)))).every(Boolean));
     // a reaction key the engine accepts (1 to 32 bytes, no whitespace) but that is HTML: nothing runs, and it is not drawn (review of 1e0bfc9, item 2)
     const BAD = '<img/src/onerror=window.pwned=1>';
@@ -30,7 +31,7 @@ const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep, connect, group
     ok('Ben edits his message: every browser shows the new text, marked edited', (await Promise.all(P3.map(p => W(p, () => S.rooms.find(r => !r.dm).ev.some(e => e.body === 'Hello group, edited.' && e.edited))))).every(Boolean), await views(P3, 'Hello group, edited.'));
     ok('the edit is the text everywhere a preview shows it: no browser keeps the old text', await Cm.E(() => { const r = S.rooms.find(x => !x.dm); return !r.ev.some(e => e.t === 'm' && e.body === 'Hello group.'); }));
     const rx = (P, k) => P.E(k => { const e = S.rooms.find(r => !r.dm).ev.find(x => x.body === 'Hello group, edited.'); react(e, k); }, k);
-    const count = (P, n) => W(P, n => { const e = S.rooms.find(r => !r.dm).ev.find(x => x.body === 'Hello group, edited.'); return (e.rx['👍'] || []).length === n; }, n);
+    const count = (P, n) => W(P, n => { const e = S.rooms.find(r => !r.dm).ev.find(x => x.body === 'Hello group, edited.'); return (e.rx['👍'] || []).length === n; }, n, SLOW);
     await rx(Cm, '👍'); ok('Cam reacts: every browser shows one 👍', (await Promise.all(P3.map(p => count(p, 1)))).every(Boolean));
     await rx(A, '👍'); ok('Ada reacts too: 👍 counts two', (await Promise.all(P3.map(p => count(p, 2)))).every(Boolean));
     ok('Cam\'s view marks his own reaction as his', await Cm.E(() => S.rooms.find(r => !r.dm).ev.find(x => x.body === 'Hello group, edited.').rx['👍'].includes('me')));
@@ -69,7 +70,7 @@ const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep, connect, group
     await Cm.page.reload(); await W(Cm, () => EN.ready === 1, null, 60000);   // Cam comes back: a reload starts the transport again, on the store kept
     ok('Cam, back, sees it deleted on return', await W(Cm, a => { const e = S.rooms.find(r => !r.dm).ev.find(x => x.addr === a); return !!e && e.gone && !e.body; }, aa));
     for (const P of [A, B, Cm]) { await P.page.reload(); await W(P, () => EN.ready === 1, null, 60000); await P.E(() => openRoom(S.rooms.find(r => !r.dm).id)); } await sleep(1500);
-    ok('after every browser reloads: Ben\'s own delete and the moderator\'s stay deleted, and the text is not back', (await Promise.all([A, B, Cm].map(p => p.E(() => { const r = S.rooms.find(x => !x.dm); return r.ev.filter(e => e.gone).length === 2 && !r.ev.some(e => /Hello group, edited\.|Ada again\./.test(e.body)); })))).every(Boolean));
+    ok('after every browser reloads: Ben\'s own delete and the moderator\'s stay deleted, and the text is not back', (await Promise.all([A, B, Cm].map(p => W(p, () => { const r = S.rooms.find(x => !x.dm); return r.ev.filter(e => e.gone).length === 2 && !r.ev.some(e => /Hello group, edited\.|Ada again\./.test(e.body)); }, null, SLOW)))).every(Boolean));
     ok('after every browser reloads: Cam\'s message and Ada\'s first stay', (await Promise.all([A, B, Cm].map(p => p.E(() => ['Cam here.', 'Hello from Ada.'].every(t => S.rooms.find(x => !x.dm).ev.some(e => e.body === t)))))).every(Boolean));
     await A.E(() => { setTab('you'); settings('about'); });
     ok('About: edits, reactions and deleting go through the engine, the store copy said', await A.E(() => { const t = document.querySelector('#you').innerText; return /Edits, reactions and deleting go through the engine/.test(t) && /deletes its copy from its store/.test(t); }));

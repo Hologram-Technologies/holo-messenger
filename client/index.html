@@ -216,7 +216,7 @@ button.rw:hover,.inv:hover{background:var(--hover)} .ri.on,.ri.sel{background:va
 .emo button{height:36px;border-radius:8px;font-size:1.375rem}   /* Budget.pickerEmojiSize 22 */
  .emo button:hover{background:var(--hover)}
 .sheet .emo{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))} .sheet .emo button{height:44px}
-#picker{position:fixed;z-index:95;width:296px;max-height:min(376px,calc(100% - 16px));overflow:auto;background:var(--raise);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:8px}
+#picker{position:fixed;z-index:95;width:340px;max-height:min(376px,calc(100% - 16px));overflow:auto;background:var(--raise);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:8px}
 .pk input{margin-bottom:4px} .pk .sect{padding:4px 0 2px} #ep{position:sticky;bottom:-8px;background:var(--raise)}
 /* info, a person's card and the settings screens: a centred picture, the name, one quiet line, round quick actions, then plain rows with a leading icon. Section heads are sentence case */
 .pbody,.ybody{flex:1;overflow:auto;padding-bottom:16px}
@@ -313,7 +313,7 @@ button.mem:hover{background:var(--hover)}
 /* messages: lists, hidden text, the full-screen viewer */
 .bq,.li{display:block} .bq{border-left:2px solid var(--ink3);padding-left:8px;color:var(--ink2)} .li{padding-left:12px}
 .spoil{background:var(--ink3);color:transparent;border-radius:4px} .spoil.on{background:none;color:inherit}
-.full{width:100%;height:100%;max-height:none;border-radius:0} #scrim:has(.full){padding:0} .full .c{flex:1;align-items:center;justify-content:center}
+.atts{display:grid;gap:4px;margin-bottom:4px;max-width:100%}.img{display:block;position:relative;max-width:100%;min-width:96px;min-height:56px;border-radius:8px;overflow:hidden;background:var(--hover)}.img img,.img video{display:block;width:100%;height:100%;object-fit:cover}.img .ph{display:grid;place-items:center;min-height:96px;color:var(--ink3)}.img .ph svg{width:32px;height:32px}.play{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.55);color:#fff;border-radius:99px;padding:2px 8px;font-size:var(--meta)}.file{display:flex;gap:8px;align-items:center;text-align:left;padding:8px;border-radius:8px;background:var(--hover);max-width:100%;min-width:0}.file svg{width:28px;height:28px;flex:none}.file span{min-width:0;display:grid}.file b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.file small{color:var(--ink2)}.media{display:block;width:280px;max-width:100%}.att{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}.att .o{flex-direction:column;padding:12px 4px;text-align:center;font-size:var(--meta)}.att .av{width:var(--round);height:var(--round)}.att svg{width:24px;height:24px}#stg{display:flex;gap:8px;overflow-x:auto;padding:8px 8px 0}#stg[hidden]{display:none}.stg{display:flex;gap:8px;align-items:center;flex:none;max-width:220px;padding:4px 4px 4px 8px;border-radius:8px;background:var(--hover)}.stg img,.stg video{width:40px;height:40px;object-fit:cover;border-radius:4px;flex:none}.stg>svg{width:24px;height:24px;flex:none}.stg span{min-width:0;display:grid}.stg b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}.stg small{color:var(--ink2)}#upbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 12px;margin-bottom:8px;background:var(--sel);border-radius:var(--r);color:var(--ink)}#upbar[hidden]{display:none}#drop{position:absolute;inset:56px 0 0;z-index:4;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 86%,transparent);border:2px dashed var(--accent);border-radius:var(--r);margin:8px;font-weight:600;font-size:var(--title);color:var(--accent);pointer-events:none}.vgo{position:absolute;top:50%;left:8px;transform:translateY(-50%) rotate(90deg);background:rgba(0,0,0,.45);color:#fff;border-radius:50%;width:40px;height:40px;display:grid;place-items:center}.vgo.nx{left:auto;right:8px;transform:translateY(-50%) rotate(-90deg)}.vgo svg{width:24px;height:24px}.vct{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.45);color:#fff;border-radius:99px;padding:2px 8px;font-size:var(--meta)}.full{width:100%;height:100%;max-height:none;border-radius:0} #scrim:has(.full){padding:0} .full .c{flex:1;align-items:center;justify-content:center}
 #menu .emo button{font-size:1.5rem}   /* Budget.quickReactionSize 24 */
 #menu .emo button,#menu .tabs button{justify-content:center;padding:0;width:auto;min-height:40px} #menu .tabs button{padding:0 12px} #menu .tabs{padding:0 8px} #menu .o .grow{flex:1} #menu .sect{padding-top:4px}
 progress{width:88px;accent-color:var(--accent)}
@@ -487,7 +487,7 @@ let KW = [];   // words to watch, from Settings: a message that holds one counts
 const mentionsMe = e => e.t === "m" && e.from !== "me" && (S.set.mentions !== false && (e.ment != null ? e.ment : new RegExp("@(" + first("me") + "|room)\\b").test(e.body)) || KW.length > 0 && KW.some(w => e.body.toLowerCase().includes(w)));
 const lc = e => e._lb === e.body ? e._lc : (e._lb = e.body, e._lc = e.body.toLowerCase());   // the search index: each message's text in lower case, kept until the text changes
 /* Costs follow what changed: these walk back only over events newer than the read point, and the list of shown events grows by appending. */
-const unread = r => { if (r.invite) return 0; if (r.uc) return r.uc.count; let n = 0; for (let k = r.ev.length - 1; k >= 0 && r.ev[k].ts > r.lastRead; k--) { const e = r.ev[k]; if (e.t === "m" && e.from !== "me" && !e.del) n++; } return n; };
+const unread = r => { if (r.invite) return 0; if (r.dm && blocked(r.dm)) return 0; if (r.um) return Math.max(1, r.uc ? r.uc.count : 0); if (r.uc) return r.uc.count; let n = 0; for (let k = r.ev.length - 1; k >= 0 && r.ev[k].ts > r.lastRead; k--) { const e = r.ev[k]; if (e.t === "m" && e.from !== "me" && !e.del) n++; } return n; };
 const highlight = r => { if (r.uc) return r.uc.mentions > 0; for (let k = r.ev.length - 1; k >= 0 && r.ev[k].ts > r.lastRead; k--) if (!r.ev[k].del && mentionsMe(r.ev[k])) return true; return false; };
 const live = r => { const d = r.delN || 0; if (!r._lv || r._ld !== d) r._lv = r.ev.filter(e => !e.del); else for (let k = r._ll; k < r.ev.length; k++) if (!r.ev[k].del) r._lv.push(r.ev[k]); r._ll = r.ev.length; r._ld = d; return r._lv; };
 const shownEv = live;   // Timeline.shown: every event not deleted from this page
@@ -506,7 +506,7 @@ for (const [k, v] of Object.entries({ h12: false, passOn: false, passAsked: fals
 /* ---------- history of visited chats (Navigation.goForward, canGoBack) and what was open last ---------- */
 const HIST = []; let hpos = -1, hnav = false;
 const UI = store.get("hm-local", null) || {}; let REC = UI.rec || [], SQ = UI.sq || [], uiWas = "";   // kept in this browser, by room: favourites, pins, notification levels, drafts, how far you have read, each chat's panel history; and the chats opened lately, recent searches, the chat and panel last open
-const uiApply = r => { const k = r.id; if ((UI.fav || []).includes(k)) r.fav = true; if ((UI.pin || []).includes(k)) r.pin = true; if (UI.lv && UI.lv[k]) r.level = UI.lv[k]; if (UI.dr && UI.dr[k]) S.drafts[k] = UI.dr[k]; if (UI.rd && UI.rd[k]) r.lastRead = UI.rd[k]; if (UI.ph && UI.ph[k]) r.ph = UI.ph[k]; syApply(r); };   // the three-pin limit is applied once every room is listed (engSyncNow)   // a chat's own preferences, put back when the engine first shows it after a load; a pin or level set on another of your devices wins when it is newer
+const uiApply = r => { const k = r.id; if ((UI.fav || []).includes(k)) r.fav = true; if ((UI.um || []).includes(k)) r.um = 1; if ((UI.pin || []).includes(k)) r.pin = true; if (UI.lv && UI.lv[k]) r.level = UI.lv[k]; if (UI.dr && UI.dr[k]) S.drafts[k] = UI.dr[k]; if (UI.rd && UI.rd[k]) r.lastRead = UI.rd[k]; if (UI.ph && UI.ph[k]) r.ph = UI.ph[k]; syApply(r); };   // the three-pin limit is applied once every room is listed (engSyncNow)   // a chat's own preferences, put back when the engine first shows it after a load; a pin or level set on another of your devices wins when it is newer
 /* ---------- your settings on your other devices (uor-comms docs/DESIGN.md, decision 32): each chat's pin and notification level (Nothing is mute) go over the Prism frame's app channel (frame.appChannel),
    which only the devices of your Prism ID can open, sealed with its key; they are kept here too, in hm-local. Each setting keeps the time it was set, and the newest wins (the same time: the larger value as JSON). A change is stamped after the time already held, and a time more than five minutes ahead of this clock is refused.
    On start this device sends what it holds and asks; the others answer with theirs. Messages: { t: "set", s: { "<room>|pin" or "<room>|lv": [value, time] } } and { t: "ask" } ---------- */
@@ -524,7 +524,7 @@ function syTake(s) { let ch = 0;
 async function syStart() {   // after the chats show; a page with no relay for the frame keeps its settings on this device only
   try { const c = await (await prFrame()).appChannel(m => { if (!m || typeof m !== "object") return; if (m.t === "set") syTake(m.s); if (m.t === "ask" && SY.ch) SY.ch.send({ t: "set", s: SY.at }).catch(() => {}); });
     SY.ch = c; await c.send({ t: "set", s: SY.at }); await c.send({ t: "ask" }); } catch (e) { engLog("your other devices cannot be reached for settings: " + engWhy(e)); } }
-const saveUi = () => { if (!EN.ready) return false; const by = f => Object.fromEntries(S.rooms.filter(f[0]).map(r => [r.id, f[1](r)])), v = JSON.stringify({ cur: S.cur, panel: S.panel, rec: REC, sq: SQ, fav: S.rooms.filter(r => r.fav).map(r => r.id), pin: S.rooms.filter(r => r.pin).map(r => r.id),
+const saveUi = () => { if (!EN.ready) return false; const by = f => Object.fromEntries(S.rooms.filter(f[0]).map(r => [r.id, f[1](r)])), v = JSON.stringify({ cur: S.cur, panel: S.panel, rec: REC, sq: SQ, fav: S.rooms.filter(r => r.fav).map(r => r.id), um: S.rooms.filter(r => r.um).map(r => r.id), pin: S.rooms.filter(r => r.pin).map(r => r.id),
   lv: by([r => r.level !== "default", r => r.level]), dr: S.drafts, rd: by([r => r.lastRead, r => r.lastRead]), ph: by([r => r.ph && r.ph.length, r => r.ph]), sy: SY.at }); if (v === uiWas) return true; try { localStorage.setItem("hm-local", v); uiWas = v; return true; } catch (e) { return false; } };   // false when the browser would not keep it, so a change can be put back and said   // nothing is written before the engine has shown the chats, so a start never overwrites what was kept
 const addSq = v => { if (v) { SQ = [v, ...SQ.filter(x => x !== v)].slice(0, 5); saveUi(); } };
 const sqChips = () => SQ.length ? `<div class="sect" style="padding:0">Recent searches</div><div class="quick" style="justify-content:flex-start">${SQ.map(v => `<button class="btn small" data-sq="${esc(v)}">${esc(v)}</button>`).join("")}</div>` : "";
@@ -595,6 +595,9 @@ let gapAfter = (nextStartsGroup, hasReactions) => hasReactions >= 1 ? 24 : nextS
 let reactionCountShown = total => total >= 2 ? 1 : 0;                                                                                       // Timeline.reactionCountShown
 let unsupportedShown = (known, isMessage) => known >= 1 ? 0 : isMessage >= 1 ? 1 : 0;                                                       // Timeline.unsupportedShown: 1 a placeholder
 let timeOnMedia = (isMedia, hasCaption) => isMedia === 0 ? 0 : hasCaption >= 1 ? 0 : 1;                                                     // Timeline.timeOnMedia
+let pickerStaysOpen = target => target === 0 ? 1 : 0;                                                                                         // Composer.pickerStaysOpen: 0 the text, 1 a reaction
+let inviteOutcome = (sent, failed) => sent + failed === 0 ? 0 : failed === 0 ? 2 : 3;                                                       // Invite.inviteOutcome: 0 nothing asked, 2 all sent, 3 some failed
+let activates = (verified, reopened) => verified === 0 ? 0 : reopened >= 1 ? 1 : 0;                                                         // Settings.activates: a new version is used only once it was read whole and the page is opened again
 let quickReactions = () => 6;                                                                                                               // Menu.quickReactions
 let reactionAfterPick = (current, picked) => current === picked ? 0 : picked;                                                               // Menu.reactionAfterPick: 0 none, else the one reaction kept
 let enterWith = (composing, coarse, shift, modifier, requireModifier, popupOpen) =>                                                         // Composer.enterWith: 0 nothing (the input method has it), 1 send, 2 a new line, 3 complete
@@ -605,6 +608,8 @@ let badgePlus = (count, earlierUnknown) => count > 999 ? 1 : earlierUnknown >= 1
 let previewTicks = (lastIsOwn, unread) => lastIsOwn === 0 ? 0 : unread >= 1 ? 0 : 1;                                                        // RoomList.previewTicks
 let viewerNext = (index, count) => index + 1 < count ? index + 1 : 0;                                                                       // Render.viewerNext
 let viewerPreviousWraps = index => index === 0 ? 1 : 0;                                                                                     // Render.viewerPreviousWraps
+let attachOffered = item => item <= 2 ? 1 : 0;                                                                                              // Composer.attachOffered
+let dropOverlay = (dragging, hasFiles, status) => status === 2 ? dragging >= 1 ? hasFiles >= 1 ? 1 : 0 : 0 : 0;                              // Render.dropOverlay
 let viewerArrowsShown = count => count >= 2 ? 1 : 0;                                                                                        // Render.viewerArrowsShown
 let emojiOnlyLarge = (emojiCount, otherCharacters) => otherCharacters >= 1 ? 0 : emojiCount === 0 ? 0 : emojiCount <= 3 ? 1 : 0;           // Render.emojiOnlyLarge: one to three emoji and nothing else
 let emojiForm = (selector, presentation, graphic, hashOk) => graphic === 0 ? 0 : hashOk === 0 ? 0 : selector === 1 ? 0 : selector === 2 ? 1 : presentation >= 1 ? 1 : 0;   // Render.emojiForm: 1 the checked graphic, 0 the system's text
@@ -666,8 +671,8 @@ async function loadRules() {
 
 /* ---------- the engine: real people between browsers on the uor-comms engine. uor-comms is the reference (host/README.md, docs/DESIGN.md); this adapter maps the page onto its calls
    and decides nothing. The page always runs on it: it keeps the chats in this browser and resumes after a reload.
-   Pinned: the version uor-comms published from commit 9c890c0 (#48: profiles, a person's name and picture as a signed record, profiles.mjs; a sealed room meets on topics derived from its epoch secrets; with everything of 1edc0b6, #47: sealed rooms, message content sealed per sender and epoch with a key wrapped by X-Wing to every device of the epoch's holders, keys.mjs, seal.mjs and the vendored @noble/post-quantum, messages() counting locked content, encryption(room); with everything of d54a44a, #46: Prism ID, events signed with frame.sign and checked with verifySession, a removed device refused once its removal is heard, prism.mjs; with everything of 3d0f4f2, #45: a link joiner reaches members who never met them, and one reaction per member, the newest; #44: soft-fail, timeline() marks an event written as its sender was banned softFailed and messages() and unread leave it out; with everything of 089673f, #43: group link previews, transport.preview and engine.preview, and joining an open room with transport.hold; with everything of cbf6184, #41: read receipts, signed markers that are never events, markRead, readers, unread over the whole room, sendReceipts; #42: transport.reachability per member; with everything of 909cba3, #40: the member relay, a consenting member fetching content one hop on, engine.mayForward and transport.forwarding; with everything of 4bcebfe, #38: a settings change's name, description and picture served to every member who may see the room, "needs power" below the settings power, mayChangeSetting storing nothing; with everything of bed745b: typing notices, newer content; and of 82dae7a: room settings as events, each action's own required power, #32 and #22 to #30), checked file by file and against the version on 2026-11-22. trust.mjs, the device book for pages without Prism ID, is in the manifest and checked by its version, never fetched or run ---------- */
-const ENGV = { version: "5405b44dfb6a7994064f7feacf0bb757f3cecfb7f0e755b2b7613667110301f9", commit: "9c890c0fdc2148e7b693fb4176f31701e6befe09", base: "https://uor-foundation.github.io/uor-comms/engine/" };
+   Pinned: the version uor-comms published from commit 519011e (#51: a proven peer is kept only if this device has a reason to know them, a room in common, a person it reached, one of its own devices, or a hello on its own identity topic; with everything of b16185b, #50: a message whose key has not arrived keeps its place in messages() as a locked row, and a device that makes its seed again is wrapped to again; #49: up to four sealed attachments per message, engine.attach and engine.file; with everything of 9c890c0, #48: profiles, a person's name and picture as a signed record, profiles.mjs; a sealed room meets on topics derived from its epoch secrets; with everything of 1edc0b6, #47: sealed rooms, message content sealed per sender and epoch with a key wrapped by X-Wing to every device of the epoch's holders, keys.mjs, seal.mjs and the vendored @noble/post-quantum, messages() counting locked content, encryption(room); with everything of d54a44a, #46: Prism ID, events signed with frame.sign and checked with verifySession, a removed device refused once its removal is heard, prism.mjs; with everything of 3d0f4f2, #45: a link joiner reaches members who never met them, and one reaction per member, the newest; #44: soft-fail, timeline() marks an event written as its sender was banned softFailed and messages() and unread leave it out; with everything of 089673f, #43: group link previews, transport.preview and engine.preview, and joining an open room with transport.hold; with everything of cbf6184, #41: read receipts, signed markers that are never events, markRead, readers, unread over the whole room, sendReceipts; #42: transport.reachability per member; with everything of 909cba3, #40: the member relay, a consenting member fetching content one hop on, engine.mayForward and transport.forwarding; with everything of 4bcebfe, #38: a settings change's name, description and picture served to every member who may see the room, "needs power" below the settings power, mayChangeSetting storing nothing; with everything of bed745b: typing notices, newer content; and of 82dae7a: room settings as events, each action's own required power, #32 and #22 to #30), checked file by file and against the version on 2026-11-22. trust.mjs, the device book for pages without Prism ID, is in the manifest and checked by its version, never fetched or run ---------- */
+const ENGV = { version: "6e23c0dbd80a304a5dd8c5d724c479fd90dcbeb700cc2a1edb35abdcafa4596b", commit: "519011e9e793dc6c872f4ef07577619c09b46e74", base: "https://uor-foundation.github.io/uor-comms/engine/" };
 const engWhy = er => er && er.reason || String(er && er.message || er);
 const ENGSAY = {   // the one table from the engine's word to plain words: the kernel's reasons (Comms.Reason), then the host's own (host/README.md, "Refusals"). An older pin says only refused
   refused: "The room's rules do not allow this for you right now",
@@ -693,7 +698,7 @@ async function engineLoad() {   // host/README.md, "Loading it in a page": pin t
   const names = Object.keys(man.files || {}).sort();
   if (man.version !== ENGV.version) throw `the manifest names version ${man.version}; this page pins ${ENGV.version}`;
   if (man.commit !== ENGV.commit) throw `the manifest names commit ${man.commit}; this page pins ${ENGV.commit}`;
-  if (blake3Hex(new TextEncoder().encode(names.map(n => `${n} ${man.files[n]}\n`).join(""))) !== ENGV.version) throw "the pinned version is not the BLAKE3 of the manifest's file list";   // so the names and hashes are the pinned ones: 42 files at 5405b44d, of which the page fetches only what its modules import, 35 (trust.mjs is not among them)
+  if (blake3Hex(new TextEncoder().encode(names.map(n => `${n} ${man.files[n]}\n`).join(""))) !== ENGV.version) throw "the pinned version is not the BLAKE3 of the manifest's file list";   // so the names and hashes are the pinned ones: 42 files at 6e23c0db, of which the page fetches only what its modules import, 35 (trust.mjs is not among them)
   let size = raw.length; const checked = async n => { if (!man.files[n]) throw `${n} is not in the manifest`; const x = await get(n); size += x.length; const h = blake3Hex(x); if (h !== man.files[n]) throw `${n} has BLAKE3 ${h}; the manifest says ${man.files[n]}`; return x; };
   /* only the checked bytes run: each module is imported from a blob of its checked bytes, its relative imports pointed at the blobs of the checked files they name, the vendored X-Wing (vendor/noble) included.
      Allowed: a whole line `import { names } from "./x.mjs";`, `import * as n from "../x.js";` or `export { names } from "./x.js";` naming a file of the manifest inside the engine's folder. Any other import is refused:
@@ -832,6 +837,18 @@ const engScale = u => new Promise((ok, no) => { const i = new Image(); i.onload 
   g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(i, 0, 0, c.width, c.height); c.toBlob(b => b ? b.arrayBuffer().then(x => ok(new Uint8Array(x))) : no("the picture could not be read"), "image/jpeg", .85); }; i.onerror = () => no("the picture could not be read"); i.src = u; });
 function myPic(anchor) { pickPic(anchor, !!U.me.pic, async u => { try { const b = u && await engScale(u); if (await engProfSet({ picture: b ? await EN.me.store.put(b) : null })) toastMsg(b ? "Picture saved" : "Picture removed", "People in your chats see it.", [], 3000); } catch (e) { toastMsg("That picture cannot be used", engWhy(e)); } }); }   // the page's only store.put: the profile picture, unsealed, since profiles are public
 const tagOf = id => first(id).replace(/…$/, "");   // what @ writes for a person: the first word of the name you gave, else the start of their identity
+/* blocking: a list kept in this browser only, by Prism id, each with the time it began. As in WhatsApp it is about the direct chat: while someone is blocked, what they send you there from then on is
+   not shown, counted or notified, their invitations are not listed, and you cannot send to them there. They are not told, their browser still connects to yours, and in a group you share they show as before.
+   Unblocking shows what they sent meanwhile, since the engine held it all along */
+const blocked = id => !!(id && U[id] && EN.blocked && EN.blocked.has(U[id].eid));
+function engBlockMark(r) {   // a direct chat's rows from a blocked person, since the block: taken out of what is shown, and put back when the block ends
+  if (!r.dm) return; const since = EN.blocked && EN.blocked.get(U[r.dm].eid); let ch = 0;
+  for (const e of r.ev) if (e.t === "m" && e.from === r.dm) { const hide = since != null && e.ts >= since; if (hide && !e.del) { e.del = true; e.blk = 1; ch = 1; } else if (!hide && e.blk) { delete e.del; delete e.blk; e._k = null; ch = 1; } }
+  if (ch) { r.delN = (r.delN || 0) + 1; r._lv = null; } }
+function setBlock(id, on) { const h = U[id].eid; on ? EN.blocked.set(h, Date.now()) : EN.blocked.delete(h); engMeta("blocked", [...EN.blocked]); for (const r of EN.rooms.values()) engBlockMark(r);
+  S.epoch++; S.nk = S.yk = null; engSync().then(() => { engRedraw(); drawAll(); drawRoom(); });
+  toastMsg(on ? `${U[id].n} is blocked` : `${U[id].n} is unblocked`, on ? "Kept in this browser only. They are not told." : "What they sent meanwhile shows again.", [], 4000); }
+function blockDlg(id) { confirmDlg(`Block ${U[id].n}?`, explain("What they send you directly from now on is not shown or notified, their invitations are not listed, and you cannot message them until you unblock.", "The list is kept in this browser only: they are not told, and your other devices do not block them.", "In a group you share they show as before."), "Block", "danger", () => setBlock(id, true)); }
 function setName(id, v) {   // your own name, published as your profile (at most 64 bytes of UTF-8 after NFC, as profiles.mjs checks); or a name only you see for someone, kept in this browser, never sent. Every place that shows the person shows it. false: refused
   if (id === "me") { v = String(v || "").trim().normalize("NFC"); const b = engBytes(v); if (b > 64) { toastMsg("This name is too long", `A name holds up to 64 bytes, about 60 letters; this one has ${b}. Shorten it.`); return false; } U.me.n = v || "You"; engMeta("myname", v); if (EN.me && EN.me.engine) engProfSet({ name: v }); }
   else { v = String(v || "").trim().slice(0, 40); const h = U[id].eid; v ? EN.names.set(h, v) : EN.names.delete(h); engMeta("names", Object.fromEntries(EN.names)); engName(id); for (const r of S.rooms) if (r.dm === id) r.name = U[id].n; }
@@ -851,14 +868,14 @@ async function engSettings(me, room, r) {   // engine.state(room): the name, des
 const rxKey = k => typeof k === "string" && /^\p{RGI_Emoji}$/v.test(k);   // a reaction key the page draws: one emoji. The engine accepts any 1 to 32 bytes without whitespace, so anything else from a peer is left out
 const engRx = g => Object.fromEntries(Object.entries(g.reactions || {}).filter(([k]) => rxKey(k)).map(([k, l]) => [k, l.map(h => h === EN.me.hex ? "me" : engPerson(h))]));   // messages().reactions: key to members, hex, once each; mine by my identity
 function engApply(e, g) {   // what messages() says of a message, onto the row the page already has: text, edited, reactions, and the reply. The row is drawn again only when one of them changed
-  const hx = EN.lib.ev.hex, x = { body: typeof g.text === "string" ? g.text : "", unk: g.unknown || typeof g.text !== "string" ? 1 : 0, edited: !!g.edited, rx: engRx(g), mine: g.mine || {}, reply: g.replyTo ? (EN.ev.get(hx(g.replyTo)) || {}).id || null : null, fwd: g.forwarded ? 1 : 0, ment: !!g.everyone || (g.mentions || []).some(y => hx(y) === EN.me.hex), ts: g.sent || e.ts || Date.now(), notice: 0, miss: 0 };   // unknown: content of a newer version or kind (host/README.md, messages), drawn as the placeholder (Timeline.unsupportedShown); it carries no time, text, edits or reactions
+  const hx = EN.lib.ev.hex, x = { body: typeof g.text === "string" ? g.text : "", unk: g.unknown || typeof g.text !== "string" ? 1 : 0, att: (g.attachments || []).length ? g.attachments.map(a => ({ a: hx(a.address), size: a.size, kind: a.kind, w: a.width, h: a.height, dur: a.duration, th: a.thumbnail ? hx(a.thumbnail) : null })) : null, edited: !!g.edited, rx: engRx(g), mine: g.mine || {}, reply: g.replyTo ? (EN.ev.get(hx(g.replyTo)) || {}).id || null : null, fwd: g.forwarded ? 1 : 0, ment: !!g.everyone || (g.mentions || []).some(y => hx(y) === EN.me.hex), ts: g.sent || e.ts || Date.now(), notice: 0, miss: 0 };   // unknown: content of a newer version or kind (host/README.md, messages), drawn as the placeholder (Timeline.unsupportedShown); it carries no time, text, edits or reactions
   if (Object.keys(x).some(k => JSON.stringify(e[k]) !== JSON.stringify(x[k]))) { Object.assign(e, x); e._k = null; return true; } return false; }
 function engGone(e) { if (e.engGone) return false; Object.assign(e, { gone: 1, engGone: 1, body: "", rx: {}, edited: false, hist: null, reply: null, notice: 0, miss: 0 }); e._k = null; return true; }   // redacted: the text is dropped from the page, never shown again
 async function engEvent(t, a, mm) {   // a page event from one timeline entry: a change, or a message as messages() gives it. null: no row (an edit, a reaction, or a redaction, which shows on its target)
   const L = EN.lib, hx = L.ev.hex, from = engPerson(hx(t.sender)), id = "n" + a.slice(0, 12);
   if (t.action === 8) return null;
   if (t.action === 6) { const x = { id, addr: a, status: "sent", rx: {} }, g = mm.get(a);
-    if (g && !t.redacted) { const e = m(from, 0, "", x); engApply(e, g); return e; }
+    if (g && !g.locked && !t.redacted) { const e = m(from, 0, "", x); engApply(e, g); return e; }   // a locked row (uor-comms #50) is drawn below, as content this device cannot open yet
     const ks = EN.me.engine.keys, held = await EN.me.store.get(t.content), open = held && ks.holds(held), plain = open ? await ks.open(held, t.sender) : null, kind = plain && (L.ct.decodeContent(plain) || {}).kind;   // only the kind is read from a copy this browser holds and opens, never its text. Content is sealed (host/keys.mjs): unsealed bytes are not a message
     if (t.redacted) return kind && kind !== 1 || EN.side && EN.side.has(a) ? null : Object.assign(m(from, 0, "", x), { gone: 1, engGone: 1, ts: Date.now() });   // a redacted message, or one whose kind this browser never learned: a redacted message and a redacted reaction look the same (host/README.md, messages)
     if (held && kind && kind !== 1) engSide(a);
@@ -891,7 +908,7 @@ async function engMessages(me, room, tl) {   // messages() for the window shown:
   const n = tl.filter(t => t.action === 6 && !t.redacted && !t.softFailed).length; if (!n) return new Map();
   let { messages, hasMore } = await me.messages(room, { limit: Math.min(1000, n) });
   while (hasMore && messages.length < n) { const q = await me.messages(room, { before: messages[0].address, limit: Math.min(1000, n - messages.length) }); messages = [...q.messages, ...messages]; hasMore = q.hasMore; }
-  return new Map(messages.map(g => [EN.lib.ev.hex(g.address), g])); }
+  return new Map(messages.filter(g => !g.locked).map(g => [EN.lib.ev.hex(g.address), g])); }   // a locked row (uor-comms #50: a message whose key has not arrived keeps its place) is left out here: engEvent draws it, as it drew such content before the engine listed it
 async function engSyncNow() {   // the chat list, members and timelines, read from my engine: rooms(), members(room), and a window of timeline(room, { before, limit })
   const L = EN.lib, hx = L.ev.hex, me = EN.me.engine, fresh = [], ob = engOutbox();
   for (const room of me.rooms()) { const k = hx(room), mem = me.members(room), my = mem.find(x => x.member === EN.me.hex), st = my ? my.status : 0; let r = EN.rooms.get(k), ousted = null;
@@ -910,6 +927,7 @@ async function engSyncNow() {   // the chat list, members and timelines, read fr
     r.members = by(2); r.invited = by(1).filter(x => x !== "me"); r.banned = by(4); r.power = Object.fromEntries(mem.filter(x => x.status === 2).map(x => [engPerson(x.member), x.power]));
     r.name = r.dm ? U[r.dm].n : r.rname || `Group · ${r.members.length} ${r.members.length === 1 ? "person" : "people"}`;   // a group whose name has not reached this browser: no name is made up
     if (st === 1) { const iv = engFields(me, room).reverse().find(t => (t.action === 2 || t.action === 9) && hx(t.target) === EN.me.hex); r.invite = iv ? engPerson(hx(iv.sender)) : "me"; } else delete r.invite;
+    if (r.invite && blocked(r.invite)) { S.rooms = S.rooms.filter(x => x !== r); if (S.cur === r.id) { S.cur = null; S.panel = false; $("#app").classList.remove("in-room"); drawRoom(); } continue; }   // an invitation from someone blocked is not listed; it is there again once they are unblocked
     if (!EN.off.has(k) || EN.offStale.has(k)) { EN.offStale.delete(k); const o = new Map(), tg = new Map([["me", EN.me.identity], ...[...EN.ids].filter(([id]) => engKnown(id))]);   // offered(room, target), kernel operation 0f: what the door admits from me toward each person, read once per room until an event lands there. With real people: me, the members, and the people whose key this browser holds
       for (const x of mem) { const id = engPerson(x.member); if (!tg.has(id)) tg.set(id, L.ev.unhex(x.member)); }
       for (const [id, t] of tg) { const l = {}; for (const v of [0, 50, 100]) l[v] = await me.offered(room, t, { granted: v }); o.set(id, l); } EN.off.set(k, o);   // setPower is answered per level granted: asked for each level the page offers
@@ -933,7 +951,7 @@ async function engSyncNow() {   // the chat list, members and timelines, read fr
     for (const l of extra.values()) ev.push(...l);
     if (ev.length !== r.ev.length || ev.some((e, i) => e !== r.ev[i])) { const keep = r.lo != null && shownEv(r)[r.lo]; r.ev = ev; r._lv = null;
       const j = keep ? shownEv(r).indexOf(keep) : -1; if (j >= 0 && j !== r.lo) { if (r.hi != null) r.hi += j - r.lo; r.lo = j; } }   // events added above what is drawn: the drawn window keeps its rows, so the reader's place does not move
-    r.uc = await me.unread(room).catch(() => r.uc || null); r.unCap = !!(r.uc && r.uc.missing > 0); }   // RoomList.badgePlus: a plus while some messages' text has not arrived, so the count may be short   // every message loaded is unread and earlier ones exist: the count covers the loaded window only, and the badge says so with a plus. Not paged back for: unread is not kept across reloads, so every chat would load whole
+    engBlockMark(r); r.uc = await me.unread(room).catch(() => r.uc || null); r.unCap = !!(r.uc && r.uc.missing > 0); }   // RoomList.badgePlus: a plus while some messages' text has not arrived, so the count may be short   // every message loaded is unread and earlier ones exist: the count covers the loaded window only, and the badge says so with a plus. Not paged back for: unread is not kept across reloads, so every chat would load whole
   syLimit();   // a room just listed counts toward the three pins too
   if (EN.reask) { EN.reask = 0; setTimeout(engSched, 50); }
   if (EN.ready) setTimeout(passOffer, 1500);
@@ -946,9 +964,19 @@ const engOutbox = () => EN.me.engine.outbox ? new Set(EN.me.engine.outbox().map(
 function engSend(r, text, x = {}) {   // content version 1: text, mentions by identity, the reply. The clock while it is signed and stored, one tick once announced; with real people its info also says while it is in the outbox; a refusal shows Not sent with the engine's reason
   const L = EN.lib, hx = L.ev.hex, e = m("me", 0, text, { ts: Date.now(), status: "sending", reply: x.reply || null, fwd: x.fwd ? 1 : 0, pend: 1, steps: [] }), q = x.reply && r.ev.find(y => y.id === x.reply), mt = engMentions(r, text); r.ev.push(e);
   const fail = er => { e.status = "failed"; e.ewhy = engWhy(er); e.ecrash = !(er && er.reason); delete e.pend; e._k = null; for (const [k, v] of EN.pend) if (v === e) EN.pend.delete(k); engRedraw(); };
-  let bytes; try { bytes = L.ct.encodeContent({ text, sent: e.ts, relates: q && q.addr ? L.ev.unhex(q.addr) : null, mentions: mt.ids, everyone: mt.all, forwarded: !!x.fwd }); } catch (er) { setTimeout(() => fail(er)); return e; }
-  engOp(() => EN.me.engine.send(r.room, bytes, { onStep: (step, addr) => { e.steps.push(step); if (step === "sign") EN.pend.set(hx(addr), e); if (step === "announce") { const ob = engOutbox(); e.status = "sent"; e.wait = !!ob && ob.has(hx(addr)); e._k = null; } } }))
-    .then(() => { engSync().then(engRedraw); }, fail);
+  const onStep = (step, addr) => { e.steps.push(step); if (step === "sign") EN.pend.set(hx(addr), e); if (step === "announce") { const ob = engOutbox(); e.status = "sent"; e.wait = !!ob && ob.has(hx(addr)); e._k = null; } };
+  const content = atts => L.ct.encodeContent({ text, sent: e.ts, relates: q && q.addr ? L.ev.unhex(q.addr) : null, mentions: mt.ids, everyone: mt.all, forwarded: !!x.fwd, ...(atts ? { attachments: atts } : {}) });
+  if (x.files && x.files.length) {   // each file is read, sealed and kept by engine.attach, a picture or video with its size and a small thumbnail; then one message names them (uor-comms #49)
+    e.att = x.files.map(f => ({ kind: f.kind, size: f.size, w: 0, h: 0, local: f.url || "", name: f.name })); e.up = { r: r.id, n: x.files.length, done: 0, name: x.files[0].name, stop: 0 }; UPS.add(e); drawUp();
+    const kept = [], gone = () => { UPS.delete(e); delete e.up; drawUp(); };
+    (async () => { const atts = []; for (const f of x.files) { e.up.name = f.name; drawUp(); const data = f.bytes || new Uint8Array(await f.f.arrayBuffer()), im = f.kind < 2 && f.url ? await attImage(f.url, f.kind === 1) : {}; if (e.up.stop) throw e.up;
+        const a = await EN.me.engine.attach(r.room, data, { kind: f.kind, name: f.name, type: f.type || "application/octet-stream", width: im.w || 0, height: im.h || 0, duration: im.dur || 0, thumbnail: im.th || null }); kept.push(a.address, ...(a.thumbnail ? [a.thumbnail] : [])); atts.push(a); e.up.done++; drawUp(); }
+      if (e.up.stop) throw e.up; gone(); await engOp(() => EN.me.engine.send(r.room, content(atts), { onStep })); await engSync(); engRedraw(); })()
+      .catch(er => { if (er !== e.up) { gone(); return fail(er); }   // cancelled before the message was sent: the row goes, and the files sealed so far are dropped from this browser's store, which no message names
+        gone(); const i = r.ev.indexOf(e); if (i >= 0) r.ev.splice(i, 1); for (const a of kept) Promise.resolve(EN.me.store.delete && EN.me.store.delete(a)).catch(() => {}); engRedraw(); });
+    return e; }
+  let bytes; try { bytes = content(); } catch (er) { setTimeout(() => fail(er)); return e; }
+  engOp(() => EN.me.engine.send(r.room, bytes, { onStep })).then(() => { engSync().then(engRedraw); }, fail);
   return e;
 }
 async function engAct(what, fn) {   // a change of membership or power through the engine. A refusal says so, with the engine's reason
@@ -982,17 +1010,28 @@ function engOpenDm(id) {   // a direct room through createDirect: the other pers
   if (!engId(id) || !engKnown(id)) return confirmDlg("You cannot reach this person yet", explain("This browser has no key for them yet.", "Send them your invite link, or open theirs.", ""), "OK", "primary", () => {});
   engOp(() => EN.me.engine.createDirect(engId(id))).then(async d => { await engSync(); const x = EN.rooms.get(EN.lib.ev.hex(d)); closeOverlay(); if (x) openRoom(x.id); }, er => engAct("the new chat", () => { throw er; }));
 }
-async function engInvite(r, ids, kept) { if (!kept) closeOverlay(); const no = ids.filter(id => !engKnown(id));   // an invitation reaches a connected person at once, with the room so far (uor-comms #24)
-  for (const id of ids) if (engId(id) && !no.includes(id)) await engAct("the invitation of " + first(id), () => EN.me.engine.invite(r.room, engId(id)));
-  if (no.length) confirmDlg(`${no.length > 1 ? no.length + " people were" : esc(U[no[0]].n) + " was"} not added`, explain("This browser has no key for them: keys arrive with invite links, or through a group you share.", "Swap invite links with them, then add them.", "Everyone else was invited."), "OK", "primary", () => {});
-  drawPanel(); }
+async function engInvite(r, ids, kept) {   // an invitation reaches a connected person at once, with the room so far (uor-comms #24). One person is invited as before; several show a count while they go out, and what came of it
+  if (!kept) closeOverlay(); const far = ids.filter(id => engId(id) && !engKnown(id)), near = ids.filter(id => engId(id) && !far.includes(id)), bad = [];
+  const one = async id => { try { await engOp(() => EN.me.engine.invite(r.room, engId(id))); return true; } catch (er) { bad.push([id, engSay(er)[0]]); return false; } };
+  const send = async l => { const many = l.length > 1; let sent = 0;
+    if (many) dialog(`<header><h3>Inviting people</h3></header><div class="c"><p id="ivp" role="status" style="margin:0"></p><progress id="ivb" max="${l.length}" value="0" style="width:100%" aria-label="Invitations sent"></progress></div>`);
+    for (const [i, id] of l.entries()) { const p = $("#ivp"); if (p) { p.textContent = `Inviting ${i + 1} of ${l.length}: ${U[id].n}`; $("#ivb").value = i; } if (await one(id)) sent++; }
+    if (many && $("#ivp")) closeOverlay(); await engSync(); engRedraw(); drawPanel();
+    const out = inviteOutcome(sent, bad.length);
+    if (out === 2 && many) toastMsg(`${sent} people invited`, "Each gets the invitation when their browser meets one in this chat.", [], 4000);
+    if (out === 3) { const l2 = bad.splice(0); dialog(`<header><h3>${l2.length > 1 ? l2.length + " people were" : esc(U[l2[0][0]].n) + " was"} not invited</h3>${CLOSE}</header><div class="c">${l2.map(([id, why]) => `<div class="mem">${av(U[id].n)}<span class="grow">${esc(U[id].n)}<small>${esc(why)}</small></span></div>`).join("")}<p style="margin:0">${sent ? (sent > 1 ? sent + " others were" : "One other was") + " invited." : "Nobody was invited."}</p></div><footer><button class="btn primary" data-close autofocus>OK</button></footer>`); } };
+  if (!far.length) return send(near);
+  dialog(`<header><h3>${far.length > 1 ? far.length + " people are" : esc(U[far[0]].n) + " is"} not reachable from this browser yet</h3>${CLOSE}</header><div class="c">${explain("This browser has not met a device of theirs, so it cannot hand them the invitation itself.", "Invited anyway, they get it when their browser meets one that is in this chat, and this browser starts looking for them.", "Until one of their devices is met, they cannot open what is sent here.")}${far.map(id => `<div class="mem">${av(U[id].n)}<span class="grow">${esc(U[id].n)}</span></div>`).join("")}</div>
+    <footer><button class="btn" id="ivs">${near.length ? "Invite the others only" : "Do not invite"}</button><button class="btn primary" id="iva" autofocus>Invite anyway</button></footer>`, sc => {
+    $("#ivs", sc).onclick = () => { closeOverlay(); if (near.length) send(near); };
+    $("#iva", sc).onclick = () => { closeOverlay(); for (const id of far) { try { EN.me.transport.reach(engId(id)); const h = U[id].eid; if (!EN.reach.has(h)) { EN.reach.add(h); engMeta("reach", [...EN.reach]); } } catch (e) {} } send([...near, ...far]); }; }); }
 
 /* ---------- real people (uor-comms host/README.md, "What the caller supplies", "Connecting two browsers"):
    one engine, the Prism id and this browser's Prism device, the prismSigner as signer and verdict, and the WebRTC transport with ntfy.sh as its rendezvous. The signer alone decides whose device is whose ---------- */
 const ENGHONEST = [   // what is real and what is not, in full: About. The first run says it short, and the strip says the one limit
   "Messages go straight between your browser and those of the people you invite; no server keeps or passes them on.",
   "Browsers find each other through ntfy.sh, a public server, on topics made from identity addresses and, for each chat, from the secrets its members hold for it, so anyone who knows your identity can see when you are online, but not which chats you meet in. A public Google STUN server and the people you connect to see your network address. Both people must be online at the same time. People on different networks can reach each other through a member's device that passes messages on: one step, with both online through it.",
-  "Messages, edits and reactions are end-to-end encrypted: sealed on the sender's device with a key wrapped, with post-quantum X-Wing, to each device of the people in the chat. Someone who joins cannot open earlier messages, and someone removed cannot open later ones. A chat's name, description and picture, who is in it and when they send are not encrypted. The X-Wing code (@noble/post-quantum) is audited by its author only. A message holds up to 4,096 bytes of text. The names you give and every chat stay in this browser until you sign out; your devices hold your Prism ID."];
+  "Messages, edits and reactions are end-to-end encrypted: sealed on the sender's device with a key wrapped, with post-quantum X-Wing, to each device of the people in the chat. Someone who joins cannot open earlier messages, and someone removed cannot open later ones. A chat's name, description and picture, who is in it and when they send are not encrypted. The X-Wing code (@noble/post-quantum) is audited by its author only. A message holds up to 4,096 bytes of text and up to four files of at most 25 MB each, sealed as the text is: a file's name and type travel inside it, its size does not hide. The names you give and every chat stay in this browser until you sign out; your devices hold your Prism ID."];
 const engStrip = () => `Messages are end-to-end encrypted. ${engNetWord()}`;
 const engNetWord = () => { const s = EN.status, n = EN.me && EN.me.transport ? EN.me.transport.peers().length : 0; return s === "online" ? `Connected to ${n} browser${n === 1 ? "" : "s"}.` : s === "connecting" ? "Looking for the people you know." : "Offline."; };
 const engKnown = id => { const t = engId(id); return !!t && id !== "me" && !!EN.me && !!EN.me.book && EN.me.book.devicesOf(t).length > 0; };   // the book holds a key for this person: only they can be reached or added
@@ -1020,6 +1059,7 @@ function engLinkOpen(link) {   // an invite link opened: transport.reach(the Pri
   const h = L.ev.hex(who), id = engPerson(h); EN.me.transport.reach(who);
   if (!EN.reach.has(h)) { EN.reach.add(h); engMeta("reach", [...EN.reach]); }   // whom to look for after a reload, until a chat is shared
   const f = EN.me.engine.findDirect(who), r = f && EN.rooms.get(L.ev.hex(f)); if (r && S.rooms.includes(r)) { closeOverlay(); return openRoom(r.id); }
+  if (engKnown(id)) { closeOverlay(); return profile(id); }   // someone this browser already knows, with no chat yet: their card, which offers Message
   dialog(`<header><h3>Start a chat</h3></header><div class="c">${explain("You opened their invite link.", "Start the chat, and it reaches them whenever you are both online.", "")}${nameField(id)}</div><footer><button class="btn" data-close>Not now</button><button class="btn primary" id="ok">Start chat</button></footer>`,
     sc => { $("#ok", sc).onclick = () => { setName(id, $("#cn2", sc).value); closeOverlay(); engOpenDm(id); }; $("#cn2", sc).onkeydown = e => { if (e.key === "Enter") $("#ok", sc).click(); }; });
 }
@@ -1053,8 +1093,9 @@ async function engGroupLink(rh, who) {   // a group link opened: the preview, th
 const nameField = id => `<label>What do you call them?<input type="text" id="cn2" maxlength="40" value="${U[id].named ? esc(U[id].n) : ""}" placeholder="A name" autocomplete="off" autofocus></label><small style="margin-top:-8px">Name only you see. Without one they show as ${esc(U[id].eid.slice(0, 8))}.</small>`;
 function nameDlg(id) {   // your own name, or the name only you see for someone
   const me = id === "me", cur = me ? (U.me.n === "You" ? "" : U.me.n) : U[id].named ? U[id].n : "";
-  dialog(`<header><h3>${me ? "Your name" : "Name only you see"}</h3></header><div class="c">${me ? `<input type="text" id="cn2" aria-label="Your name" value="${esc(cur)}" data-was="${esc(cur)}" autofocus><small>Your profile: people in your chats see it. Up to 64 bytes.</small>` : nameField(id).replace('autocomplete="off"', `autocomplete="off" data-was="${esc(cur)}"`)}</div><footer><button class="btn" data-close>Cancel</button><button class="btn primary" data-acsave>Save</button></footer>`,
-    sc => { $("[data-acsave]", sc).onclick = () => { if (!setName(id, $("#cn2", sc).value)) return; closeOverlay(); toastMsg("Name saved", me ? "People in your chats see it." : "Kept in this browser, never sent.", [], 3000); }; $("#cn2", sc).onkeydown = e => { if (e.key === "Enter") $("[data-acsave]", sc).click(); }; }, true);
+  dialog(`<header><h3>${me ? "Your name" : "Name only you see"}</h3></header><div class="c">${me ? `<div class="set"><div style="flex:none" id="mp">${myFace()}</div><div class="grow"><button class="btn small" id="mpb">${U.me.pic ? "Change the picture" : "Choose a picture"}</button><small>People in your chats see it.</small></div></div><input type="text" id="cn2" aria-label="Your name" value="${esc(cur)}" data-was="${esc(cur)}" autofocus><small>Your profile: people in your chats see it. Up to 64 bytes.</small>` : nameField(id).replace('autocomplete="off"', `autocomplete="off" data-was="${esc(cur)}"`)}</div><footer><button class="btn" data-close>Cancel</button><button class="btn primary" data-acsave>Save</button></footer>`,
+    sc => { if (me) { $("#mpb", sc).onclick = e => { e.stopPropagation(); myPic(e.currentTarget); }; const t = setInterval(() => { const m = $("#mp", sc); if (!m || !m.isConnected) return clearInterval(t); const now = U.me.pic || ""; if (m.dataset.p !== now) { m.dataset.p = now; m.innerHTML = myFace(); $("#mpb", sc).textContent = now ? "Change the picture" : "Choose a picture"; } }, 400); }   // the picture is saved as it is chosen; the name on Save
+      $("[data-acsave]", sc).onclick = () => { if (!setName(id, $("#cn2", sc).value)) return; closeOverlay(); toastMsg("Name saved", me ? "People in your chats see it." : "Kept in this browser, never sent.", [], 3000); }; $("#cn2", sc).onkeydown = e => { if (e.key === "Enter") $("[data-acsave]", sc).click(); }; }, true);
 }
 function engReached(h) {   // a key learned: if nobody in a chat of yours has it and you did not open their link, they opened yours. They are asked a name for
   if (h === EN.me.hex || EN.names.has(h) || EN.reach.has(h) || EN.asked.has(h)) return; const id = EN.who.get(h);
@@ -1095,7 +1136,7 @@ async function engineStart(resume) {   // resume: engine mode was on before this
     if (!lost) {
       if (!own) { own = { identity: sig.identity }; await engDbPut("people", "own", own); }   // the Prism id the chats kept here are under
       for (const [k, v] of meta) if (/^[0-9a-f]{64}$/.test(k)) engDbDel("meta", k).catch(() => {}); else EN.meta.set(k, v);   // a room's name, description and picture an earlier version kept here: the engine holds them now, so the old records are deleted
-      EN.side = new Set(EN.meta.get("side") || []); EN.names = new Map(Object.entries(EN.meta.get("names") || {})); U.me.n = EN.meta.get("myname") || "You";
+      EN.side = new Set(EN.meta.get("side") || []); EN.names = new Map(Object.entries(EN.meta.get("names") || {})); EN.blocked = new Map(EN.meta.get("blocked") || []); U.me.n = EN.meta.get("myname") || "You";
       const seed = await prSeed(sig.device); if (seed === "changed") { lost = "seed"; throw 0; } if (!seed) throw "this device's keys could not be read";
       const book = prBook(sig, L), verdict = (i, d) => sig.verdict(i, d);   // host/README.md: the same signer to the engine and the transport
       const transport = L.tp.webrtcTransport({ rendezvous: L.tp.ntfyRendezvous(), signer: sig, verdict, hash: L.hash, store: kept, forward: S.set.passOn === true });   // forward: the person's consent to pass content on (Privacy, Pass messages on), off unless given
@@ -1121,10 +1162,11 @@ async function engineStart(resume) {   // resume: engine mode was on before this
   closeOverlay(); EN.on = 1; engReset(); $("#demo").textContent = engStrip();
   try { localStorage.setItem(ENGON, "prism " + ENGV.version); } catch (e) {}   // a reload resumes on the chats kept here, until Sign out
   await engSync(); EN.ready = 1; EN.starting = 0; clearTimeout(slow); busy(); drawAll(); drawRoom(); engNet();
-  EN.tick = setInterval(() => { const k = EN.me.transport.peers().sort().join(); if (k !== EN.pk) { EN.pk = k; engPicsAgain(); for (const [a, v] of EN.sv) if (v === null) EN.sv.delete(a); engNet(); engAgain(); engSched(); } }, 2000);   // who is connected, for the banner in each chat; a change of peers asks again for content nobody held
+  EN.tick = setInterval(() => { const k = EN.me.transport.peers().sort().join(); if (k !== EN.pk) { EN.pk = k; engPicsAgain(); for (const [a, v] of THUMB) if (!v) THUMB.delete(a); for (const [a, v] of FILES) if (v.bad) FILES.delete(a); for (const [a, v] of EN.sv) if (v === null) EN.sv.delete(a); engNet(); engAgain(); engSched(); } }, 2000);   // who is connected, for the banner in each chat; a change of peers asks again for content nobody held
   for (const h of EN.who.keys()) engProf(h); if (EN.meta.has("myname") && !EN.me.engine.profiles.of(EN.me.identity)) engProfSet({});   // the profiles kept here, and your own published once
   syStart();
   setTimeout(() => engCatchUp().catch(er => engLog("the content catch-up failed: " + engWhy(er))), 0);   // after the chats show, never before
+  buildAddr().then(() => { setInterval(updCheck, 30 * 60000); document.addEventListener("visibilitychange", () => updCheck()); });   // the bytes this page was served are noted now, so a later check has something to compare with
   firstRun();   // the steps not yet done: your name, then the notice; then a link that was opened
 }
 /* the content queue: a message's text is fetched as soon as its event is admitted, so it is in this browser's store before anyone scrolls to it and after a reload, even when its sender is offline by then.
@@ -1160,7 +1202,7 @@ function engAbout() {
     ${P0}<b>Kept on this page, and on your other devices.</b> Pinned chats and each chat's notification level, mute included, also go to your other devices on your Prism ID, sealed so only they can open them; the newest change wins. Favourites, drafts, what you have read and recent searches stay in this browser, never sent.</p>
     ${P0}<b>The member relay.</b> Two people with no direct path reach each other through a member both can reach. Every member passes on the events it admits; message text goes one step only, and only if that member's person turned on Pass messages on (Privacy, off by default) and the engine allows it. The member keeps no copy, and the message is checked against its address; it passes sealed, and the member opens it only if it holds the key, as any member does. Typing notices are not passed on, and nothing connects when no such device is open. This device: ${S.set.passOn ? "passes messages on" : "does not pass messages on"}. Whether another device does, the engine does not say.</p>
     ${P0}<b>Typing.</b> While you type, the connected members of the chat are told every 3 seconds; a notice lasts 6 seconds and is never stored. A message of a newer kind than this version reads shows as a placeholder.</p>
-    ${P0}<b>Not built yet, so not shown.</b> Pictures, files, the camera and voice: message content version 1 holds text only. “Online”, read times and identity checks are not offered: the engine cannot tell them.</p>`;
+    ${P0}<b>Not built yet, so not shown.</b> Voice messages. “Online”, read times and identity checks are not offered: the engine cannot tell them.</p>`;
 }
 
 const isMac =/Mac|iPhone|iPad/.test(navigator.platform), modKey = isMac ? "⌘" : "Ctrl";
@@ -1207,6 +1249,13 @@ const qrPic = (text, alt) => { const q = qr(text); if (!q) return `${P0}This is 
   const n = q.length + 8, c = document.createElement("canvas"), g = c.getContext("2d"); c.width = c.height = n * 4; g.fillStyle = "#fff"; g.fillRect(0, 0, n * 4, n * 4); g.fillStyle = "#000";
   q.forEach((r, y) => r.forEach((b, x) => { if (b) g.fillRect(x * 4 + 16, y * 4 + 16, 4, 4); })); return `<img class="qr" src="${c.toDataURL()}" alt="${alt}"${n > 40 ? ' style="width:240px"' : ""}>`; };
 /* ---------- about: the address of this build, licences, privacy ---------- */
+let UPD = 0;   // a newer page was seen at this address
+async function updCheck(force) {   // the page asks its own address again, at most every half hour while it is in front, and compares the SHA-256 with the bytes it was served. A newer page is never swapped in: it is said once, and used when the page is opened again (Settings.activates)
+  if (UPD || HS || location.protocol === "file:" || document.hidden && !force) return; const mine = await buildAddr(); if (!mine) return; let now = "";
+  try { const r = await fetch(location.href.split("#")[0], { cache: "no-store" }); if (!r.ok) return; const b = await r.arrayBuffer(); if (!new TextDecoder().decode(b.slice(0, 2000)).includes("<title>Holo Messenger")) return;   // read whole, and a page of this app: anything else says nothing
+    now = "sha256:" + [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map(x => x.toString(16).padStart(2, "0")).join(""); } catch (e) { return; }
+  if (now === mine || UPD) return; UPD = 1;
+  toastMsg("A new version is ready", "It is used the next time this page is opened. Your chats stay in this browser.", [["Reload now", () => { if (activates(1, 1)) location.reload(); }], ["Later", () => {}]], 0); }
 let BUILD = null;   // worked out once, from the bytes the browser was served
 const buildAddr = () => BUILD || (BUILD = location.protocol === "file:" || HS ? Promise.resolve("") : fetch(location.href.split("#")[0]).then(r => r.arrayBuffer()).then(b => crypto.subtle.digest("SHA-256", b))
   .then(d => "sha256:" + [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, "0")).join("")).catch(() => ""));
@@ -1270,7 +1319,7 @@ function emPaint(root) {   // every text node under root: each emoji sequence Re
 document.addEventListener("error", e => { const t = e.target; if (t.className === "em") { EM.files.set(emName(t.alt), -1); t.replaceWith(t.alt); } }, true);   // a graphic that fails to load: the system's emoji
 if (RGI) { new MutationObserver(rs => { for (const r of rs) if (r.type === "characterData") emPaint(r.target); else r.addedNodes.forEach(n => n.className !== "em" && emPaint(n)); }).observe(document.body, { childList: true, subtree: true, characterData: true }); emPaint(document.body); }
 const preview = r => { const e = last(r); if (!e) return ""; if (e.t === "s") return esc(sysText(e, r));   // RoomList.previewKind: the row names what the newest message is: its text, or a note that it was deleted or cannot be shown. Message content version 1 holds text only
-  const own = e.from === "me", t = esc(e.body.replace(/\s+/g, " ")), g = e.gone ? "Message deleted" : e.unk ? "Message cannot be shown" : "";
+  const own = e.from === "me", t = esc(e.body.replace(/\s+/g, " ")) || (e.att ? ATT.word[e.att[0].kind] + (e.att.length > 1 ? ` and ${e.att.length - 1} more` : "") : ""), g = e.gone ? "Message deleted" : e.unk ? "Message cannot be shown" : "";
   return (previewTicks(own ? 1 : 0, unread(r) > 0 ? 1 : 0) ? tick(e) : "") + esc(r.dm ? "" : own ? "You: " : first(e.from) + ": ") + (g ? `<i>${g}</i>` : t); };
 const CHANGE = ["created", "join", "leave", "invited", "removed", "banned", "renamed", "topic", "picture"];   // the nine changes the model names, by its codes 0 to 8; any other kind is code 9
 const sysText = (e, r) => { const w = e.from === "me" ? "You" : first(e.from), k = CHANGE.indexOf(e.kind), to = e.to ? first(e.to) : "someone";   // Timeline.systemLine picks the sentence: never an empty line
@@ -1348,15 +1397,16 @@ function saveDraft() { const ta = $("#ta"); if (!ta || !S.cur) return; const d =
 function drawRoom() {
   const r = R(S.cur), el = $("#room"); dropSel();
   if (r && r.eng) r._inv = engRoomState(r);   // what engRedraw compares, so the first redraw after opening does not build the room again
-  if (!r) { S.edit = null; el.innerHTML = `<div class="home"><div><p>Pick a chat to read it here.</p><div><button class="btn primary" data-home>New chat</button></div></div></div>`; showBtn(); return; }
+  if (!r) { S.edit = null; el.innerHTML = `<div class="home"><div><p>Pick a chat to read it here.</p><div><button class="btn primary" data-home>New chat</button> <button class="btn" data-homegroup>New group</button></div></div></div>`; showBtn(); return; }
   el.innerHTML = `<div class="bar" id="rbar"></div>
     <div id="banner" hidden>${I.wifi}<span class="grow" id="bannerText"></span><span id="bannerActs" class="quick"></span></div>
     <div id="tl" tabindex="-1"></div>
-    <div id="comp"><div id="pop" class="pop" hidden></div><div class="crow"><div class="cbox"><div class="ctx" id="ctx" hidden></div>
+    <div id="comp"><div id="pop" class="pop" hidden></div><div id="upbar" role="status" hidden></div><div class="crow"><div class="cbox"><div class="ctx" id="ctx" hidden></div><div id="stg" hidden></div>
     <div class="cin"><button class="icon" data-emoji aria-label="Emoji" title="Emoji">${I.smile}</button>
-    <textarea id="ta" rows="1" placeholder="Message" aria-label="Message"></textarea></div></div>
-    <button id="send" disabled></button></div></div>`;   // no attach button: message content version 1 holds text only
+    <textarea id="ta" rows="1" placeholder="Message" aria-label="Message"></textarea>${!r.q ? `<button class="icon" data-attach aria-label="Attach" title="Attach (${modKey} Shift U)">${I.plus}</button>` : ""}</div></div>
+    <button id="send" disabled></button></div></div>`;   // the attach button where the engine seals files (uor-comms #49); not in Q's chat, which is not on the network
   if (r.invite) $("#comp").innerHTML = '<div class="ro">Join this group to send messages.</div>';
+  else if (r.dm && blocked(r.dm)) $("#comp").innerHTML = `<div class="ro" role="status">You blocked ${esc(U[r.dm].n)}. <button class="btn small" data-pa="unblock:${r.dm}">Unblock</button> to send them a message.</div>`;
   else if (r.ousted) $("#comp").innerHTML = `<div class="ro" role="status">${esc(engOustedWhy(r))}</div>`;   // removed or banned on the engine: read-only, with the reason
   else if (!maySend(r)) $("#comp").innerHTML = `<div class="ro">Your role in this group is too low to send messages.</div>`;   // the composer says why it is off
   $("#comp").insertAdjacentHTML("beforeend", '<button id="toEnd" hidden></button>');   // it sits on the composer, however tall that grows
@@ -1486,7 +1536,7 @@ function drawTimeline(toEnd) {
     const sel = MSEL.has(e.id) ? solo ? 2 : 1 : 0;
     const gap = items.length && items[items.length - 1][0][0] === "m" ? gapAfter(firstOf ? 1 : 0, lastRx) : 0, hr = Object.values(e.rx).some(v => v.length) ? 1 : 0; lastRx = hr;   // Timeline.gapAfter, from the bubble drawn just before; after a day or change line that line keeps its own space
     let key = e._k;   // the key is kept on the event and worked out again only when the event or its place changed
-    if (!key || e._f !== firstOf || e._g !== gap || e._e !== S.epoch) { e._f = firstOf; e._g = gap; e._e = S.epoch; key = e._k = "m" + e.id + keyOf([gap, e.body, e.edited ? 1 : 0, e.status, firstOf ? 1 : 0, JSON.stringify(e.rx), q ? q.from + q.body + (q.gone ? 1 : 0) + U[q.from].n : "", U[e.from].n, ghost(e), e.notice ? 1 : 0, e.fwd ? 1 : 0, e.unk ? 1 : 0, e.wait ? 1 : 0, sel].join("\u0001")); }
+    if (!key || e._f !== firstOf || e._g !== gap || e._e !== S.epoch) { e._f = firstOf; e._g = gap; e._e = S.epoch; key = e._k = "m" + e.id + keyOf([gap, e.body, e.edited ? 1 : 0, e.status, firstOf ? 1 : 0, JSON.stringify(e.rx), q ? q.from + q.body + (q.gone ? 1 : 0) + U[q.from].n : "", U[e.from].n, ghost(e), e.notice ? 1 : 0, e.fwd ? 1 : 0, e.unk ? 1 : 0, e.wait ? 1 : 0, sel, attKey(e)].join("\u0001")); }
     prev = e;
     items.push([key, () => { const g = ghost(e), side = bubbleSide(own ? 1 : 0), n = U[e.from].n, rxs = Object.entries(e.rx).filter(([k, v]) => v.length && rxKey(k));
       const uns = e.unk ? unsupportedShown(0, 1) : 0, txt = g ? `<span class="undec">${uns ? I.info : ""}${g}</span>` : e.body.startsWith("/me ") ? `<i>${esc(first(e.from))} ${rich(e.body.slice(4), r)}</i>` : rich(e.body, r), tk = own && tick(e);
@@ -1494,7 +1544,7 @@ function drawTimeline(toEnd) {
       return `<div class="msg${side ? " own" : ""}${firstOf ? " first" : ""}${gap ? " g" + gap : ""}${hr ? " hr" : ""}${sel ? " sel" : ""}" data-id="${e.id}">${grp && !side ? firstOf ? `<button class="mav" data-user="${e.from}" tabindex="-1" aria-label="${esc(n)}">${av(n)}</button>` : '<span class="mav"></span>' : ""}<div class="mc">${sel === 2 && messageAction("react", own, true, mod, failed) ? `<div class="qrow" role="group" aria-label="React">${EMOJI.slice(0, quickReactions()).map(([k]) => `<button data-q="${k}" aria-label="React with ${k}"${(e.rx[k] || []).includes("me") ? ' class="on"' : ""}>${k}</button>`).join("")}<button data-q="" aria-label="More emoji" title="More emoji">${I.plus}</button></div>` : ""}
       <div class="bub${tailShown(firstOf ? 1 : 0) ? " tail" : ""}${uns ? " uns" : ""}">${grp && !side && firstOf ? `<button class="nm" data-user="${e.from}" style="color:color-mix(in srgb,hsl(${hue(n)} 70% 50%) 72%,var(--ink))">${esc(n)}</button>` : ""}${e.fwd ? '<div class="fw">Forwarded</div>' : ""}
       ${q ? `<button class="quote" data-jump="${q.id}"><b>${esc(q.from === "me" ? "You" : first(q.from))}</b><span>${esc(q.gone ? "Message deleted" : q.body)}</span></button>` : ""}
-      ${!timeOnMedia(0, txt ? 1 : 0) ? `<div class="body${emojiOnly(e.body) ? " big" : ""}${e.notice ? " nt" : ""}">${txt}${meta()}</div>` : meta(1)}${e.gone ? "" : `<button class="chv" data-act="more" aria-label="Message menu" title="Menu">${I.down}</button>`}</div>
+      ${e.att && !g ? rowAtt(e) : ""}${!timeOnMedia(e.att && !g ? 1 : 0, txt ? 1 : 0) ? `<div class="body${emojiOnly(e.body) ? " big" : ""}${e.notice ? " nt" : ""}">${txt}${meta()}</div>` : meta(1)}${e.gone ? "" : `<button class="chv" data-act="more" aria-label="Message menu" title="Menu">${I.down}</button>`}</div>
       ${rxs.length ? `<button class="rxc${rxs.some(([, v]) => v.includes("me")) ? " mine" : ""}" data-rxall aria-label="Reactions: ${rxs.map(([k, v]) => esc(k) + " " + v.length).join(", ")}. Show who reacted">${rxs.length > 1 ? rxs.slice(0, 3).map(x => `<i>${esc(x[0])}</i>`).join("") : esc(rxs[0][0])}${reactionCountShown(rxs.reduce((a, x) => a + x[1].length, 0)) ? `<span>${rxs.reduce((a, x) => a + x[1].length, 0)}</span>` : ""}</button>` : ""}</div>${!e.gone && messageAction("react", own, true, mod, failed) ? `<button class="rxb" data-rxb aria-label="React" title="React">${I.smile}</button>` : ""}</div>`; }]);
   }
   flush();
@@ -1526,7 +1576,7 @@ function onScroll() {
   drawTimeline(); const b = a && (a.isConnected ? a : a.dataset.id && tl.querySelector(`.msg[data-id="${a.dataset.id}"]`)); if (b) tl.scrollTop = b.offsetTop + b.offsetHeight - off;   // the row in view is found again by its message when its key changed (it now groups with a row added above)
 }
 function grow() { const ta = $("#ta"), r = R(S.cur), cx = $("#ctx"), b = $("#send"); if (!ta) return; ta.style.height = "auto"; const cs = getComputedStyle(ta), lh = parseFloat(cs.lineHeight) || 22, pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom), lines = Math.round((ta.scrollHeight - pad) / lh), rows = composerRows(lines); ta.style.height = rows * lh + pad + "px"; ta.style.overflowY = lines > rows ? "auto" : "hidden";   // Composer.composerRows: the field grows from one line to five, then scrolls
-  const e = S.edit && r && r.ev.find(x => x.id === S.edit), has = !!ta.value.trim(), kind = e ? "save" : mainButton(has, FEATURES.voice);   // Composer.mainButton: one round button, quiet until there is something to send. While an edit is open it saves. A microphone is never drawn while voice is not built
+  const e = S.edit && r && r.ev.find(x => x.id === S.edit), has = !!ta.value.trim() || !e && STG.some(x => x.r === S.cur), kind = e ? "save" : mainButton(has, FEATURES.voice);   // Composer.mainButton: one round button, quiet until there is something to send. While an edit is open it saves. A microphone is never drawn while voice is not built
   if (b.dataset.k !== kind) { const t = e ? "Save" : "Send"; b.dataset.k = kind; b.innerHTML = e ? I.check : I.send; b.setAttribute("aria-label", t); b.title = touch ? t : `${t} (${S.set.modSend ? modKey + " Enter" : "Enter"})`; }
   b.disabled = !has;
   if (!r || !cx) return; let p = $("#pre"); const h = rich(ta.value, r), on = h !== esc(ta.value);   // how the message will look, shown once it holds a name, a link or formatting
@@ -1534,7 +1584,7 @@ function grow() { const ta = $("#ta"), r = R(S.cur), cx = $("#ctx"), b = $("#sen
   if (p) { p.hidden = !on; if (on) p.innerHTML = h; } }
 function drawCtx() {   // what is being answered, or edited, docks on top of the field, inside the same shape
   const c = $("#ctx"), r = R(S.cur); if (!c) return; const id = S.edit || S.mode && S.mode.id, e = id && r.ev.find(x => x.id === id);
-  c.hidden = !e; if (!e) return;
+  drawStg(); drawUp(); c.hidden = !e; if (!e) return;
   c.innerHTML = `<span class="grow" style="min-width:0"><b>${S.edit ? "Editing" : "Replying to " + esc(e.from === "me" ? "yourself" : first(e.from))}</b><span>${esc(e.body)}</span></span><button class="icon" data-cancel aria-label="Cancel">${I.x}</button>`;
 }
 function drawPop() { const p = $("#pop"); if (!p) return; p.hidden = !S.pop; if (S.pop) p.innerHTML = S.pop.items.map((o, i, l) => `${i && l[i - 1].g === o.g ? "" : `<div class="sect" style="padding:4px 8px">${o.g}</div>`}<button class="o${i === S.pop.idx ? " on" : ""}" data-sug="${i}">${o.html}</button>`).join(""); }
@@ -1549,7 +1599,8 @@ const linkOf = e => e.body.includes("http") && (/https?:\/\/[^\s)]+/.exec(e.body
 const shared = r => r.ev.filter(e => e.t === "m" && !e.del && !e.gone && linkOf(e));   // the links a chat holds, among the messages loaded
 const personRows = id => { const me = id === "me";   // what is known of a person, the same rows in a chat's info and on a person's card
   return (me ? "" : irow(`data-pa="name:${id}"`, I.edit, "Name only you see", U[id].named ? esc(U[id].n) : "Add name")) + irow(`data-pa="copy:${id}"`, I.copy, "Holo ID", esc(shortId(addrFor(id))))
-    + (!me && inviteRooms(id).length ? irow(`data-pa="invite:${id}"`, I.addp, "Invite to a group") : ""); };
+    + (!me && inviteRooms(id).length ? irow(`data-pa="invite:${id}"`, I.addp, "Invite to a group") : "")
+    + (me ? "" : irow(`data-pa="share:${id}"`, I.qr, "Share contact", "Copy a link that opens their card") + irow(`data-pa="${blocked(id) ? "unblock" : "block"}:${id}"`, I.x, blocked(id) ? "Unblock" : "Block", blocked(id) ? "Blocked in this browser" : "Stop their direct messages and invitations", blocked(id) ? "" : " bad")); };
 function drawPanel() {
   if (S.panel && R(S.cur) && R(S.cur).q) S.panel = false;   // Q's chat has no info panel
   const p = $("#panel"), r = R(S.cur), docked = panes(innerWidth) === 3, old = $("#mq"), keep = old && !old.hidden ? old.value : null, kf = old && document.activeElement === old;      // Layout.rightPanelMode. A redraw keeps the search for a person, and how far the screen was scrolled
@@ -1703,7 +1754,8 @@ function guardLeave(e, then) {
 
 /* ---------- menus ---------- */
 /* ---------- emoji picker with search and recents ---------- */
-function picker(anchor, onPick) {   // every emoji: a sheet on a phone, a box at its button on a wide screen
+function picker(anchor, onPick, text) {   // text: the emoji go into the message box, so the picker stays open for the next one
+   // every emoji: a sheet on a phone, a box at its button on a wide screen
   const low = surfaceFor(1, panes(innerWidth)) === 1, rec = store.get("hm-emoji", []), p = document.createElement("div"); p.className = "pk"; let tone = store.get("hm-tone", ""); const TONES = ["", "🏻", "🏼", "🏽", "🏾", "🏿"];
   if (low) sheet(`<header><h3>Emoji</h3>${CLOSE}</header><div class="c"></div>`, sc => $(".c", sc).append(p)); else { closeOverlay(); lastFocus = anchor; p.id = "picker"; document.body.append(p); }
   const sk = ([e, n, c]) => { const a = toneApplied(c === 1 ? 1 : 0, TONES.indexOf(tone) < 0 ? 6 : TONES.indexOf(tone)); return [a ? e.replace("️", "") + TONES[a] : e, n]; };   // Composer.toneApplied: a skin tone applies to hands only, and a tone that is not one of the five is ignored
@@ -1712,11 +1764,12 @@ function picker(anchor, onPick) {   // every emoji: a sheet on a phone, a box at
   const draw = () => { const q = $("#eq", p).value.trim().toLowerCase(), hit = EMOJI.filter(([, n]) => n.includes(q)).map(sk), sec = pickerSection(q.length, rec.length, hit.length);   // Composer.pickerSection
     $("#eg", p).innerHTML = sec === 3 ? grid(hit) : sec === 4 ? '<div class="empty">No emoji match.</div>' : (sec === 1 ? sect("Recent") + grid(rec.map(k => [k, (EMOJI.find(x => k.startsWith(x[0].replace("️", ""))) || [0, k])[1]])) : "") + ECAT.map((t, c) => sect(t) + grid(EMOJI.filter(x => x[2] === c).map(sk))).join("");
     $("#et", p).innerHTML = TONES.map((t, i) => `<button data-tone="${t}" aria-pressed="${t === tone}" aria-label="Skin tone ${i + 1} of 6" style="font-size:1rem${t === tone ? ";background:var(--sel)" : ""}">✋${t}</button>`).join(""); };
-  draw(); const b = anchor && anchor.isConnected ? anchor.getBoundingClientRect() : { top: innerHeight / 2, bottom: innerHeight / 2, left: innerWidth / 2 - 148 };
-  if (!low) { p.style.left = Math.max(8, Math.min(innerWidth - 304, b.left)) + "px"; p.style.top = Math.max(8, Math.min(b.top > p.offsetHeight + 12 ? b.top - p.offsetHeight - 4 : b.bottom + 4, innerHeight - p.offsetHeight - 8)) + "px"; }
+  draw(); const b = anchor && anchor.isConnected ? anchor.getBoundingClientRect() : { top: innerHeight / 2, bottom: innerHeight / 2, left: innerWidth / 2 - 170 };
+  if (!low) { p.style.left = Math.max(8, Math.min(innerWidth - 348, b.left)) + "px"; p.style.top = Math.max(8, Math.min(b.top > p.offsetHeight + 12 ? b.top - p.offsetHeight - 4 : b.bottom + 4, innerHeight - p.offsetHeight - 8)) + "px"; }
   $("#eq", p).oninput = draw; p.onmouseover = p.onfocusin = e => { const x = e.target.closest("[data-e]"); if (x) $("#ep", p).textContent = x.dataset.e + " " + x.title; };
   p.onclick = e => { let x = e.target.closest("[data-tone]"); if (x) { e.stopPropagation(); tone = x.dataset.tone; store.set("hm-tone", tone); draw(); $(`[data-tone="${tone}"]`, p).focus(); return; }
-    x = e.target.closest("[data-e]"); if (!x) return; const k = x.dataset.e; store.set("hm-emoji", [k, ...rec.filter(y => y !== k)].slice(0, recentsAfterPick(rec.length, rec.includes(k) ? 1 : 0))); closeOverlay(); onPick(k); };
+    x = e.target.closest("[data-e]"); if (!x) return; const k = x.dataset.e; const kept = [k, ...rec.filter(y => y !== k)].slice(0, recentsAfterPick(rec.length, rec.includes(k) ? 1 : 0)); store.set("hm-emoji", kept);
+    if (pickerStaysOpen(text ? 0 : 1)) { e.stopPropagation(); rec.splice(0, rec.length, ...kept); onPick(k); } else { closeOverlay(); onPick(k); } };   // Composer.pickerStaysOpen: open for text, closed after a reaction
   if (!touch) $("#eq", p).focus();   // Composer.recentsAfterPick, above: at most eight are kept, and picking one that is there adds none
 }
 /* ---------- the shell: the tabs, the You screen, the home menu, what a chat row can do ---------- */
@@ -1755,7 +1808,7 @@ function youSub(t) {   // one settings screen. Every setting sits under the head
   if (t === "account") return act("You chat as your Prism ID", "Your devices hold it, and its recovery kit brings it back. Devices, in You, links, lists and removes them.", "")
     + irow("data-acname", I.edit, "Your name", (U.me.n === "You" ? "Not set" : esc(U.me.n)) + " · people in your chats see it") + irow("data-acpic", I.photo, "Your picture", (U.me.pic ? "Set" : "Not set") + " · people in your chats see it")
     + "<hr>" + irow("data-signout", I.out, "Sign out", "Deletes your chats and settings from this browser", " bad");
-  if (t === "privacy") return sw("rcSend", "Send read receipts", "Off: nobody sees when you have read their messages, and you do not see when others have read yours. Unread counts stay.") + sw("tySend", "Send typing notices", "Seen by people connected to you. Never stored.") + sw("tyShow", "Show typing notices")
+  if (t === "privacy") return (() => { const l = Object.keys(U).filter(id => id !== "me" && blocked(id)); return `<div class="grp"><h4>Blocked people</h4>${l.length ? l.map(id => `<div class="mem">${pav(id)}<span class="grow">${esc(U[id].n)}</span><button class="btn small" data-pa="unblock:${id}">Unblock</button></div>`).join("") : "<div>Nobody. Block someone from their card.</div>"}<small>Kept in this browser only.</small></div>`; })() + sw("rcSend", "Send read receipts", "Off: nobody sees when you have read their messages, and you do not see when others have read yours. Unread counts stay.") + sw("tySend", "Send typing notices", "Seen by people connected to you. Never stored.") + sw("tyShow", "Show typing notices")
     + sw("passOn", "Pass messages on for my chats") + `<div class="yp" style="padding-top:0;color:var(--ink3);font-size:var(--preview)">${explain(...PASSON)}</div>` + `<hr><div class="yp">${privacyText()}</div>`;
   if (t === "chats") return (HS ? "" : seg("Theme", "theme2", [["system", "System"], ["light", "Light"], ["dark", "Dark"]], S.set.theme)) + sw("contrast", "High contrast")
     + `<div class="set col"><span>Text size<small>12 to 24; 16 is your device's size.</small></span><div class="quick" style="justify-content:flex-start;align-items:center"><button class="btn" data-font2="-1" aria-label="Smaller">A−</button><input class="pin" type="number" id="fz" min="12" max="24" value="${S.set.size}" aria-label="Text size in px" style="width:72px;padding:0 4px;text-align:center"><button class="btn" data-font2="1" aria-label="Larger">A+</button></div></div>`
@@ -1784,7 +1837,7 @@ function youSub(t) {   // one settings screen. Every setting sits under the head
     ${S.perf.open != null ? `${P0}Measured on this device, script time: last chat opened in ${S.perf.open.toFixed(1)} ms; last timeline update ${S.perf.draw.toFixed(1)} ms, building ${S.perf.built} of ${S.perf.rows} rows shown from ${S.perf.total} messages${S.perf.send != null ? `; last send ${S.perf.send.toFixed(1)} ms` : ""}${S.perf.list != null ? `; last chat list update ${S.perf.list.toFixed(1)} ms, building ${S.perf.lb} of ${S.perf.ln} rows` : ""}.</p>` : ""}
     <div class="grp"><h4>This build (sha256 of this page as served)</h4><div class="addr" id="ba">Working it out…</div></div></div>${irow('data-legal="lic"', fileIcon, "Licences")}${irow('data-legal=""', I.lock, "Privacy")}`;
 }
-const readAll = () => { S.rooms.forEach(r => { if (!r.invite) { r.lastRead = Date.now(); engMarkRead(r, 1); } }); drawList(); };
+const readAll = () => { S.rooms.forEach(r => { if (!r.invite) { delete r.um; r.lastRead = Date.now(); engMarkRead(r, 1); } }); drawList(); };
 function homeMenu() {   // anchored to its button, and only entries that lead somewhere
   const b = $("#moreBtn").getBoundingClientRect(), n = S.rooms.reduce((a, r) => a + unread(r), 0), it = { 0: ["New group", createRoom], 3: ["Read all", readAll], 4: ["Settings", () => settings()] };   // by Layout.overflowItem's numbers. 1, linked devices, and 2, starred, get their entries when they are built
   menuAt(b.right, b.bottom, Object.keys(it).map(i => overflowItem(+i, FEATURES.groups, FEATURES.devices, FEATURES.starred, n) ? `<button data-c="${i}" role="menuitem">${it[i][0]}</button>` : "").join(""), c => it[c][1](), 1); $("#menu").dataset.h = 1;
@@ -1798,10 +1851,11 @@ function leaveDlg(l, after) { l = l.filter(x => !x.q); if (!l.length) return; co
     () => { for (const x of l) { x.left = 1; engAct("leaving " + x.name, () => EN.me.engine.leave(x.room)).then(ok => { if (!ok) x.left = 0; }); } if (after) after(); redraw(); }); }   // a chat goes once the engine admits the leave
 function chatMenu(l, x, y, after, right, bar) {   // what a chat row can do. From the bar over selected chats it leaves out what the bar already holds
   const r = l[0], one = l.length === 1, n = l.some(r => unread(r) > 0), pin = l.some(r => !r.pin), fav = l.some(r => !r.fav), ck = on => on ? I.check : "<svg></svg>";
-  menuAt(x, y, `${n ? '<button data-c="read">Mark as read</button>' : ""}${bar ? "" : `<button data-c="pin">${pin ? "Pin" : "Unpin"}</button>`}<button data-c="fav">${fav ? "Add to favourites" : "Remove from favourites"}</button>
+  menuAt(x, y, `${n ? '<button data-c="read">Mark as read</button>' : l.some(r => !r.invite && !r.q) ? '<button data-c="unread">Mark as unread</button>' : ""}${bar ? "" : `<button data-c="pin">${pin ? "Pin" : "Unpin"}</button>`}<button data-c="fav">${fav ? "Add to favourites" : "Remove from favourites"}</button>
     ${one && !r.q ? `${!r.dm && engCanAny(r, "invite") ? '<button data-c="invite">Invite people</button>' : ""}<button data-c="set">${r.dm ? "Chat" : "Group"} settings</button><button data-c="details">Info</button><hr><div class="sect">Notify me about</div>${LEVELS.map(([v, t]) => `<button data-c="n:${v}" role="menuitemradio" aria-checked="${r.level === v}">${ck(r.level === v)}${t}</button>`).join("")}` : ""}${bar || l.some(x => x.q) ? "" : '<hr><button data-c="leave" style="color:var(--bad)">Leave</button>'}`, a => {
     if (a === "leave") return leaveDlg(l, after);
-    if (a === "read") for (const r of l) { r.lastRead = Date.now(); engMarkRead(r, 1); }   // no Mark as unread: a read marker only moves forward (uor-comms #41)
+    if (a === "read") for (const r of l) { delete r.um; r.lastRead = Date.now(); engMarkRead(r, 1); }
+    else if (a === "unread") { for (const r of l) if (!r.invite && !r.q) r.um = 1; }   // a mark kept in this browser only: the engine's read marker only moves forward (uor-comms #41), so nobody else sees it and what they were told you read stands
     else if (a === "pin") setPin(l, pin); else if (a === "fav") l.forEach(r => { r.fav = fav; }); else if (a[1] === ":") setLevel(r, a.slice(2));
     else { if (after) after(); openRoom(r.id); a === "invite" ? invitePeople() : a === "set" ? editRoom() : (S.panel = true, drawPanel()); return; }
     if (after) after(); saveUi(); drawList(); drawPanel(); }, right);
@@ -1927,6 +1981,7 @@ const privacyText = () => { const g = (t, x) => `<div class="grp"><h4>${t}</h4><
   return g("What is kept", "In this browser: every chat and message, the names you give people, your settings, and each chat's marks, draft and how far you have read. Pinned chats and notification levels also go to your other devices, sealed to your Prism ID.")
     + g("What is sent", "Your messages, edits, reactions, deletions and group changes, to the browsers in that chat. To find each other, browsers use ntfy.sh, a public server; the people you connect to and a public Google server see your network address. Never the names you give: they stay here.")
     + g("End-to-end encrypted", "Your messages, edits and reactions travel and are stored sealed; only the devices of the people in the chat hold the keys. A chat's name, description and picture, and who is in it, are not sealed.")
+    + g("This device's key", (() => { try { const k = EN.me.engine.keys.publicKey, h = EN.lib.ev.hex(EN.lib.hash(k)).slice(0, 32).match(/.{4}/g).join(" "); return `<span class="addr" id="devkey" style="display:block">${h}</span>The start of the BLAKE3 of this device's X-Wing public key. Other devices seal the keys of your chats to it; it is made again only if this device starts fresh.`; } catch (e) { return "Made when the chats start."; } })())
     + g("Deleted once", "Data kept by an earlier test version of this page, if any, was deleted on first load. Your chats were not touched.")
     + g("How to remove it", "Sign out, in You under Account. It deletes all of the above from this browser for good."); };
 
@@ -1948,6 +2003,9 @@ function personAct(a, id, v, at) {   // what a row or a quick action does to a p
   if (a === "msg") startDm(id);
   else if (a === "edit") nameDlg("me");
   else if (a === "name") nameDlg(id);
+  else if (a === "block") blockDlg(id);
+  else if (a === "unblock") setBlock(id, false);
+  else if (a === "share") copyText(prInvite(PAGE, EN.lib.ev.unhex(u.eid)), "Contact link copied", `Whoever opens it can reach ${n1}, so share it only as they would.`);   // a person's link: their Prism id, as their own invite link writes it
   else if (a === "mention") { closeOverlay(); const ta = $("#ta"); if (ta) { ta.setRangeText("@" + tagOf(id) + " ", ta.selectionStart, ta.selectionEnd, "end"); grow(); ta.focus(); } }
   else if (a === "copy") copyText(addr, "Holo ID copied", "");
   else if (a === "invite") choose(`Invite ${n1} to`, inviteRooms(id).map(x => `<button class="o" data-invto="${x.id}">${rav(x)}<span class="grow">${esc(x.name)}</span></button>`).join(""), root => root.addEventListener("click", e => { const b = e.target.closest("[data-invto]"); if (b) { e.stopPropagation(); engInvite(R(b.dataset.invto), [id]); } }), at);
@@ -2091,9 +2149,9 @@ function whyDlg(ev, mode) { const r = R(S.cur), lock = mode === "lock" || !ev, i
   dialog(`<header><h3>${lock ? "Messages are end-to-end encrypted" : info ? "Message info" : st[0]}</h3>${CLOSE}</header><div class="c">${body}</div>${f ? '<footer><button class="btn danger" id="wr">Remove</button><button class="btn primary" id="wt" autofocus>Try again</button></footer>' : wait ? '<footer><button class="btn" data-close>Close</button><button class="btn primary" id="wt" autofocus>Try again</button></footer>' : ""}`,
     sc => { if (wait) $("#wt", sc).onclick = () => { closeOverlay(); engOp(() => EN.me.engine.retry(EN.lib.ev.unhex(ev.addr))).then(() => engSched(), er => engAct("sending it again", () => { throw er; })); };
       if (f) { $("#wt", sc).onclick = () => { closeOverlay(); retry(ev); }; $("#wr", sc).onclick = () => { closeOverlay(); rmFail(ev); }; } }); }
-function fwdDlg(l, at) { l = [].concat(l).filter(ev => ev.body && !ev.gone); const rs = S.rooms.filter(x => !x.q && !x.invite && !x.ousted && maySend(x));   // a copy of the text, sent through the engine as a new message marked forwarded
+function fwdDlg(l, at) { l = [].concat(l).filter(ev => (ev.body || ev.att) && !ev.gone); const rs = S.rooms.filter(x => !x.q && !x.invite && !x.ousted && maySend(x));   // a copy of the text, sent through the engine as a new message marked forwarded
   choose("Forward to", rs.map(x => `<button class="o" data-fwd="${x.id}">${rav(x)}<span class="grow">${esc(x.name)}</span></button>`).join(""), root => root.addEventListener("click", e => { const b = e.target.closest("[data-fwd]"); if (!b) return; e.stopPropagation(); const x = R(b.dataset.fwd);
-    for (const ev of l) engSend(x, ev.body, { fwd: 1 });
+    for (const ev of l) ev.att ? attForward(x, ev) : engSend(x, ev.body, { fwd: 1 });
     closeOverlay(); drawTimeline(); drawList(); drawBanner(); toastMsg("Forwarded", "A copy is in " + x.name + ".", [["Open", () => openRoom(x.id)]], 4000); }), at); }
 
 /* ---------- reading a picture code; signing out; no connection ---------- */
@@ -2127,7 +2185,7 @@ function openRoom(id, quiet) { myTyping(false);
   S.edit = null; S.edWas = "";
   S.cur = id; S.mode = S.rep[id] || null; S.pop = null;
   const r = R(id), n = unread(r); if (r.invite) S.panel = false;
-  r.seenLine = n ? r.lastRead : 0; r.lastRead = Date.now(); r.lo = null; r.nb = 0; r.un = n;   // the pill marks what was unread when the chat was opened, never a message that comes in while reading
+  delete r.um; r.seenLine = n ? r.lastRead : 0; r.lastRead = Date.now(); r.lo = null; r.nb = 0; r.un = n;   // the pill marks what was unread when the chat was opened, never a message that comes in while reading
   $("#app").classList.add("in-room");
   drawRoom(); if (n) toUnread();
   drawList(); drawPanel();
@@ -2147,19 +2205,116 @@ const gotoMsg = id => { closeOverlay(); hidePanel(); jump(id); };
 const makeRoom = (x, then) => engMakeRoom(x, then);
 
 /* ---------- writing and sending ---------- */
+/* ---------- media (uor-comms #49, decision 33; host/README.md engine.attach and engine.file): up to four files per message, each 1 byte to 25 MB, none in an edit. A file is sealed like message
+   content, its name and type with it, and kept in this browser's store; a member's browser fetches it by address when it is opened, and a picture's small thumbnail when the message is shown ---------- */
+const ATT = { max: 4, bytes: 25 * 1024 * 1024, word: ["Photo", "Video", "Audio", "File"] };
+const UPS = new Set();          // own messages whose files are being read and sealed, each with e.up: how many, how many done, the file in hand, and stop once Cancel was pressed
+const STG = [];              // what waits in the composer for the next message: { r: the chat, f: the File, kind, url: an object URL of a picture or video }
+const FILES = new Map();     // by address: { url, name, type } once fetched and opened; { got, total, stop } while it is fetched; { bad: 1 } when no connected browser gave it
+const THUMB = new Map();     // by address: a thumbnail as a data URL, "" while it is asked for
+const attKind = f => /^image\/(png|jpeg|gif|webp|avif)$/.test(f.type) ? 0 : /^video\//.test(f.type) ? 1 : /^audio\//.test(f.type) ? 2 : 3;
+const attSender = e => e.from === "me" ? EN.me.identity : EN.ids.get(e.from);
+const attKey = e => !e.att ? "" : e.att.map(a => { const f = FILES.get(a.a) || {}; return (a.a || "l") + (a.th && THUMB.get(a.th) ? "t" : "") + (f.url ? "u" : f.bad ? "b" : f.stop ? f.got : ""); }).join();
+function attStage(files) {   // files picked, pasted, dropped or photographed: checked against the engine's limits before anything is read
+  const r = R(S.cur); files = [...files || []]; if (!files.length || !r || r.q || !$("#ta")) return;
+  if (S.edit) return toastMsg("An edit carries no files", "Save or cancel the edit first.");
+  for (const f of files) { if (STG.filter(x => x.r === r.id).length >= ATT.max) { toastMsg(`Up to ${ATT.max} files in one message`, "Send these, then add the rest."); break; }
+    if (!f.size || f.size > ATT.bytes) { confirmDlg(f.size ? "This file is too large" : "This file is empty", explain(`${esc(f.name)}${f.size ? " is " + fmtSize(f.size) + "." : " holds nothing."}`, f.size ? "A file can be up to 25 MB." : "Choose another file.", "It was not added."), "OK", "primary", () => {}); continue; }
+    const kind = attKind(f); STG.push({ r: r.id, f, kind, url: kind < 2 ? URL.createObjectURL(f) : "" }); }
+  drawStg(); grow(); $("#ta").focus(); }
+function drawUp() {   // the upload bar over the composer: what is being sealed for this chat, and Cancel, which stops before the message is sent
+  const c = $("#upbar"); if (!c) return; const l = [...UPS].filter(e => e.up && e.up.r === S.cur); c.hidden = !l.length;
+  c.innerHTML = l.map(e => `<span class="grow">${e.up.stop ? "Cancelling…" : `Sealing ${Math.min(e.up.done + 1, e.up.n)} of ${e.up.n}: ${esc(e.up.name)}`}</span><button class="btn small" data-upx="${e.id}"${e.up.stop ? " disabled" : ""}>Cancel</button>`).join(""); }
+function drawStg() { const c = $("#stg"); if (!c) return; const l = STG.filter(x => x.r === S.cur); c.hidden = !l.length;   // what will be sent with the message: each file with its size and a way to take it out; the text in the box is its caption
+  c.innerHTML = l.map(x => `<span class="stg">${x.kind === 0 ? `<img src="${x.url}" alt="">` : x.kind === 1 ? `<video src="${x.url}" muted preload="metadata"></video>` : fileIcon}<span class="grow"><b>${esc(x.f.name)}</b><small>${fmtSize(x.f.size)}</small></span><button class="icon" data-unstage="${STG.indexOf(x)}" aria-label="Remove ${esc(x.f.name)}">${I.x}</button></span>`).join(""); }
+const attImage = (src, video) => new Promise(ok => {   // a picture's or a video's size, and a thumbnail of at most 320 px as JPEG; {} when the browser cannot read it
+  const el = document.createElement(video ? "video" : "img"), done = () => { try { const w = video ? el.videoWidth : el.naturalWidth, h = video ? el.videoHeight : el.naturalHeight; if (!w || !h) return ok({});
+      const k = Math.min(1, 320 / Math.max(w, h)), c = Object.assign(document.createElement("canvas"), { width: Math.max(1, Math.round(w * k)), height: Math.max(1, Math.round(h * k)) }); c.getContext("2d").drawImage(el, 0, 0, c.width, c.height);
+      c.toBlob(async b => ok({ w, h, dur: video && isFinite(el.duration) ? Math.min(4294967295, Math.round(el.duration * 1000)) : 0, th: b ? new Uint8Array(await b.arrayBuffer()) : null }), "image/jpeg", .7); } catch (e) { ok({}); } };
+  el.onerror = () => ok({}); setTimeout(() => ok({}), 8000);
+  if (video) { el.muted = true; el.preload = "auto"; el.onloadeddata = () => { el.currentTime = Math.min(.1, el.duration || 0); }; el.onseeked = done; } else el.onload = done; el.src = src; });
+function attThumb(e, a) { THUMB.set(a.th, ""); const paint = () => { e._k = null; const r = R(S.cur); if (r && r.ev.includes(e)) drawTimeline(); };
+  EN.me.engine.file(EN.lib.ev.unhex(a.th), attSender(e)).then(f => { if (f) { THUMB.set(a.th, engDataUrl(f.bytes)); paint(); } }, () => {}); }
+async function attGet(e, i) {   // engine.file: from this browser's store, else from a connected browser, opened with its sender's key. Its type decides nothing but how a picture, video or sound is played
+  const a = e.att[i]; if (!a || !a.a) return null; let have = FILES.get(a.a); if (have && have.url) return have; if (have && have.stop) return null;
+  const st = { got: 0, total: a.size, stop: new AbortController() }, paint = () => { e._k = null; const r = R(S.cur); if (r && r.ev.includes(e)) drawTimeline(); }; FILES.set(a.a, st); paint(); let last = 0;
+  const f = await EN.me.engine.file(EN.lib.ev.unhex(a.a), attSender(e), { signal: st.stop.signal, onProgress: (g, t) => { st.got = g; st.total = t || a.size; if (Date.now() - last > 250) { last = Date.now(); paint(); } } }).catch(() => null);
+  if (!f) { st.stop.signal.aborted ? FILES.delete(a.a) : FILES.set(a.a, { bad: 1 }); paint(); return null; }
+  have = { url: URL.createObjectURL(new Blob([f.bytes], { type: /^(image\/(png|jpeg|gif|webp|avif)|video\/[\w.+-]+|audio\/[\w.+-]+)$/.test(f.type) ? f.type : "application/octet-stream" })), name: f.name, type: f.type }; FILES.set(a.a, have); paint(); return have; }
+const attBox = a => { const k = a.w && a.h ? Math.min(1, 320 / a.w, 240 / a.h) : 0; return k ? ` style="width:${Math.max(96, Math.round(a.w * k))}px;aspect-ratio:${a.w}/${a.h}"` : ""; };
+function rowAtt(e) {   // a picture or a video shows its thumbnail and opens the viewer; a sound plays in place once fetched; any other file is a card that fetches it, then saves it
+  return `<div class="atts">${e.att.map((a, i) => { const f = a.a && FILES.get(a.a) || {}, th = a.local || a.th && THUMB.get(a.th) || "", sz = fmtSize(a.size), busy = f.stop ? `${fmtSize(f.got)} of ${fmtSize(f.total)}` : "";
+    if (a.th && !THUMB.has(a.th)) attThumb(e, a);
+    if (a.kind < 2) return `<button class="img" data-view="${e.id}:${i}" aria-label="${a.kind ? "Play video" : "Open photo"}, ${sz}"${attBox(a)}>${th ? a.local && a.kind ? `<video src="${th}" muted preload="metadata"></video>` : `<img src="${th}" alt="">` : `<span class="ph">${I.photo}</span>`}<span class="play">${a.kind ? "▶ " : ""}${busy || (f.bad ? "Not available now" : a.kind ? sz : "")}</span></button>`.replace('<span class="play"></span>', "");
+    if (a.kind === 2 && f.url) return `<audio class="media" controls preload="metadata" src="${f.url}"></audio>`;
+    return `<button class="file" data-file="${e.id}:${i}">${fileIcon}<span><b>${esc(f.name || a.name || ATT.word[a.kind])}</b><small>${f.bad ? "Not available now: no connected browser has it. Tap to try again" : busy || sz + (f.url ? a.kind === 2 ? "" : " · Save" : " · " + (a.kind === 2 ? "Tap to play" : "Tap to get it"))}</small></span></button>`; }).join("")}</div>`; }
+async function attOpen(e, i) {   // a card: fetch the file; a sound then plays in the chat, any other file is saved through the browser's own download
+  const a = e.att[i]; if (!a || !a.a) return; if ((FILES.get(a.a) || {}).bad) FILES.delete(a.a); const f = await attGet(e, i); if (!f || a.kind === 2) return;
+  const l = Object.assign(document.createElement("a"), { href: f.url, download: f.name || "file" }); document.body.append(l); l.click(); l.remove(); }
+async function viewer(e, i) {   // Render.viewerNext, viewerPreviousWraps, viewerArrowsShown: with several pictures or videos in the chat, the arrows and the arrow keys step through them and wrap at both ends
+  const r = R(S.cur), all = []; for (const x of r.ev) if (x.t === "m" && !x.del && !x.gone && x.att) x.att.forEach((a, j) => { if (a.kind < 2 && a.a) all.push([x, j]); });
+  const at = all.findIndex(([x, j]) => x === e && j === i), a = e.att[i]; if (at < 0) return; let z = 1, rot = 0; const key = e.id + ":" + i;
+  const go = d => { if (!viewerArrowsShown(all.length)) return; const n = all[d > 0 ? viewerNext(at, all.length) : viewerPreviousWraps(at) ? all.length - 1 : at - 1]; viewer(n[0], n[1]); };
+  dialog(`<header><h3 style="font-size:var(--preview);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" class="grow">${esc(e.from === "me" ? "You" : U[e.from].n)} · ${clock(e.ts)}</h3><button class="icon" id="zo" aria-label="Zoom out" title="Zoom out (−)"><b>−</b></button><button class="icon" id="zi" aria-label="Zoom in" title="Zoom in (+)"><b>+</b></button>
+    <button class="icon" id="ro" aria-label="Rotate" title="Rotate (R)">${I.reply}</button><button class="icon" id="vd" aria-label="Save" title="Save" disabled>${fileIcon}</button>${CLOSE}</header>
+    <div class="c" id="vb" data-v="${key}" style="overflow:hidden;touch-action:none;position:relative"><p id="vs" role="status" style="margin:0">Getting the ${a.kind ? "video" : "photo"}…</p>${viewerArrowsShown(all.length) ? `<button class="vgo" data-vgo="-1" aria-label="Previous" title="Previous (Left)">${I.down}</button><button class="vgo nx" data-vgo="1" aria-label="Next" title="Next (Right)">${I.down}</button><span class="vct">${at + 1} / ${all.length}</span>` : ""}</div>`, sc => {
+    sc.firstChild.classList.add("full"); const up = () => { const v = $("#vi", sc); if (v) v.style.transform = `scale(${z}) rotate(${rot}deg)`; }, zoom = f => { z = Math.max(.5, Math.min(8, z * f)); up(); };
+    $("#zi", sc).onclick = () => zoom(1.25); $("#zo", sc).onclick = () => zoom(.8); $("#ro", sc).onclick = () => { rot += 90; up(); };
+    sc.addEventListener("wheel", ev => { ev.preventDefault(); zoom(ev.deltaY < 0 ? 1.1 : 1 / 1.1); }, { passive: false });
+    sc.addEventListener("click", ev => { const b = ev.target.closest("[data-vgo]"); if (b) { ev.stopPropagation(); go(+b.dataset.vgo); } });
+    sc.onkeydown = ev => { const k = ev.key; k === "+" || k === "=" ? zoom(1.25) : k === "-" ? zoom(.8) : k === "r" ? (rot += 90, up()) : k === "ArrowLeft" ? go(-1) : k === "ArrowRight" && go(1); }; });
+  if ((FILES.get(a.a) || {}).bad) FILES.delete(a.a); const f = await attGet(e, i), b = $("#vb"); if (!b || b.dataset.v !== key) return;   // closed, or moved to another picture, while it was fetched
+  if (!f) { $("#vs").textContent = "It is not available now: no connected browser has it. Try again when its sender, or someone else in the chat who opened it, is online."; return; }
+  const st = 'id="vi" style="max-width:100%;max-height:100%;border-radius:8px;transition:transform .12s"'; $("#vs").remove();
+  b.insertAdjacentHTML("afterbegin", a.kind ? `<video ${st} src="${f.url}" controls autoplay></video>` : `<img ${st} src="${f.url}" alt="${esc(f.name || "")}">`);
+  const d = $("#vd"); d.disabled = false; d.onclick = () => { const l = Object.assign(document.createElement("a"), { href: f.url, download: f.name || (a.kind ? "video" : "photo") }); document.body.append(l); l.click(); l.remove(); }; }
+function attachMenu(anchor) {   // Composer.attachOffered: three ways in, photo or video, the camera, a file. A phone opens its camera from the file chooser; a computer uses the camera here
+  const pick = (accept, cap) => { const i = Object.assign(document.createElement("input"), { type: "file", accept, multiple: !cap, hidden: true }); if (cap) i.setAttribute("capture", "environment"); i.onchange = () => attStage(i.files); document.body.append(i); i.click(); i.remove(); };
+  const it = [["media", I.photo, "Photo or video"], ["cam", I.cam, "Camera"], ["any", fileIcon, "File"]].filter(([k], n) => attachOffered(n) && (k !== "cam" || touch || navigator.mediaDevices));
+  choose("Attach", `<div class="att">${it.map(([k, i, t]) => `<button class="o" data-a="${k}"><span class="av ic">${i}</span>${t}</button>`).join("")}</div>`, root => root.addEventListener("click", e => { const x = e.target.closest("[data-a]"); if (!x) return; e.stopPropagation(); shut(root);
+    const k = x.dataset.a; k === "media" ? pick("image/*,video/*") : k === "any" ? pick("") : touch ? pick("image/*", 1) : camDlg(); }), anchor); }
+function camDlg() {   // a computer's camera: a live view, Take photo, and Record, which records a video until Stop or until it nears 25 MB. What it makes is added to what waits to be sent. The camera is let go when the dialog closes
+  let stream = null, rec = null, size = 0; const canRec = typeof MediaRecorder === "function";
+  dialog(`<header><h3>Camera</h3>${CLOSE}</header><div class="c"><video id="cv" autoplay playsinline muted style="width:100%;border-radius:8px;background:#000"></video><small id="ct" role="status"></small></div><footer><button class="btn" data-close>Cancel</button>${canRec ? '<button class="btn" id="cr" disabled>Record video</button>' : ""}<button class="btn primary" id="cs" disabled>Take photo</button></footer>`, sc => {
+    const stop = setInterval(() => { if (sc.isConnected) return; clearInterval(stop); if (rec && rec.state !== "inactive") { rec.onstop = null; rec.stop(); } if (stream) for (const t of stream.getTracks()) t.stop(); }, 300);
+    navigator.mediaDevices.getUserMedia({ video: true }).then(s => { stream = s; if (!sc.isConnected) return; $("#cv", sc).srcObject = s; $("#cs", sc).disabled = false; if (canRec) $("#cr", sc).disabled = false; }, () => { const c = $(".c", sc); if (c) c.innerHTML = explain("The camera could not be used.", "Allow it for this page in the browser, or choose a file instead.", ""); });
+    $("#cs", sc).onclick = () => { const v = $("#cv", sc), c = Object.assign(document.createElement("canvas"), { width: v.videoWidth, height: v.videoHeight }); c.getContext("2d").drawImage(v, 0, 0);
+      c.toBlob(b => { closeOverlay(); if (b) attStage([new File([b], "photo.jpg", { type: "image/jpeg" })]); }, "image/jpeg", .9); };
+    if (canRec) $("#cr", sc).onclick = async () => { if (rec) { if (rec.state !== "inactive") rec.stop(); return; }
+      try { const a = await navigator.mediaDevices.getUserMedia({ audio: true }); if (!sc.isConnected) { for (const t of a.getTracks()) t.stop(); return; } for (const t of a.getAudioTracks()) stream.addTrack(t); } catch (e) { $("#ct", sc).textContent = "The microphone could not be used, so the video has no sound."; }
+      const parts = [], t0 = Date.now(); try { rec = new MediaRecorder(stream); } catch (e) { $("#ct", sc).textContent = "This browser cannot record a video here."; rec = null; return; }
+      rec.ondataavailable = ev => { if (!ev.data.size) return; parts.push(ev.data); size += ev.data.size; const ct = $("#ct", sc); if (ct) ct.textContent = `Recording: ${Math.round((Date.now() - t0) / 1000)} s, ${fmtSize(size)}`; if (size > ATT.bytes - 2 * 1024 * 1024 && rec.state !== "inactive") rec.stop(); };   // stopped before it could pass the engine's 25 MB
+      rec.onstop = () => { const type = (rec.mimeType || "video/webm").split(";")[0], b = new Blob(parts, { type }); closeOverlay(); if (b.size) attStage([new File([b], "video." + (/mp4/.test(type) ? "mp4" : "webm"), { type })]); };
+      rec.start(500); $("#cr", sc).textContent = "Stop"; $("#cs", sc).disabled = true; $("#ct", sc).textContent = "Recording…"; }; }); }
+async function attForward(x, ev) {   // a message's files go with it: each is fetched here, then sealed again for the chat it goes to, since a file is sealed for one chat
+  const files = []; for (let i = 0; i < ev.att.length; i++) { const a = ev.att[i], f = a.a && await EN.me.engine.file(EN.lib.ev.unhex(a.a), attSender(ev)).catch(() => null);
+    if (!f) return toastMsg("It could not be forwarded", "A file in it is not in this browser, and no connected browser has it. Open it first, then forward it.");
+    const kind = a.kind, url = kind < 2 ? URL.createObjectURL(new Blob([f.bytes], { type: f.type })) : ""; files.push({ bytes: f.bytes.slice(), kind, url, name: f.name, type: f.type, size: f.bytes.length }); }
+  engSend(x, ev.body, { fwd: 1, files }); engRedraw(); }
+let DRAG = 0;   // Render.dropOverlay: files dragged over an open chat you are in show where to drop them
+const dropShow = on => { const m = $("#room"), d = $("#drop"), r = R(S.cur), st = r && !r.invite && !r.ousted && !r.q && $("#ta") ? 2 : 0;
+  if (dropOverlay(on ? 1 : 0, 1, st)) { if (!d && m) { m.style.position = "relative"; m.insertAdjacentHTML("beforeend", '<div id="drop">Drop files to send them here</div>'); } } else if (d) d.remove(); };
+const dragHas = e => !!e.dataTransfer && [...e.dataTransfer.types || []].includes("Files");
+document.addEventListener("dragenter", e => { if (!dragHas(e)) return; DRAG++; dropShow(1); });
+document.addEventListener("dragover", e => { if (dragHas(e)) e.preventDefault(); });
+document.addEventListener("dragleave", e => { if (!dragHas(e)) return; if (--DRAG <= 0) { DRAG = 0; dropShow(0); } });
+document.addEventListener("drop", e => { if (!dragHas(e)) return; e.preventDefault(); DRAG = 0; const ok = !!$("#drop"); dropShow(0); if (ok) attStage(e.dataTransfer.files); });
+document.addEventListener("paste", e => { const f = e.target && e.target.id === "ta" && e.clipboardData ? [...e.clipboardData.files || []] : []; if (f.length) { e.preventDefault(); attStage(f); } });
 function send() {
-  const ta = $("#ta"), r = R(S.cur); let text = ta.value.trim(); if (!text || !r) return;
+  const ta = $("#ta"), r = R(S.cur); let text = ta.value.trim(); const files = r ? STG.filter(x => x.r === r.id) : []; if (!text && !files.length || !r) return;
   const c = text.match(/^\/(shrug|spoiler)(?:\s+([^]*))?$/);   // commands that change what is sent; /me is kept and shown as an action
-  if (c) { const t = c[2] || ""; if (!t && c[1] !== "shrug") return; text = c[1] === "shrug" ? (t + " ¯\\_(ツ)_/¯").trim() : "||" + t + "||"; }
+  if (c && text) { const t = c[2] || ""; if (!t && c[1] !== "shrug") return; text = c[1] === "shrug" ? (t + " ¯\\_(ツ)_/¯").trim() : "||" + t + "||"; }
   text = text.replace(/\r\n?/g, "\n"); const no = engContentWhy(r, text); if (no) return confirmDlg(no[0], no[1], "OK", "primary", () => {});   // LF only, then the engine's content limits, before send is called
   if (r.q) { myTyping(false); ta.value = ""; delete S.drafts[r.id]; S.mode = null; grow(); drawCtx(); qAsk(r, text); return; }   // Q's chat: asked of Q's host, not sent on the network
   const t0 = performance.now();       // Composer.sendable
-  myTyping(false); engSend(r, text, { reply: S.mode ? S.mode.id : null });   // the engine signs, stores and announces it; with no connection it is kept and goes out when two browsers meet
+  for (const f of files) STG.splice(STG.indexOf(f), 1); drawStg();
+  myTyping(false); engSend(r, text, { reply: S.mode ? S.mode.id : null, files: files.map(x => ({ f: x.f, kind: x.kind, url: x.url, name: x.f.name, type: x.f.type, size: x.f.size })) });   // the engine signs, stores and announces it; with no connection it is kept and goes out when two browsers meet
   S.mode = null; ta.value = ""; delete S.drafts[r.id]; r.lastRead = Date.now(); r.seenLine = 0; S.pop = null; drawPop();
   grow(); drawCtx(); drawTimeline(true); drawList(); drawBanner(); saveUi();
   S.perf.send = performance.now() - t0;
 }
 function arrived(r, e) {   // a message from someone else is in the room: read now, or counted and perhaps notified
+  if (r.dm && blocked(r.dm)) return;   // blocked: nothing is said
   const viewing = S.cur === r.id && !document.hidden;
   const level = notifyLevel(S.set.notify, { all: 0, mentions: 1, mute: 2 }[lvl(r)], mentionsMe(e), viewing, false);
   if (viewing) { r.lastRead = Date.now(); saveUi(); const b = $("#toEnd"); if (b && !b.hidden) r.nb = (r.nb || 0) + 1; drawTimeline(); }
@@ -2250,15 +2405,20 @@ function welcome() {   // the first screen of a browser with no identity
 function firstRun() {   // once the engine runs: the steps not yet done, then the chats, then a link that was opened
   if (!EN.meta.has("myname")) return askName();
   if (!EN.meta.get("noticed")) return notice();
+  if (!EN.meta.get("notifAsked") && !S.set.promptOff && !HS && typeof Notification === "function" && Notification.permission === "default") return notifStep();
   unstage(); drawAll(); engNet(); if (!S.cur && R(UI.cur) && panes(innerWidth) > 1) { openRoom(UI.cur, true); if (UI.panel) { S.panel = true; drawPanel(); } }
   if (EN.link) { const l = EN.link; EN.link = null; engLinkOpen(l); }
 }
 function askName() {   // the name is the visitor's Prism ID's where it can be asked (a holospace's holospace.prism): shared, there is no step here; not shared, this step asks
   const P = HS && globalThis.holospace.prism;
   if (P && P.details && !S.prismAsked) { S.prismAsked = 1; return P.details(["name"], "People in your chats see your name.").then(d => d && d.name && setName("me", d.name) ? firstRun() : askName(), () => askName()); }
-  const o = stage(`<div class="steps"><i class="on"></i><i></i></div><h2>Your name</h2><p>People in your chats see it. You can add a picture in Account.</p><input id="nm" type="text" aria-label="Your name" autocomplete="off">${acts(["go", "Continue"])}`);
+  const o = stage(`<div class="steps"><i class="on"></i><i></i></div><h2>Your name</h2><p>People in your chats see it. You can add a picture in Account.</p><input id="nm" type="text" aria-label="Your name" autocomplete="off">${acts(["go", "Continue"], ["skip", "Skip"])}`);
   const go = () => { const v = $("#nm").value.trim(); if (!v || !setName("me", v)) return $("#nm").focus(); firstRun(); };
-  o.onclick = e => { if (e.target.closest("[data-o]")) go(); }; o.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); go(); } };   // the Enter that saves the name must not also press the next screen's button
+  o.onclick = e => { const b = e.target.closest("[data-o]"); if (!b) return; if (b.dataset.o === "skip") { setName("me", ""); firstRun(); } else go(); };   /* skipped: no name is published, people see the start of your identity until you set one in Account */ o.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); go(); } };   // the Enter that saves the name must not also press the next screen's button
+}
+function notifStep() {   // notifications as a step of the first run, asked once: the browser's own prompt follows only on Turn on
+  const o = stage(`<div class="steps"><i class="on"></i><i class="on"></i></div><h2>Notifications</h2><p>Get a notice when a message arrives while this page is in the background. You can change it in You, Notifications.</p>${acts(["on", "Turn on"], ["no", "Not now"])}`);
+  o.onclick = e => { const b = e.target.closest("[data-o]"); if (!b) return; engMeta("notifAsked", 1); S.set.promptOff = true; applySet(); if (b.dataset.o === "on") askNotify(); firstRun(); };
 }
 function notice() {   // what is real, on one screen, before the chats
   const o = stage(`<div class="steps"><i class="on"></i><i class="on"></i></div><h2>Before you start</h2>${explain(...FIRSTRUN)}${acts(["ok", "I understand"])}`);
@@ -2311,7 +2471,11 @@ document.addEventListener("click", e => {
   else if ((b = q("[data-jump]"))) jump(b.dataset.jump);
   else if ((b = q("[data-expand]"))) { const id = b.dataset.expand, o = R(S.cur).open || (R(S.cur).open = {}); o[id] = !o[id]; drawTimeline(); const n = $(`[data-expand="${id}"]`); if (n) n.focus(); }
   else if (q("[data-cancel]")) S.edit ? startEdit(null) : cancelMode();
-  else if (q("[data-emoji]")) picker(q("[data-emoji]"), k => ins($("#ta"), k));
+  else if (q("[data-emoji]")) picker(q("[data-emoji]"), k => ins($("#ta"), k), 1);
+  else if ((b = q("[data-attach]"))) attachMenu(b);
+  else if ((b = q("[data-upx]"))) { const ev = [...UPS].find(x => x.id === b.dataset.upx); if (ev && ev.up) { ev.up.stop = 1; drawUp(); } }
+  else if ((b = q("[data-unstage]"))) { const [x] = STG.splice(+b.dataset.unstage, 1); if (x && x.url) URL.revokeObjectURL(x.url); drawStg(); grow(); }
+  else if ((b = q("[data-view]")) || (b = q("[data-file]"))) { const [id, i] = (b.dataset.view || b.dataset.file).split(":"), ev = R(S.cur).ev.find(x => x.id === id); if (ev && ev.att && ev.att[+i] && ev.att[+i].a) b.dataset.view ? viewer(ev, +i) : attOpen(ev, +i); }
   else if (q("#send")) S.edit ? saveEdit() : send();
   else if ((b = q("[data-sug]"))) complete(+b.dataset.sug);
   else if (q("[data-close]")) closeTop();
@@ -2331,6 +2495,7 @@ document.addEventListener("click", e => {
   else if (q("[data-yback]")) { const was = S.ysub, to = youBack(); S.yfrom = null; if (to === 2) { S.ysub = null; setTab("chats"); } else if (to === 1) { settings(); (b = $(`#you [data-tab="${was}"]`)) && b.focus(); } }   // a screen opened from elsewhere goes back there, not to You
   else if (q("[data-invite]")) invitePeople();
   else if (q("[data-home]")) newChat();
+  else if (q("[data-homegroup]")) createRoom();
   else if ((b = q("[data-avbig]"))) { const id = b.dataset.avbig, rm = id === "room" && R(S.cur), n = rm ? rm.name : U[id].n, src = rm ? rpic(rm) : U[id].pic || null;   // a person's or a room's picture, full screen
     dialog(`<header><h3>${esc(n)}</h3>${CLOSE}</header><div class="c">${src ? `<img src="${src}" alt="" style="max-width:100%;max-height:100%;border-radius:8px">` : `<span class="av" style="width:240px;height:240px;font-size:6rem;background:hsl(${hue(n)} 42% 44%)">${esc(initial(n))}</span>`}</div>`, sc => sc.firstChild.classList.add("full"), true); }
 });
@@ -2422,8 +2587,9 @@ document.addEventListener("selectionchange", () => { const ta = $("#ta"); if (!t
   if (fb) fb.hidden = !on; });
 document.addEventListener("keydown", e => {
   const mod = isMac ? e.metaKey : e.ctrlKey, k = e.key;
-  if (mod && k.toLowerCase() === "k") { e.preventDefault(); switcher(); return; }                    // Keys.globalAction
+  if (mod && !e.shiftKey && k.toLowerCase() === "k") { e.preventDefault(); switcher(); return; }                    // Keys.globalAction
   if (mod && k.toLowerCase() === "f" && !$("#onb")) { e.preventDefault(); searchDlg(); return; }
+  if (mod && e.shiftKey && k.toLowerCase() === "u" && $("[data-attach]") && !$("#scrim")) { e.preventDefault(); attachMenu($("[data-attach]")); return; }   // Keys.globalAction: upload
   if (mod && k === ".") { e.preventDefault(); if (S.cur) { S.panel = !S.panel; drawPanel(); } return; }
   if (e.altKey && (k === "ArrowUp" || k === "ArrowDown") && !$("#scrim")) { e.preventDefault(); const l = S.rooms.filter(r => !r.invite && (!e.shiftKey || r.id === S.cur || unread(r) > 0 && lvl(r) !== "mute")).sort(listOrder); if (!l.length) return;   // with Shift: only chats with something unread
     const i = l.findIndex(r => r.id === S.cur), n = l[(i + (k === "ArrowDown" ? 1 : l.length - 1) + (i < 0 && k === "ArrowUp" ? 1 : 0)) % l.length]; if (n.id !== S.cur) openRoom(n.id); return; }
@@ -2460,7 +2626,7 @@ document.addEventListener("keydown", e => {
   if (t.id === "filter" && k === "Enter" && t.value.trim()) { const b = $("#rooms .ri"); if (b) { e.preventDefault(); b.click(); } return; }   // Enter takes the first thing found, as in the switcher
   if (t.classList && t.classList.contains("ri") && (k === "ArrowDown" || k === "ArrowUp")) { e.preventDefault(); listGo(t, k) || k === "ArrowUp" && $("#filter").focus(); return; }   // Navigation.moveDown, canMoveUp
   if ((t.id === "filter" || (t.classList && t.classList.contains("ri"))) && k === "Escape") { if (findOn()) closeFind(); else { $("#filter").value = ""; drawList(); $("#filter").focus(); } return; }
-  if (t.id === "ta" && mod && k.length === 1) { const f = (e.shiftKey ? { ">": "q", ".": "q" } : { b: "b", i: "i", e: "e" })[k.toLowerCase()]; if (f) { e.preventDefault(); fmt(f); return; } }
+  if (t.id === "ta" && mod && k.length === 1) { const f = (e.shiftKey ? { ">": "q", ".": "q", k: "a" } : { b: "b", i: "i", e: "e" })[k.toLowerCase()]; if (f) { e.preventDefault(); fmt(f); return; } }
   const tl = $("#tl"), r = R(S.cur); if (!tl || !r) return;
   if (k === "PageUp" && e.shiftKey) { e.preventDefault(); const u = r.seenLine && r.ev.find(x => x.t === "m" && x.from !== "me" && !x.del && x.ts > r.seenLine); if (u) jump(u.id); return; }
   if (!typing || !t.value) { if (k === "PageUp" || k === "PageDown") { e.preventDefault(); tl.scrollTop += (k === "PageDown" ? 1 : -1) * tl.clientHeight * .9; return; } }
