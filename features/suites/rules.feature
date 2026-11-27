@@ -194,3 +194,15 @@ Feature: rules
     And noAccentWithoutRead in Messenger/TimelineProofs.lex.tex states ((4 <=? (Messenger.Timeline::tickShown state engineKnowsDelivery 0)) = false)
     And queuedShowsClock in Messenger/TimelineProofs.lex.tex states ((Messenger.Timeline::tickShown 1 engineKnowsDelivery engineKnowsRead) = 1)
     And dayLabelInRange in Messenger/TimelineProofs.lex.tex states (((Messenger.Timeline::dayLabel daysAgo) <=? 3) = true)
+
+  @MR-09 @build
+  Scenario: A member pins any message that was sent, a non-member and a failed message never, and each press on the pinned bar shows the pin before, then the newest again
+    Given the menu rules in app/src/Messenger/Menu.lex.tex and the timeline rules in app/src/Messenger/Timeline.lex.tex
+    When the Lean kernel checks the theorems of MenuProofs and TimelineProofs during prism-code check
+    Then messageAction in Messenger/Menu.lex.tex contains body: (if (status =? 2) then (if (1 <=? failed) then (if (action =? 5) then 1 else (if (action =? 4) then 1 else (if (action =? 3) then 1 else 0))) else (if (action =? 5) then 0 else (if (action =? 2) then (if (1 <=? isOwn) then 1 else 0) else (if (action =? 4) then (if (1 <=? isOwn) then 1 else (if (1 <=? moderator) then 1 else 0)) else (if (action <=? 3) then 1 else (if (action =? 6) then 1 else 0)))))) else (if (action =? 3) then 1 else 0))
+    And pinBackAfterPress in Messenger/Timeline.lex.tex contains body: (if ((back + 1) <? count) then (back + 1) else 0)
+    And aMemberPinsAnyMessageThatWasSent in Messenger/MenuProofs.lex.tex states ((Messenger.Menu::messageAction 6 isOwn 2 moderator 0) = 1)
+    And onlyAMemberPinsAndNeverAFailedMessage in Messenger/MenuProofs.lex.tex states (((((status <? 2) || (2 <? status)) || (1 <=? failed)) && (1 <=? (Messenger.Menu::messageAction 6 isOwn status moderator failed))) = false)
+    And aPressStaysAmongThePins in Messenger/TimelineProofs.lex.tex states (((1 <=? count) && (count <=? (Messenger.Timeline::pinBackAfterPress back count))) = false)
+    And aPressGoesOnePinBackOrToTheNewest in Messenger/TimelineProofs.lex.tex states (((not ((Messenger.Timeline::pinBackAfterPress back count) =? (back + 1))) && (not ((Messenger.Timeline::pinBackAfterPress back count) =? 0))) = false)
+    And pinPressExamples in Messenger/TimelineProofs.lex.tex states ((((Messenger.Timeline::pinBackAfterPress 0 3) =? 1) && (((Messenger.Timeline::pinBackAfterPress 1 3) =? 2) && (((Messenger.Timeline::pinBackAfterPress 2 3) =? 0) && ((Messenger.Timeline::pinBackAfterPress 0 1) =? 0)))) = true)

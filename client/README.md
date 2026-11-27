@@ -20,7 +20,7 @@ Works between real people: direct chats and groups, read receipts (two ticks onc
 
 Not built, so not shown: pictures, files, the camera and voice (message content version 1 holds text only); "online" and when someone read a message (the engine cannot know); verifying people; blocking, reporting and message pins. A group's name, description and picture reach every member through the engine; until the bytes arrive the group shows as "Group · N people". Two people on different networks reach each other through a member's device that passes messages on (You, Privacy, "Pass messages on for my chats", off by default): one step, both ends online through it; what passes is sealed, and the member opens it only as a member of that chat.
 
-The page asks the verified holo for nine of its rules and compares every answer with a built-in copy (173 answers, none differ in the tests); the other rules are built-in copies of the model's definitions, listed under Help and about.
+The page asks the verified holo for nine of its rules and compares every answer with a built-in copy (189 answers, none differ in the tests); the other rules are built-in copies of the model's definitions, listed under Help and about.
 
 ## Emoji
 
@@ -51,6 +51,10 @@ Pinned chats and each chat's notification level (mute included) follow you to yo
 ## Profiles
 
 Your name and picture are your profile (uor-comms #48): a signed record that reaches everyone who shares a chat with you, so they are public to them. Set the name on the first run, in Profile or in Account (NFC, at most 64 bytes; a longer one is refused with the count) and the picture in Account (scaled to at most 256 px). Every person shows by the name you gave them, else by their profile name, else by the start of their identity, with their profile picture where they have one; their card shows their profile name too, and a change shows live.
+
+## Pinned messages
+
+The first of Phase 2 (`docs/phase-2-coverage.md`). A pin and an unpin are content on the engine (uor-comms `KIND.pin` and `KIND.unpin`), and `engine.pinned(room)` gives the pinned messages in the order they were pinned, the same on every member's browser. Any member pins a message that was sent, in a direct chat too (`Menu.messageAction`, action 6); for each message the last pin or unpin decides. The bar over the messages shows the newest pin; a press goes to that message and the bar then shows the pin before (`Timeline.pinBackAfterPress`). Its button opens the list, where each pin has Unpin and Unpin all asks first. A pin makes no row in the chat. Pinning cannot be kept for admins: the engine has no power to pin.
 
 ## Why this folder is exempt from the gate
 

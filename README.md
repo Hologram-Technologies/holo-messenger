@@ -99,6 +99,7 @@ The tests live in `client/tests` (see its README); on 2026-11-21 with pin `48641
 | `app/src/MessengerRules.lex.tex` | The application: one request in, one answer out, with 63 acceptance vectors |
 | `client/` | The interface: one static page with no dependencies, and under `client/emoji/` the Twemoji graphics it draws. See `client/README.md` |
 | `features/suites/rules.feature` | The pinned statements for `MR-01` to `MR-08` |
+| `docs/phase-2-coverage.md` | What of Phase 2 is built, the order for the rest, and what waits on something outside this repository |
 | `docs/phase-1-client-coverage.md` | Which inventory items each definition covers (163 of 173), and why the other ten have no rule |
 | `docs/inventory/holo-messenger-inventory.md` | 890 items: 885 from Element Web, Element X and Element Call and 5 from the wa-ui pass, each with keep, adapt or drop, a phase and an acceptance check |
 | `docs/wa-ui-gap.md` | Every wa-ui component classified against Holo Messenger, the build order to feel like WhatsApp, and the needs sent to uor-comms |

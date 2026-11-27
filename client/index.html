@@ -150,6 +150,7 @@ button.rw:hover,.inv:hover{background:var(--hover)} .ri.on,.ri.sel{background:va
 .who{display:flex;align-items:center;gap:12px;min-height:var(--touch);padding:0 8px 0 4px;text-align:left;border-radius:8px} .who .av,.who .meimg{width:40px;height:40px;font-size:1rem}
 .who b{display:block;font-size:var(--name);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sub{display:block;font-size:var(--meta);color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .sub:empty{display:none}
+#pins{flex:none;display:flex;align-items:center;gap:4px;padding:2px 8px 2px 16px;border-bottom:1px solid var(--line)} .pinb{display:flex;align-items:center;gap:12px;min-width:0;min-height:44px;padding:4px 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer} .pinb>span{display:flex;flex-direction:column;min-width:0} .pinb b{font-size:var(--meta)} .pinb>span>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink3)}   /* the pinned bar, over the messages */
 #banner{flex:none;flex-wrap:wrap;display:flex;gap:8px;align-items:center;padding:8px 16px;background:var(--hl);color:var(--ink);border-bottom:1px solid var(--line)}
 #tl{flex:1;overflow:hidden auto;padding:8px 0;overflow-anchor:none;contain:content}
 .day,.sys{display:flex;justify-content:center;margin:8px 16px;text-align:center}
@@ -448,6 +449,7 @@ const I = {
   key: '<svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l3 3"/></svg>',
   db: '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3 3 7 3s7-1.300 7-3V6M5 12c0 1.7 3 3 7 3s7-1.300 7-3"/></svg>'
 };
+I.pin = '<svg viewBox="0 0 24 24"><path d="M9 4h6l-1 5 3 3v2H7v-2l3-3zM12 14v6"/></svg>';   // a pushpin: pinned messages
 I.fwd = I.reply.replace("<svg", '<svg style="transform:scaleX(-1)"');
 const fileIcon = '<svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM14 3v4h4"/></svg>';
 const pinIcon = '<svg viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3H7l3-3zM12 13v7"/></svg>';
@@ -607,6 +609,7 @@ let badgeNumber = count => count > 999 ? 999 : count;                           
 let badgePlus = (count, earlierUnknown) => count > 999 ? 1 : earlierUnknown >= 1 ? 1 : 0;                                                   // RoomList.badgePlus
 let previewTicks = (lastIsOwn, unread) => lastIsOwn === 0 ? 0 : unread >= 1 ? 0 : 1;                                                        // RoomList.previewTicks
 let viewerNext = (index, count) => index + 1 < count ? index + 1 : 0;                                                                       // Render.viewerNext
+let pinBackAfterPress = (back, count) => back + 1 < count ? back + 1 : 0;                                              // Timeline.pinBackAfterPress
 let viewerPreviousWraps = index => index === 0 ? 1 : 0;                                                                                     // Render.viewerPreviousWraps
 let attachOffered = item => item <= 2 ? 1 : 0;                                                                                              // Composer.attachOffered
 let dropOverlay = (dragging, hasFiles, status) => status === 2 ? dragging >= 1 ? hasFiles >= 1 ? 1 : 0 : 0 : 0;                              // Render.dropOverlay
@@ -640,8 +643,8 @@ async function loadRules() {
       const v = { send: 1, newline: 2, complete: 3 }[await ask(5, s, m, q, p)]; enter["" + s + m + q + p] = v; check(`Enter ${s}${m}${q}${p}`, v, built.enterAction(s, m, q, p)); }
     for (const en of bit) for (const mode of [0, 1, 2]) for (const men of bit) for (const vw of bit) for (const own of bit) {
       const v = { none: 0, badge: 1, notify: 2, highlight: 3 }[await ask(2, en, mode, men, vw, own)]; notify["" + en + mode + men + vw + own] = v; check(`notify ${en}${mode}${men}${vw}${own}`, v, built.notifyLevel(en, mode, men, vw, own)); }
-    const names = ["react", "reply", "edit", "copy", "remove", "retry"];
-    for (let a = 0; a < 6; a++) for (const own of bit) for (const joined of bit) for (const mod of bit) for (const failed of bit) {
+    const names = ["react", "reply", "edit", "copy", "remove", "retry", "pin"];
+    for (let a = 0; a < 7; a++) for (const own of bit) for (const joined of bit) for (const mod of bit) for (const failed of bit) {
       const v = (await ask(3, a, own, joined ? 2 : 0, mod, failed)) === "offered"; action["" + a + own + joined + mod + failed] = v; check(`action ${names[a]} ${own}${joined}${mod}${failed}`, v, !!built.messageAction(names[a], !!own, !!joined, !!mod, !!failed)); }
     for (let c = 0; c < 6; c++) scheme[c] = (await ask(6, c)) === "opens";
     for (const [u, c] of [["https://a", 0], ["http://a", 1], ["mailto:a", 2], ["javascript:a", 3], ["data:a", 4], ["ftp://a", 5]]) check(`scheme ${u}`, scheme[c], built.schemeAllowed(u));
@@ -935,6 +938,7 @@ async function engSyncNow() {   // the chat list, members and timelines, read fr
       for (const s of ["name", "description", "picture"]) await ask(s, null);
       if (!r.dm) { for (const v of [true, false]) await ask("open", v); for (const [a] of ENGPOW) for (const v of [0, 50, 100]) await ask("power." + a, v); } EN.smay.set(k, sm); }   // "open": a person not invited may then obtain the room through its link (transport.hold, uor-comms decision 23)
     const out = [], paged = oldA ? tl.findIndex(t => hx(t.address) === oldA) : 0, mm = await engMessages(me, room, tl);
+    r.pins = me.pinned ? (await me.pinned(room).catch(() => [])).map(p => hx(p.message)) : [];   // engine.pinned(room): the pinned messages in the order they were pinned, as every member's browser reads them (uor-comms host/README.md, "Pins")
     if ((EN.mayStale.has(k) || tl.some(t => t.action === 6 && !t.redacted && !EN.may.has(hx(t.address))))) { EN.mayStale.delete(k); for (const t of tl) if (t.action === 6 && !t.redacted && mm.has(hx(t.address))) EN.may.set(hx(t.address), await me.mayRedact(room, t.address).catch(() => false)); }   // engine.mayRedact per message shown, asked again when an event lands in the room, as offered() is   // events before the old anchor came from paging back: not news
     for (const [i, t] of tl.entries()) { if (t.softFailed) continue;   // written as its sender was banned (soft-fail, uor-comms #44): timeline marks it, messages() and unread leave it out, so no row
       const a = hx(t.address); let e = EN.ev.get(a);
@@ -958,7 +962,7 @@ async function engSyncNow() {   // the chat list, members and timelines, read fr
   if (EN.ready) for (const [r, e] of fresh) if (!r.invite && e.t === "m" && S.rooms.includes(r)) arrived(r, e);
 }
 const engRoomState = c => !!c.invite + "" + (c.ousted ? c.ousted.kind : 0);   // invited, or removed or banned: these change the whole room view
-function engRedraw() { drawList(); drawPanel(); const c = R(S.cur); if (!c || !c.eng) return; const st = engRoomState(c); if (c._inv !== st) drawRoom(); else { drawTimeline(); drawRbar(); drawBanner(); } }
+function engRedraw() { drawList(); drawPanel(); const c = R(S.cur); if (!c || !c.eng) return; const st = engRoomState(c); if (c._inv !== st) drawRoom(); else { drawTimeline(); drawRbar(); drawBanner(); drawPins(); } }
 const engMentions = (r, text) => { const ids = [], all = /(^|\s)@room\b/i.test(text); for (const id of r.members) if (id !== "me" && engId(id) && new RegExp("(^|\\s)@" + tagOf(id).replace(/[^\p{L}\d]/gu, "") + "(?![\\p{L}\\d])", "iu").test(text)) ids.push(engId(id)); return { ids, all }; };   // a mention is sent by identity: each person reads it under the name they gave
 const engOutbox = () => EN.me.engine.outbox ? new Set(EN.me.engine.outbox().map(o => EN.lib.ev.hex(o.address))) : null;   // host/README.md, "Sending, and what is sent": own events no peer holds yet
 function engSend(r, text, x = {}) {   // content version 1: text, mentions by identity, the reply. The clock while it is signed and stored, one tick once announced; with real people its info also says while it is in the outbox; a refusal shows Not sent with the engine's reason
@@ -1400,6 +1404,7 @@ function drawRoom() {
   if (!r) { S.edit = null; el.innerHTML = `<div class="home"><div><p>Pick a chat to read it here.</p><div><button class="btn primary" data-home>New chat</button> <button class="btn" data-homegroup>New group</button></div></div></div>`; showBtn(); return; }
   el.innerHTML = `<div class="bar" id="rbar"></div>
     <div id="banner" hidden>${I.wifi}<span class="grow" id="bannerText"></span><span id="bannerActs" class="quick"></span></div>
+    <div id="pins" hidden></div>
     <div id="tl" tabindex="-1"></div>
     <div id="comp"><div id="pop" class="pop" hidden></div><div id="upbar" role="status" hidden></div><div class="crow"><div class="cbox"><div class="ctx" id="ctx" hidden></div><div id="stg" hidden></div>
     <div class="cin"><button class="icon" data-emoji aria-label="Emoji" title="Emoji">${I.smile}</button>
@@ -1411,7 +1416,7 @@ function drawRoom() {
   else if (!maySend(r)) $("#comp").innerHTML = `<div class="ro">Your role in this group is too low to send messages.</div>`;   // the composer says why it is off
   $("#comp").insertAdjacentHTML("beforeend", '<button id="toEnd" hidden></button>');   // it sits on the composer, however tall that grows
   const ta = $("#ta"), k = S.edit && S.eds[r.id]; if (ta) ta.value = k ? k[1] : S.drafts[r.id] || "";
-  drawRbar(); grow(); drawTimeline(true); drawBanner(); drawCtx(); $("#tl").addEventListener("scroll", onScroll, { passive: true });
+  drawRbar(); grow(); drawTimeline(true); drawBanner(); drawPins(); drawCtx(); $("#tl").addEventListener("scroll", onScroll, { passive: true });
   $("#tl").addEventListener("scroll", syncEnd, { passive: true });
   syncEnd(); tlH = $("#tl").clientHeight;
 }
@@ -1879,12 +1884,29 @@ const dropSel = () => { for (const e of MSEL.values()) e._k = null; MSEL.clear()
 function selMsg(id) { const r = R(S.cur), e = r && r.ev.find(x => x.id === id); if (!e || e.gone) return; for (const x of MSEL.values()) x._k = null; e._k = null;
   MSEL.has(id) ? MSEL.delete(id) : MSEL.set(id, e); drawTimeline(); drawRbar(); }
 function clearSel() { if (!MSEL.size) return; dropSel(); drawTimeline(); drawRbar(); }
+/* ---------- pinned messages (uor-comms: a pin and an unpin are content, kinds 8 and 9; engine.pinned(room) lists them). Whoever may send pins and unpins, in a direct chat too;
+   for each message the last pin or unpin decides, on every browser. A bar over the messages shows the newest pin; each press goes to the one shown, then shows the pin before
+   (Timeline.pinBackAfterPress). The list has them all, each with Unpin; Unpin all asks first ---------- */
+const isPinned = (r, e) => !!(e && e.addr && (r.pins || []).includes(e.addr));
+const pinWords = e => !e ? "<i>A message from earlier in this chat</i>" : e.gone ? "<i>Message deleted</i>" : esc(e.body.replace(/\s+/g, " ")) || (e.att ? ATT.word[e.att[0].kind] : "<i>Message cannot be shown</i>");
+function drawPins() { const el = $("#pins"), r = R(S.cur); if (!el || !r) return; const l = r.pins || [], n = l.length; el.hidden = !n || !!r.invite || !!r.q; if (el.hidden) { el.innerHTML = ""; return; }
+  const back = Math.min(r.pinBack || 0, n - 1), e = EN.ev.get(l[n - 1 - back]);
+  el.innerHTML = `<button class="pinb grow" data-pinbar aria-label="Pinned message${n > 1 ? ` ${n - back} of ${n}` : ""}: go to it">${I.pin}<span><b>${n > 1 ? `Pinned · ${n - back} of ${n}` : "Pinned"}</b><span>${pinWords(e)}</span></span></button><button class="icon" data-pinall aria-haspopup="dialog" aria-label="All pinned messages" title="All pinned messages">${I.more}</button>`; }
+async function pinGo(a) { const r = R(S.cur); let e = EN.ev.get(a); for (let k = 0; !e && r && r.more && k < 25; k++) { if (!(await engOlder(r, 200))) break; e = EN.ev.get(a); }   // a pin from before what is loaded: page back until it is here
+  if (e && r.ev.includes(e)) gotoMsg(e.id); else toastMsg("That message is not in this browser", "It was sent before this browser held this chat.", [], 4000); }
+async function engPin(r, addr, on) { const L = EN.lib; let bytes; try { bytes = L.ct.encodeContent({ kind: on ? L.ct.KIND.pin : L.ct.KIND.unpin, sent: Date.now(), relates: L.ev.unhex(addr) }); } catch (er) { return engAct("pinning the message", () => { throw er; }); }
+  const ok = await engAct(on ? "pinning the message" : "unpinning the message", () => EN.me.engine.send(r.room, bytes)); if (ok) { r.pinBack = 0; drawPins(); toastMsg(on ? "Pinned" : "Unpinned", on ? "Everyone in this chat sees it over the messages." : "", [], 3000); } return ok; }
+function pinsDlg(at) { const r = R(S.cur), l = [...(r.pins || [])].reverse();   // newest first, as the bar starts
+  if (!l.length) return; choose("Pinned messages", l.map(a => { const e = EN.ev.get(a); return `<div class="mem"><button class="o grow" data-pingo="${a}" style="min-width:0">${e ? pav(e.from) : ""}<span class="grow" style="min-width:0">${e ? `<b>${esc(e.from === "me" ? "You" : first(e.from))}</b>` : ""}<span style="display:block;overflow-wrap:anywhere">${pinWords(e)}</span></span></button><button class="btn small" data-unpin="${a}">Unpin</button></div>`; }).join("")
+    + (l.length > 1 ? `<div class="quick" style="padding:8px 16px"><button class="btn" data-unpinall>Unpin all</button></div>` : ""), null, at); }
+function unpinAll() { const r = R(S.cur), l = [...(r.pins || [])]; confirmDlg(`Unpin all ${l.length} messages?`, explain("They stay in the chat; they leave the bar over the messages for everyone.", "", ""), "Unpin all", "danger", async () => { for (const a of l) if (!(await engPin(r, a, false))) break; }); }
 function msgActs(l) {   // Menu.messageAction decides. What needs one message is left out when several are chosen
   if (R(S.cur) && R(S.cur).q) { const a = { copy: [l.length === 1 ? "Copy text" : "Copy", I.copy], fwd: ["Forward", I.fwd] }; if (l.length === 1 && $("#ta")) a.quote = ["Quote", I.chat]; return a; }   // Q's chat: kept here, not on the network
   const r = R(S.cur), mod = myPower(r) >= 50, one = l.length === 1, e = l[0], ta = !!$("#ta"), a = {}, can = k => l.every(x => messageAction(k, x.from === "me", true, mod, x.status === "failed"));
   if (one && ta && can("reply")) a.reply = ["Reply", I.reply];
   if (can("copy")) a.copy = [one ? "Copy text" : "Copy", I.copy];
   if (can("reply")) a.fwd = ["Forward", I.fwd];
+  if (one && e.addr && !e.pend && !e.gone && can("pin")) a.pin = [isPinned(r, e) ? "Unpin" : "Pin", I.pin];   // Menu.messageAction: any member, a message that was sent
   if (l.every(x => x.addr ? EN.may && EN.may.get(x.addr) === true : can("remove") && !x.pend)) a.remove = ["Delete", I.trash];   // engine.mayRedact, the kernel's answer on the redaction this identity would send, read per message (a refusal stays the fallback); a message the engine refused, Menu.messageAction
   if (!one) return a;
   if (can("retry")) a.retry = ["Try again", I.send];
@@ -1900,7 +1922,7 @@ function doAct(k, l, at) { const r = R(S.cur), e = l[0], ta = $("#ta"); if (k ==
   if (ed && ta && ta.value.trim() !== ed.body) { if (k !== "edit" || ed !== e) toastMsg("Finish your edit first", "Save or cancel the message you are editing. Its changed text is kept.", [], 4000); return ta.focus(); }   // changed text is never dropped by another action
   if (k === "reply") { if (S.edit) startEdit(null); S.mode = { id: e.id }; drawCtx(); ta.focus(); }
   else if (k === "copy") copyText(l.map(x => x.body).join("\n"), "Copied", "");
-  else if (k === "fwd") fwdDlg(l, bub); else if (k === "remove") deleteDlg(r, l); else if (k === "edit") startEdit(e.id);
+  else if (k === "pin") engPin(r, e.addr, !isPinned(r, e)); else if (k === "fwd") fwdDlg(l, bub); else if (k === "remove") deleteDlg(r, l); else if (k === "edit") startEdit(e.id);
   else if (k === "quote") ins(ta, "> " + e.body.replace(/\n/g, "\n> ") + "\n");
   else if (k === "rx") whoReacted(e, bub); else if (k === "chain") chainDlg(e, bub); else if (k === "info") whyDlg(e, "info"); else if (k === "retry") retry(e);
   else if (k === "select") selMsg(e.id);
@@ -2468,6 +2490,11 @@ document.addEventListener("click", e => {
   else if ((b = q("[data-act]"))) msgMore(q(".msg"), b);
   else if ((b = q(".msg [data-q]"))) { const ev = evOf(q(".msg")), k = b.dataset.q; clearSel(); k ? react(ev, k) : picker($(`.msg[data-id="${ev.id}"] .bub`), x => react(ev, x)); }
 
+  else if (q("[data-pinbar]")) { const r = R(S.cur), l = r.pins || [], n = l.length, back = Math.min(r.pinBack || 0, n - 1); if (n) { r.pinBack = pinBackAfterPress(back, n); drawPins(); pinGo(l[n - 1 - back]); } }
+  else if ((b = q("[data-pinall]"))) pinsDlg(b);
+  else if ((b = q("[data-pingo]"))) { closeOverlay(); pinGo(b.dataset.pingo); }
+  else if ((b = q("[data-unpin]"))) { const a = b.dataset.unpin; closeOverlay(); engPin(R(S.cur), a, false); }
+  else if (q("[data-unpinall]")) { closeOverlay(); unpinAll(); }
   else if ((b = q("[data-jump]"))) jump(b.dataset.jump);
   else if ((b = q("[data-expand]"))) { const id = b.dataset.expand, o = R(S.cur).open || (R(S.cur).open = {}); o[id] = !o[id]; drawTimeline(); const n = $(`[data-expand="${id}"]`); if (n) n.focus(); }
   else if (q("[data-cancel]")) S.edit ? startEdit(null) : cancelMode();
