@@ -9,7 +9,7 @@ The checks for `client/index.html`, run on this machine. They are plain JavaScri
   - The harness loads the repository's `playwright` devDependency (1.62.1 in `package.json`) when it is installed.
   - Otherwise it loads the machine's global one (`npm root -g`; these runs used 1.56.1 with its Chromium).
   - No package was added.
-- **prism-code** at `try/vendor/prism-code`, for BLAKE3 and for loading the room kernel holo in Node.
+- **prism-code** 0.11.5 at `try/vendor/prism-code`, for BLAKE3 and for loading the room kernel holo in Node; the harness also packages the page's worker runtime from it (`bootstrap/worker-runtime.mjs`), beside `app.holo` from the published site.
 - **Network, the first time only:**
   - The engine version the page pins, from `uor-foundation.github.io`. It is checked file by file and against its version, and kept in `<OS temp>/holo-messenger-engine/<version>`.
   - `app.holo` and its worker runtime, from the published Holo Messenger site, kept in `<OS temp>/holo-messenger-site`.
