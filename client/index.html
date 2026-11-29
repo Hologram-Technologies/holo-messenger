@@ -1380,7 +1380,7 @@ function drawList() { qEnsure();
       <span class="grow"><span class="t"><span class="n">${esc(r.name)}</span><span class="tm${timeAccented(n, mu) ? " hi" : ""}">${tm}</span></span>
       <span class="row2"><span class="p">${p}</span>${uns ? `<span class="badge bad" title="Not sent" aria-label="A message was not sent">!</span>` : ""}${r.pin ? mark(pinIcon, "Pinned") : ""}${mu ? mark(I.mute, "Muted") : ""}${["", `<span class="badge dot" title="New messages" aria-label="New messages"></span>`, `<span class="badge" aria-label="${badgeNumber(n)}${badgePlus(n, r.unCap ? 1 : 0) ? " or more" : ""} unread" title="Counted in this browser">${badgeNumber(n) + (badgePlus(n, r.unCap ? 1 : 0) ? "+" : "")}</span>`, `<span class="badge" aria-label="You were mentioned">@</span>`][mk]}<span class="chev" data-chev title="Menu" aria-hidden="true">${I.down}</span></span></span></button>`]); };
   if (find && !q && SQ.length) items.push(["sq" + SQ.join("\u0001"), `<div style="padding:0 16px">${sqChips()}</div>`]);
-  if (inv.length) { sect("Invitations", `<span class="badge" aria-label="${inv.length} waiting">${inv.length}</span>`); for (const r of inv) items.push(["v" + r.id + keyOf(r.name + r.invite), `<div class="rw inv"><button class="who" data-room="${r.id}">${rav(r)}<span class="grow"><span class="n">${esc(r.name)}</span><span class="p">${esc(first(r.invite))} invited you</span></span></button>
+  if (inv.length) { sect("Invitations", `<span class="badge" aria-label="${inv.length} waiting">${inv.length}</span>`); for (const r of inv) items.push(["v" + r.id + keyOf(r.name + r.invite), `<div class="rw inv"><button class="who" data-room="${r.id}">${rav(r)}<span class="grow"><span class="n">${esc(r.name)}</span><span class="p">${esc(first(r.invite))} invited you${r.dm ? " to a chat" : ""}</span></span></button>
     <button class="icon ok" data-accept="${r.id}" aria-label="Accept" title="Accept">${I.check}</button><button class="icon" data-decline="${r.id}" aria-label="Decline" title="Decline">${I.x}</button></div>`]); }
   let a = 0, z = rest.length, i0 = 0, none = !rooms.length; box.classList.toggle("big", W.big = z > 200); W.ids = rest.map(r => r.id);
   if (W.big) { W.a = Math.floor((box.scrollTop - W.top) / W.h) - 13; a = Math.max(0, Math.min(W.a, z - 1)); z = Math.min(z, a + Math.ceil(box.clientHeight / W.h) + 26); }
@@ -1424,7 +1424,7 @@ function drawRoom() {
     <div class="cin"><button class="icon" data-emoji aria-label="Emoji" title="Emoji">${I.smile}</button>
     <textarea id="ta" rows="1" placeholder="Message" aria-label="Message"></textarea>${!r.q ? `<button class="icon" data-attach aria-label="Attach" title="Attach (${modKey} Shift U)">${I.plus}</button>` : ""}</div></div>
     <button id="send" disabled></button></div></div>`;   // the attach button where the engine seals files (uor-comms #49); not in Q's chat, which is not on the network
-  if (r.invite) $("#comp").innerHTML = '<div class="ro">Join this group to send messages.</div>';
+  if (r.invite) $("#comp").innerHTML = `<div class="ro">Join this ${r.dm ? "chat" : "group"} to send messages.</div>`;   // a direct chat's invitation is a chat, never a group
   else if (r.dm && blocked(r.dm)) $("#comp").innerHTML = `<div class="ro" role="status">You blocked ${esc(U[r.dm].n)}. <button class="btn small" data-pa="unblock:${r.dm}">Unblock</button> to send them a message.</div>`;
   else if (r.ousted) $("#comp").innerHTML = `<div class="ro" role="status">${esc(engOustedWhy(r))}</div>`;   // removed or banned on the engine: read-only, with the reason
   else if (!maySend(r)) $("#comp").innerHTML = `<div class="ro">Your role in this group is too low to send messages.</div>`;   // the composer says why it is off
@@ -1526,7 +1526,7 @@ const tile = (r, h, p, btn) => `<div class="home" data-k="st" style="min-height:
 function drawTimeline(toEnd) {
   const r = R(S.cur), tl = $("#tl"); if (!r || !tl) return;
   const t0 = performance.now();
-  if (r.invite) { tl.innerHTML = tile(r, esc(r.name), `${esc(first(r.invite))} invited you · ${r.members.length} ${r.members.length === 1 ? "person" : "people"}.${r.topic ? " " + esc(r.topic) : ""} You can read messages sent after you join.`, `<button class="btn primary" data-accept="${r.id}">Join</button><button class="btn" data-decline="${r.id}">Decline</button>`); syncEnd(); return; }
+  if (r.invite) { tl.innerHTML = tile(r, esc(r.name), `${esc(first(r.invite))} invited you${r.dm ? " to a chat" : ` · ${r.members.length} ${r.members.length === 1 ? "person" : "people"}`}.${r.topic && !r.dm ? " " + esc(r.topic) : ""} You can read messages sent after you join.`, `<button class="btn primary" data-accept="${r.id}">Join</button><button class="btn" data-decline="${r.id}">Decline</button>`); syncEnd(); return; }
   const follow = toEnd || r.lo == null || (r.hi == null && tl.scrollHeight - tl.scrollTop - tl.clientHeight < 56);
   const all = shownEv(r);
   if (r.lo == null || (toEnd && r.hi != null)) { r.hi = null; r.lo = Math.max(0, all.length - WIN); }   // while following the latest, the window only grows, then trims in one step
@@ -1700,7 +1700,7 @@ function toastMsg(title, text, acts = [], ms = 6000) {
 /* ---------- notifications: the system's own, a sound, and the one-time offer (Notify.promptShown) ---------- */
 function askNotify(then) {
   if (!("Notification" in window)) { confirmDlg("Notifications are not available", `${P0}This browser does not offer system notifications. Notices still show inside the app.</p>`, "OK", "primary", () => {}); return; }
-  Notification.requestPermission().then(p => { if (p === "denied") confirmDlg("Notifications are blocked", explain("This browser blocks notifications from this page.", "Allow them in the site settings from the address bar, then reload.", ""), "OK", "primary", () => {}); if (then) then(); }).catch(() => {});
+  Notification.requestPermission().then(p => { if (p === "denied") toastMsg("Notifications are blocked", "This browser blocks notifications from this page. Allow them in the site settings from the address bar, then reload."); if (then) then(); }, () => { if (then) then(); });   // then runs once the browser has answered; blocked is said in a notice, not a dialog, so it never stands over the step that follows
 }
 function beep() { try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 660; g.gain.setValueAtTime(.08, a.currentTime); g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + .25); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + .26); } catch (e) {} }
 let offered = false;
@@ -1711,9 +1711,12 @@ function toast(r, e) {
   if (S.set.sound) beep();
   const can = "Notification" in window;
   if (can && Notification.permission === "granted" && document.hidden) { try { const n = new Notification(r.dm ? r.name : `${first(e.from)} in ${r.name}`, { body: S.set.showText ? e.body : "New message", tag: r.id }); n.onclick = () => { window.focus(); openRoom(r.id); n.close(); }; } catch (x) {} }
-  else if (can && Notification.permission === "default" && !S.set.promptOff && !offered) { offered = true;
-    toastMsg("Turn on notifications?", "Get a notice when a message arrives while this tab is in the background.", [["Turn on", () => askNotify()], ["Not now", () => { S.set.promptOff = true; applySet(); }]], 0); }
+  else if (can && Notification.permission === "default" && !S.set.promptOff && !offered) { offered = true; notifOffer(); }
 }
+const uiBusy = () => !!($("#scrim") || $("#onb") || $("#lock"));   // a dialog, a naming step or a first-run screen is open
+function notifOffer() {   // "Turn on notifications?": never over a dialog or a step in progress (an invitation's naming, a first-run screen); it waits, checked every second, until none is open
+  if (uiBusy()) return setTimeout(notifOffer, 1000); if (S.set.promptOff || !("Notification" in window) || Notification.permission !== "default") return;
+  toastMsg("Turn on notifications?", "Get a notice when a message arrives while this tab is in the background.", [["Turn on", () => askNotify()], ["Not now", () => { S.set.promptOff = true; applySet(); }]], 0); }
 const holdApp = () => { $("#app").inert = !!($("#onb") || $("#lock")); };   // a first-run or lock screen takes the page: nothing under it can be reached
 function stage(html) {   // every first-run screen shares this frame
   let o = $("#onb"); if (!o) { o = document.createElement("div"); o.id = "onb"; document.body.append(o); }
@@ -2562,7 +2565,7 @@ function askName() {   // the name is the visitor's Prism ID's where it can be a
 }
 function notifStep() {   // notifications as a step of the first run, asked once: the browser's own prompt follows only on Turn on
   const o = stage(`<div class="steps"><i class="on"></i><i class="on"></i></div><h2>Notifications</h2><p>Get a notice when a message arrives while this page is in the background. You can change it in You, Notifications.</p>${acts(["on", "Turn on"], ["no", "Not now"])}`);
-  o.onclick = e => { const b = e.target.closest("[data-o]"); if (!b) return; engMeta("notifAsked", 1); S.set.promptOff = true; applySet(); if (b.dataset.o === "on") askNotify(); firstRun(); };
+  o.onclick = e => { const b = e.target.closest("[data-o]"); if (!b) return; engMeta("notifAsked", 1); S.set.promptOff = true; applySet(); if (b.dataset.o === "on") { unstage(); askNotify(firstRun); } else firstRun(); };   // Turn on: the next step, such as an invite link's naming, waits until the browser's prompt is answered
 }
 function notice() {   // what is real, on one screen, before the chats
   const o = stage(`<div class="steps"><i class="on"></i><i class="on"></i></div><h2>Before you start</h2>${explain(...FIRSTRUN)}${acts(["ok", "I understand"])}`);
