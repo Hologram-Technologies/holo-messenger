@@ -1446,7 +1446,7 @@ function drawRoom() {
     <div id="tl" tabindex="-1"></div>
     <div id="comp"><div id="pop" class="pop" hidden></div><div id="upbar" role="status" hidden></div><div class="crow"><div class="cbox"><div class="ctx" id="ctx" hidden></div><div id="stg" hidden></div>
     <div class="cin"><button class="icon" data-emoji aria-label="Emoji" title="Emoji">${I.smile}</button>
-    <textarea id="ta" rows="1" placeholder="Message" aria-label="Message"></textarea>${!r.q ? `<button class="icon" data-attach aria-label="Attach" title="Attach (${modKey} Shift U)">${I.plus}</button>` : ""}</div></div>
+    <textarea id="ta" rows="1" placeholder="Message" aria-label="Message"></textarea><button class="icon" id="tall" data-tall hidden aria-pressed="false" aria-label="Bigger box" title="Bigger box"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button>${!r.q ? `<button class="icon" data-attach aria-label="Attach" title="Attach (${modKey} Shift U)">${I.plus}</button>` : ""}</div></div>
     <button id="send" disabled></button></div></div>`;   // the attach button where the engine seals files (uor-comms #49); not in Q's chat, which is not on the network
   if (r.invite) $("#comp").innerHTML = `<div class="ro">Join this ${r.dm ? "chat" : "group"} to send messages.</div>`;   // a direct chat's invitation is a chat, never a group
   else if (r.dm && blocked(r.dm)) $("#comp").innerHTML = `<div class="ro" role="status">You blocked ${esc(U[r.dm].n)}. <button class="btn small" data-pa="unblock:${r.dm}">Unblock</button> to send them a message.</div>`;
@@ -1618,7 +1618,8 @@ function onScroll() {
   else { r.hi = end + WIN; if (r.hi >= total) r.hi = null; r.lo = Math.max(r.lo, (r.hi == null ? total : r.hi) - MAXW); }
   drawTimeline(); const b = a && (a.isConnected ? a : a.dataset.id && tl.querySelector(`.msg[data-id="${a.dataset.id}"]`)); if (b) tl.scrollTop = b.offsetTop + b.offsetHeight - off;   // the row in view is found again by its message when its key changed (it now groups with a row added above)
 }
-function grow() { const ta = $("#ta"), r = R(S.cur), cx = $("#ctx"), b = $("#send"); if (!ta) return; ta.style.height = "auto"; const cs = getComputedStyle(ta), lh = parseFloat(cs.lineHeight) || 22, pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom), lines = Math.round((ta.scrollHeight - pad) / lh), rows = composerRows(lines); ta.style.height = rows * lh + pad + "px"; ta.style.overflowY = lines > rows ? "auto" : "hidden";   // Composer.composerRows: the field grows from one line to five, then scrolls
+function grow() { const ta = $("#ta"), r = R(S.cur), cx = $("#ctx"), b = $("#send"); if (!ta) return; ta.style.height = "auto"; const cs = getComputedStyle(ta), lh = parseFloat(cs.lineHeight) || 22, pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom), lines = Math.round((ta.scrollHeight - pad) / lh), rows = composerRows(lines), tb = $("#tall"); ta.style.height = S.tall ? Math.round(innerHeight / 2) + "px" : rows * lh + pad + "px"; ta.style.overflowY = S.tall || lines > rows ? "auto" : "hidden";
+  if (tb) { tb.hidden = !S.tall && lines < 3; tb.setAttribute("aria-pressed", !!S.tall); tb.title = tb.ariaLabel = S.tall ? "Smaller box" : "Bigger box"; }   // a long text can have a box half the screen tall, and back   // Composer.composerRows: the field grows from one line to five, then scrolls
   const e = S.edit && r && r.ev.find(x => x.id === S.edit), has = !!ta.value.trim() || !e && STG.some(x => x.r === S.cur), kind = e ? "save" : mainButton(has, FEATURES.voice);   // Composer.mainButton: one round button, quiet until there is something to send. While an edit is open it saves. A microphone is never drawn while voice is not built
   if (b.dataset.k !== kind) { const t = e ? "Save" : "Send"; b.dataset.k = kind; b.innerHTML = e ? I.check : I.send; b.setAttribute("aria-label", t); b.title = touch ? t : `${t} (${S.set.modSend ? modKey + " Enter" : "Enter"})`; }
   b.disabled = !has;
@@ -2415,7 +2416,7 @@ function netDlg(tried) { const v = offlineDialog(S.offline ? 0 : 1, tried ? 1 : 
 function openRoom(id, quiet) { myTyping(false);
   const prev = R(S.cur); if (prev) saveDraft();
   const t0 = performance.now();
-  S.edit = null; S.edWas = "";
+  S.edit = null; S.edWas = ""; S.tall = 0;
   S.cur = id; S.mode = S.rep[id] || null; S.pop = null;
   const r = R(id), n = unread(r); if (r.invite) S.panel = false;
   delete r.um; r.seenLine = n ? r.lastRead : 0; r.lastRead = Date.now(); r.lo = null; r.nb = 0; r.un = n;   // the pill marks what was unread when the chat was opened, never a message that comes in while reading
@@ -2547,7 +2548,7 @@ function send(raw) {
   for (const f of files) STG.splice(STG.indexOf(f), 1); drawStg();
   myTyping(false); engSend(r, text, { kind: act ? 4 : 0, reply: S.mode ? S.mode.id : null, files: files.map(x => ({ f: x.f, kind: x.kind, url: x.url, name: x.f.name, type: x.f.type, size: x.f.size })) });   // the engine signs, stores and announces it; with no connection it is kept and goes out when two browsers meet
   if (typed) (SENT[r.id] = SENT[r.id] || []).push(typed); SPOS = {};
-  S.mode = null; ta.value = ""; delete S.drafts[r.id]; r.lastRead = Date.now(); r.seenLine = 0; S.pop = null; drawPop();
+  S.mode = null; S.tall = 0; ta.value = ""; delete S.drafts[r.id]; r.lastRead = Date.now(); r.seenLine = 0; S.pop = null; drawPop();
   grow(); drawCtx(); drawTimeline(true); drawList(); drawBanner(); saveUi();
   S.perf.send = performance.now() - t0;
 }
@@ -2802,6 +2803,7 @@ document.addEventListener("click", e => {
   const ev = (b = q(".msg[data-id]")) && evOf(b), again = s => { ev._k = null; drawTimeline(); const n = $(`.msg[data-id="${ev.id}"] ${s}`); if (n) n.focus(); };
   if ((b = q("[data-why]"))) whyDlg(ev, b.dataset.why);
   else if ((b = q("[data-fmt]"))) fmt(b.dataset.fmt);
+  else if (q("[data-tall]")) { S.tall = !S.tall; grow(); $("#ta").focus(); }
   else if ((b = q("[data-rxall]"))) whoReacted(ev, b);
   else if ((b = q("[data-spoil]"))) { b.classList.add("on"); b.removeAttribute("aria-label"); }
 

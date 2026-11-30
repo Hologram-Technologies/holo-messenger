@@ -1,4 +1,4 @@
-// Reading and writing in a chat, between two browsers (HM-SUR-094, HM-CAP-124): the day stays at the top of the chat while its messages scroll under it; one sound plays at a time.
+// Reading and writing in a chat, between two browsers (HM-SUR-094, HM-CAP-124, HM-FEA-120): the day stays at the top of the chat while its messages scroll under it; one sound plays at a time; a long text can have a box half the screen tall.
 // Usage: node reading.cjs
 const H = require('./lib/harness.cjs'), { counter, W, sleep, connect } = require('./lib/check.cjs');
 (async () => { const S0 = await H.start(), C = counter(), { ok } = C, all = [];
@@ -22,6 +22,20 @@ const H = require('./lib/harness.cjs'), { counter, W, sleep, connect } = require
       const url = URL.createObjectURL(new Blob([b.buffer], { type: 'audio/wav' })), a = [0, 1].map(() => { const x = document.createElement('audio'); x.className = 'media'; x.controls = true; x.muted = true; x.src = url; document.querySelector('#tl').append(x); return x; });
       await a[0].play(); await new Promise(f => setTimeout(f, 300)); const first = !a[0].paused; await a[1].play(); await new Promise(f => setTimeout(f, 300)); const r = [first, a[0].paused, !a[1].paused]; a.forEach(x => { x.pause(); x.remove(); }); return r; });
     ok('a sound plays; starting a second pauses the first', both[0] && both[1] && both[2], both);
+    // a bigger box for a long text (HM-FEA-120)
+    const box = () => B.E(() => { const t = document.querySelector('#ta'), b = document.querySelector('#tall'); return { h: t.getBoundingClientRect().height, shown: !b.hidden, pressed: b.getAttribute('aria-pressed'), label: b.getAttribute('aria-label') }; });
+    await B.E(() => { const t = document.querySelector('#ta'); t.value = 'one line'; t.dispatchEvent(new Event('input', { bubbles: true })); });
+    ok('with a short text there is no Bigger box button', !(await box()).shown);
+    await B.E(() => { const t = document.querySelector('#ta'); t.value = 'a\nb\nc'; t.dispatchEvent(new Event('input', { bubbles: true })); });
+    const small = await box();
+    ok('from three lines, Bigger box shows', small.shown && small.label === 'Bigger box' && small.pressed === 'false', small);
+    await B.E(() => document.querySelector('#tall').click()); await sleep(100);
+    const big = await box(), half = await B.E(() => innerHeight / 2);
+    ok('pressed, the box is half the screen tall, and the button says Smaller box', Math.abs(big.h - half) < 2 && big.label === 'Smaller box' && big.pressed === 'true', [big, half]);
+    await B.E(() => document.querySelector('#tall').click()); await sleep(100);
+    ok('pressed again, the box is back to its lines', (await box()).h < 120 && (await box()).label === 'Bigger box');
+    await B.E(() => document.querySelector('#tall').click()); await B.E(() => send()); await sleep(200);
+    ok('sending puts the box back to one line', (await box()).h < 60 && !(await box()).shown);
     ok('on a 320 px phone nothing is wider than the screen', (await B.nox()).length === 0, await B.nox());
     for (const [n, p] of [['A', A], ['B', B]]) ok(`${n}: no console errors`, !p.errors.length, p.errors);
   } catch (e) { C.threw(e); }
