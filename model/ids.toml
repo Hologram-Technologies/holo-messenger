@@ -118,3 +118,10 @@ level = "build"
 suite = "rules"
 statement = "A member replies in a thread to any message that was sent, a non-member and a failed message never; the menu over the chats always offers the threads with new replies, and nothing past them"
 theorems = ["Messenger.MenuProofs.aMemberRepliesInAThreadToAMessageThatWasSent", "Messenger.MenuProofs.onlyAMemberRepliesInAThreadAndNeverToAFailedMessage", "Messenger.LayoutProofs.threadsActivityAlwaysOffered", "Messenger.LayoutProofs.unknownItemNeverOffered"]
+
+[[id]]
+id = "MR-13"
+level = "build"
+suite = "rules"
+statement = "An unknown command never runs, a command that takes text never runs without it, and help and shrug always run"
+theorems = ["Messenger.ComposerProofs.anUnknownCommandNeverRuns", "Messenger.ComposerProofs.aCommandOnTextNeverRunsWithoutText", "Messenger.ComposerProofs.helpAndShrugAlwaysRun", "Messenger.ComposerProofs.commandExamples"]

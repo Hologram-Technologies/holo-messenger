@@ -620,6 +620,7 @@ let pollEndOffered = (isSender, ended) => isSender >= 1 && ended === 0 ? 1 : 0; 
 let pollVoteOffered = (member, ended) => member >= 1 && ended === 0 ? 1 : 0;                                         // Timeline.pollVoteOffered
 let pinBackAfterPress = (back, count) => back + 1 < count ? back + 1 : 0;                                              // Timeline.pinBackAfterPress
 let viewerPreviousWraps = index => index === 0 ? 1 : 0;                                                                                     // Render.viewerPreviousWraps
+let commandRuns = (command, textLength) => command === 2 || command === 4 ? 1 : command === 0 || command > 5 ? 0 : textLength >= 1 ? 1 : 0;   // Composer.commandRuns: 1 me, 2 shrug, 3 spoiler, 4 help, 5 whois
 let attachOffered = item => item <= 5 ? 1 : 0;                                                                                              // Composer.attachOffered
 let dropOverlay = (dragging, hasFiles, status) => status === 2 ? dragging >= 1 ? hasFiles >= 1 ? 1 : 0 : 0 : 0;                              // Render.dropOverlay
 let viewerArrowsShown = count => count >= 2 ? 1 : 0;                                                                                        // Render.viewerArrowsShown
@@ -2456,11 +2457,12 @@ document.addEventListener("dragover", e => { if (dragHas(e)) e.preventDefault();
 document.addEventListener("dragleave", e => { if (!dragHas(e)) return; if (--DRAG <= 0) { DRAG = 0; dropShow(0); } });
 document.addEventListener("drop", e => { if (!dragHas(e)) return; e.preventDefault(); DRAG = 0; const ok = !!$("#drop"); dropShow(0); if (ok) attStage(e.dataTransfer.files); });
 document.addEventListener("paste", e => { const f = e.target && e.target.id === "ta" && e.clipboardData ? [...e.clipboardData.files || []] : []; if (f.length) { e.preventDefault(); attStage(f); } });
-function send() {
+function send(raw) {
   const ta = $("#ta"), r = R(S.cur); let text = ta.value.trim(); const files = r ? STG.filter(x => x.r === r.id) : []; if (!text && !files.length || !r) return;
-  const act = !files.length && text.match(/^\/me\s+([^]+)$/); if (act) text = act[1].trim();   // /me: an action, content kind 4, drawn with your name in front
-  const c = !act && text.match(/^\/(shrug|spoiler)(?:\s+([^]*))?$/);   // commands that change what is sent; /me is kept and shown as an action
-  if (c && text) { const t = c[2] || ""; if (!t && c[1] !== "shrug") return; text = c[1] === "shrug" ? (t + " ¯\\_(ツ)_/¯").trim() : "||" + t + "||"; }
+  const m = !files.length && !raw && text.match(/^\/([a-z]+)(?:\s+([^]*))?$/i), n = m && m[1].toLowerCase(), t = m ? (m[2] || "").trim() : "", c = m ? CMDS.findIndex(x => x[0] === n) + 1 : 0, act = c === 1;   // a command: /word, then its text
+  if (m && !commandRuns(c, t.length)) return cmdHelp(c ? `/${n} needs ${CMDS[c - 1][1]} after it.` : `/${esc(n)} is not a command.`, !c);   // Composer.commandRuns: an unknown command, or one without its text, sends nothing
+  if (c === 4 || c === 5) { ta.value = ""; grow(); return c === 4 ? cmdHelp() : whois(t); }
+  if (c) text = act ? t : c === 2 ? (t + " ¯\\_(ツ)_/¯").trim() : "||" + t + "||";   // /me: an action, content kind 4, drawn with your name in front
   text = text.replace(/\r\n?/g, "\n"); const no = engContentWhy(r, text); if (no) return confirmDlg(no[0], no[1], "OK", "primary", () => {});   // LF only, then the engine's content limits, before send is called
   if (r.q) { myTyping(false); ta.value = ""; delete S.drafts[r.id]; S.mode = null; grow(); drawCtx(); qAsk(r, text); return; }   // Q's chat: asked of Q's host, not sent on the network
   const t0 = performance.now();       // Composer.sendable
@@ -2502,12 +2504,21 @@ function suggest() {
   if (mm) items = [...r.members.filter(id => id !== "me" && has(U[id].n, mm[2])).map(id => ({ g: "People", html: pav(id, "s") + esc(U[id].n), ins: "@" + tagOf(id) + " " })),
     ...(r.dm || !has("room everyone", mm[2]) ? [] : [{ g: "Everyone", html: "<b>@room</b>everyone here", ins: "@room " }]), ...(mm[2] ? rooms(mm[2]) : [])];
   else if ((mm = before.match(/(^|\s)#([\p{L}\d_]*)$/u))) items = rooms(mm[2]);
-  else if ((mm = before.match(/^()\/([a-z]*)$/))) items = [["me", "say what you are doing"], ["shrug", "add a shrug"], ["spoiler", "hide the text until it is tapped"]].filter(c => c[0].startsWith(mm[2])).map(([c, d]) => ({ g: "Commands", html: `<b>/${c}</b>${d}`, ins: "/" + c + " " }));
+  else if ((mm = before.match(/^()\/([a-z]*)$/))) items = CMDS.filter(c => c[0].startsWith(mm[2])).map(([c, , d]) => ({ g: "Commands", html: `<b>/${c}</b>${d}`, ins: "/" + c + " " }));
   else if ((mm = before.match(/(^|\s):([a-z]{2,})$/))) items = EMOJI.filter(([, n]) => n.includes(mm[2])).slice(0, 6).map(([e, n]) => ({ g: "Emoji", html: `<span style="font-size:1.25rem">${e}</span>${esc(n.split(" ")[0])}`, ins: e + " " }));   // Composer.suggestKind
   for (const o of items) o.len = mm[2].length + 1;
   S.pop = items.length ? { items, idx: Math.min(S.pop ? S.pop.idx : 0, items.length - 1) } : null; drawPop();
 }
 function ins(ta, text, a = ta.selectionStart, z = ta.selectionEnd) { ta.focus(); ta.setSelectionRange(a, z); if (!document.execCommand("insertText", false, text)) { ta.setRangeText(text, a, z, "end"); grow(); } }   // typed in through the browser, so undo and redo keep working
+const CMDS = [["me", "text", "say what you are doing"], ["shrug", "", "add ¯\\_(ツ)_/¯ after the text"], ["spoiler", "text", "hide the text until it is tapped"], ["help", "", "list the commands"], ["whois", "a name", "open a person's card"]];
+function cmdHelp(why, asText) {   // the commands and what each does; with why, what was typed and why nothing was sent
+  dialog(`<header><h3>Commands</h3>${CLOSE}</header><div class="c">${why ? `<p id="cmdwhy">${why} Nothing was sent.</p>` : ""}<p class="ex">Type one at the start of a message.</p>${CMDS.map(([c, a, d]) => `<p data-cmd><b>/${c}${a ? " " + a : ""}</b><br>${d[0].toUpperCase() + d.slice(1)}</p>`).join("")}</div>${asText ? '<footer><button class="btn primary" id="astext">Send as a message</button></footer>' : ""}`,
+    sc => { const b = $("#astext", sc); if (b) b.onclick = () => { closeOverlay(); send(1); }; });
+}
+function whois(q) {   // /whois: the card of the person by that name, in this chat first
+  const r = R(S.cur), w = q.replace(/^@/, "").toLowerCase(), ids = [...(r ? r.members : []), ...Object.keys(U)], id = ids.find(i => U[i] && (U[i].n.toLowerCase() === w || tagOf(i).toLowerCase() === w)) || ids.find(i => U[i] && U[i].n.toLowerCase().includes(w));
+  id ? profile(id) : confirmDlg("No one found", `No one you know is called ${esc(q)}.`, "OK", "primary", () => {});
+}
 function complete(i) { const ta = $("#ta"), o = S.pop.items[i], at = ta.selectionStart; S.pop = null; ins(ta, o.ins, at - o.len, at); drawPop(); }
 
 
