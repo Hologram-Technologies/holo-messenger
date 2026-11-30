@@ -263,3 +263,20 @@ Feature: rules
     And upNeverPassesTheOldest in Messenger/ComposerProofs.lex.tex states (((count <=? position) && (1 <=? (Messenger.Composer::historyMoves position count 1 changed))) = false)
     And downStopsAtTheDraft in Messenger/ComposerProofs.lex.tex states ((Messenger.Composer::historyMoves 0 count 0 changed) = 0)
     And historyExamples in Messenger/ComposerProofs.lex.tex states ((((Messenger.Composer::historyMoves 0 3 1 0) =? 1) && (((Messenger.Composer::historyMoves 3 3 1 0) =? 0) && (((Messenger.Composer::historyMoves 2 3 0 0) =? 1) && ((Messenger.Composer::historyMoves 0 0 1 0) =? 0)))) = true)
+
+  @MR-15 @build
+  Scenario: A voice call is offered only in a direct chat you are in, with a person you have not blocked, on an engine that has calls; a call offers Accept only while it rings, Mute and its duration only once connected, a way to end it while it is open, and nothing once it has ended
+    Given the layout rules in app/src/Messenger/Layout.lex.tex
+    When the Lean kernel checks the theorems of LayoutProofs during prism-code check
+    Then callButtonInChat in Messenger/Layout.lex.tex contains body: (if (1 <=? direct) then (if (blocked =? 0) then (callButtonsShown callsBuilt joined) else 0) else 0)
+    And callControl in Messenger/Layout.lex.tex contains body: (if (state =? 1) then (if (control =? 0) then 1 else 0) else (if (state =? 2) then (if (control <=? 1) then 1 else 0) else (if (state =? 3) then (if (control =? 0) then 1 else (if (control =? 2) then 1 else (if (control =? 3) then 1 else 0))) else 0)))
+    And callButtonOnlyInADirectChat in Messenger/LayoutProofs.lex.tex states ((Messenger.Layout::callButtonInChat callsBuilt 0 joined blocked) = 0)
+    And noCallButtonForABlockedPerson in Messenger/LayoutProofs.lex.tex states (((1 <=? blocked) && (1 <=? (Messenger.Layout::callButtonInChat callsBuilt direct joined blocked))) = false)
+    And callButtonNeedsCalls in Messenger/LayoutProofs.lex.tex states ((Messenger.Layout::callButtonInChat 0 direct joined blocked) = 0)
+    And callButtonNeedsMembership in Messenger/LayoutProofs.lex.tex states ((Messenger.Layout::callButtonInChat callsBuilt direct 0 blocked) = 0)
+    And callButtonInAJoinedDirectChat in Messenger/LayoutProofs.lex.tex states ((Messenger.Layout::callButtonInChat 1 1 1 0) = 1)
+    And acceptOnlyWhileRinging in Messenger/LayoutProofs.lex.tex states (((not (state =? 2)) && (1 <=? (Messenger.Layout::callControl 1 state))) = false)
+    And muteAndDurationOnlyWhenConnected in Messenger/LayoutProofs.lex.tex states (((not (state =? 3)) && ((1 <=? (Messenger.Layout::callControl 2 state)) || (1 <=? (Messenger.Layout::callControl 3 state)))) = false)
+    And everyOpenCallCanBeEnded in Messenger/LayoutProofs.lex.tex states (((1 <=? state) && ((state <=? 3) && ((Messenger.Layout::callControl 0 state) =? 0))) = false)
+    And anEndedCallOffersNothing in Messenger/LayoutProofs.lex.tex states ((Messenger.Layout::callControl control 4) = 0)
+    And unknownCallControlNeverOffered in Messenger/LayoutProofs.lex.tex states (((4 <=? control) && (1 <=? (Messenger.Layout::callControl control state))) = false)

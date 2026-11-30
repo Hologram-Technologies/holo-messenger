@@ -485,5 +485,85 @@ theorem{
   proof: linear_arithmetic{definitions: [Messenger.Layout::overflowItem]},
   axioms: [Quot.sound, propext]
 }
+
+theorem{
+  name: callButtonOnlyInADirectChat,
+  parameters: [callsBuilt : Nat, joined : Nat, blocked : Nat],
+  statement: ((Messenger.Layout::callButtonInChat callsBuilt 0 joined blocked) = 0),
+  proof: linear_arithmetic{definitions: [Messenger.Layout::callButtonInChat, Messenger.Layout::callButtonsShown]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: noCallButtonForABlockedPerson,
+  parameters: [callsBuilt : Nat, direct : Nat, joined : Nat, blocked : Nat],
+  statement: (((1 <=? blocked) && (1 <=? (Messenger.Layout::callButtonInChat callsBuilt direct joined blocked))) = false),
+  proof: linear_arithmetic{definitions: [Messenger.Layout::callButtonInChat, Messenger.Layout::callButtonsShown]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: callButtonNeedsCalls,
+  parameters: [direct : Nat, joined : Nat, blocked : Nat],
+  statement: ((Messenger.Layout::callButtonInChat 0 direct joined blocked) = 0),
+  proof: linear_arithmetic{definitions: [Messenger.Layout::callButtonInChat, Messenger.Layout::callButtonsShown]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: callButtonNeedsMembership,
+  parameters: [callsBuilt : Nat, direct : Nat, blocked : Nat],
+  statement: ((Messenger.Layout::callButtonInChat callsBuilt direct 0 blocked) = 0),
+  proof: linear_arithmetic{definitions: [Messenger.Layout::callButtonInChat, Messenger.Layout::callButtonsShown]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: callButtonInAJoinedDirectChat,
+  parameters: [],
+  statement: ((Messenger.Layout::callButtonInChat 1 1 1 0) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: acceptOnlyWhileRinging,
+  parameters: [state : Nat],
+  statement: (((not (state =? 2)) && (1 <=? (Messenger.Layout::callControl 1 state))) = false),
+  proof: linear_arithmetic{definitions: [Messenger.Layout::callControl]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: muteAndDurationOnlyWhenConnected,
+  parameters: [state : Nat],
+  statement: (((not (state =? 3)) && ((1 <=? (Messenger.Layout::callControl 2 state)) || (1 <=? (Messenger.Layout::callControl 3 state)))) = false),
+  proof: linear_arithmetic{definitions: [Messenger.Layout::callControl]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: everyOpenCallCanBeEnded,
+  parameters: [state : Nat],
+  statement: (((1 <=? state) && ((state <=? 3) && ((Messenger.Layout::callControl 0 state) =? 0))) = false),
+  proof: linear_arithmetic{definitions: [Messenger.Layout::callControl]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: anEndedCallOffersNothing,
+  parameters: [control : Nat],
+  statement: ((Messenger.Layout::callControl control 4) = 0),
+  proof: linear_arithmetic{definitions: [Messenger.Layout::callControl]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: unknownCallControlNeverOffered,
+  parameters: [control : Nat, state : Nat],
+  statement: (((4 <=? control) && (1 <=? (Messenger.Layout::callControl control state))) = false),
+  proof: linear_arithmetic{definitions: [Messenger.Layout::callControl]},
+  axioms: [Quot.sound, propext]
+}
 \end{semanticmodule}
 \end{lexlean}
