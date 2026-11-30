@@ -38,6 +38,7 @@ uor-comms is the reference for the engine. Its side of Phase 2 was merged on 202
 | HM-CAP-220 | Recently visited rooms | Built before Phase 2, checked now. Find a chat lists the last eight chats opened, the latest first, kept across reloads | `Search.switcherShows` | `client/tests/lists.cjs` |
 | HM-FEA-090, HM-SUR-095 | Select several messages; selection bar | Built before Phase 2, checked now. A long press or a right-click selects a message, and a press on another adds it; the bar over the chat shows how many, Cancel, and what can be done to all of them, Forward among them, with the rest under More | `Menu.messageAction` | `client/tests/lists.cjs`, `real.cjs` |
 | HM-CAP-162 | Notification sounds | Built before Phase 2, checked now. Play a sound in Settings, Notifications: one short tone, made in the page, for a message in a chat you are not viewing while the page is open. Choosing a tone is not offered: the page carries no sound files | `Notify.notifyLevel` | `client/tests/lists.cjs` |
+| HM-FEA-070 | Setting: show joins and leaves | Show joins and leaves in Settings, Chats, on by default. Off, the lines saying who joined or left a group are not drawn; every other change still is, and three or more still fold into one line. Kept with the other settings | `Timeline.changeLineShown`, MR-16 | `client/tests/chatsettings.cjs`, `compare-model.mjs` |
 
 What a pin is not here: there is no line in the chat saying who pinned what, and pinning cannot be kept for admins (the engine has no power to pin; uor-comms `docs/DESIGN.md`, "More kinds of content").
 

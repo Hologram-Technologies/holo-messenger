@@ -293,5 +293,12 @@ definition{
   result: Nat,
   body: (if ((back + 1) <? count) then (back + 1) else 0)
 }
+
+definition{
+  name: changeLineShown,
+  parameters: [kind : Nat, showJoins : Nat],
+  result: Nat,
+  body: (if (kind =? 9) then 0 else (if (kind <=? 1) then (if (1 <=? showJoins) then 1 else 0) else 1))
+}
 \end{semanticmodule}
 \end{lexlean}

@@ -280,3 +280,13 @@ Feature: rules
     And everyOpenCallCanBeEnded in Messenger/LayoutProofs.lex.tex states (((1 <=? state) && ((state <=? 3) && ((Messenger.Layout::callControl 0 state) =? 0))) = false)
     And anEndedCallOffersNothing in Messenger/LayoutProofs.lex.tex states ((Messenger.Layout::callControl control 4) = 0)
     And unknownCallControlNeverOffered in Messenger/LayoutProofs.lex.tex states (((4 <=? control) && (1 <=? (Messenger.Layout::callControl control state))) = false)
+
+  @MR-16 @build
+  Scenario: A join or a leave is never a line with Show joins and leaves off, every other change always is, and creating the chat never is
+    Given the timeline rules in app/src/Messenger/Timeline.lex.tex
+    When the Lean kernel checks the theorems of TimelineProofs during prism-code check
+    Then changeLineShown in Messenger/Timeline.lex.tex contains body: (if (kind =? 9) then 0 else (if (kind <=? 1) then (if (1 <=? showJoins) then 1 else 0) else 1))
+    And aJoinOrLeaveNeverShowsWithTheSettingOff in Messenger/TimelineProofs.lex.tex states (((kind <=? 1) && (1 <=? (Messenger.Timeline::changeLineShown kind 0))) = false)
+    And everyOtherChangeAlwaysShows in Messenger/TimelineProofs.lex.tex states ((((2 <=? kind) && (not (kind =? 9))) && ((Messenger.Timeline::changeLineShown kind showJoins) =? 0)) = false)
+    And creatingTheChatIsNeverALine in Messenger/TimelineProofs.lex.tex states ((Messenger.Timeline::changeLineShown 9 showJoins) = 0)
+    And changeLineExamples in Messenger/TimelineProofs.lex.tex states ((((Messenger.Timeline::changeLineShown 0 1) =? 1) && (((Messenger.Timeline::changeLineShown 1 0) =? 0) && (((Messenger.Timeline::changeLineShown 4 0) =? 1) && ((Messenger.Timeline::changeLineShown 10 0) =? 1)))) = true)

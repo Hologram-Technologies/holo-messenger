@@ -515,7 +515,7 @@ try { for (const k of ["hm-ui", "hm-id", "hm-lv"]) localStorage.removeItem(k); c
   if (o) { for (const k of ["name", "avatar", "showReceipts", "sendReceipts", "typing", "showTyping", "media", "invites"]) delete o[k]; localStorage.setItem("hm-set", JSON.stringify(o)); }
   sessionStorage.removeItem("hm-engine-skip"); sessionStorage.removeItem("hm-engine-was"); } catch (e) {}
 try { Object.assign(S.set, JSON.parse(localStorage.getItem("hm-set") || "{}")); } catch (e) {}
-for (const [k, v] of Object.entries({ h12: false, passOn: false, passAsked: false, rcSend: true, tySend: true, tyShow: true, sound: false, showText: true, contrast: false, defaultLevel: "all", mentions: true, sort: "recent" }))
+for (const [k, v] of Object.entries({ h12: false, passOn: false, passAsked: false, rcSend: true, tySend: true, tyShow: true, sound: false, joins: true, showText: true, contrast: false, defaultLevel: "all", mentions: true, sort: "recent" }))
   if (!(k in S.set)) S.set[k] = v;
 /* ---------- history of visited chats (Navigation.goForward, canGoBack) and what was open last ---------- */
 const HIST = []; let hpos = -1, hnav = false;
@@ -625,6 +625,7 @@ let kindIsRow = kind => kind === 1 || kind === 4 || kind === 6 || kind === 7 || 
 let pollChoiceAfterPick = (current, picked) => current === picked ? 0 : picked;                                       // Timeline.pollChoiceAfterPick
 let pollEndOffered = (isSender, ended) => isSender >= 1 && ended === 0 ? 1 : 0;                                      // Timeline.pollEndOffered
 let pollVoteOffered = (member, ended) => member >= 1 && ended === 0 ? 1 : 0;                                         // Timeline.pollVoteOffered
+let changeLineShown = (kind, showJoins) => kind === 9 ? 0 : kind <= 1 ? (showJoins >= 1 ? 1 : 0) : 1;                 // Timeline.changeLineShown: 0 join, 1 leave, 9 created
 let pinBackAfterPress = (back, count) => back + 1 < count ? back + 1 : 0;                                              // Timeline.pinBackAfterPress
 let viewerPreviousWraps = index => index === 0 ? 1 : 0;                                                                                     // Render.viewerPreviousWraps
 let historyMoves = (position, count, up, changed) => changed >= 1 ? 0 : up >= 1 ? (position < count ? 1 : 0) : position >= 1 ? 1 : 0;   // Composer.historyMoves: 1 a step to an older (up) or newer sent text
@@ -1565,7 +1566,7 @@ function drawTimeline(toEnd) {
   for (const e of evs) {
     const dk = e._d || (e._d = dayKey(e.ts));   // an event's day never changes, so it is worked out once
     if (!prev || prev._d !== dk) { flush(); const t = dayText(e.ts); items.push(["d" + dk + t, `<div class="day"><span>${t}</span></div>`]); prev = null; }
-    if (e.t === "s") { if (e.kind !== "created") run.push(e); prev = e; continue; }
+    if (e.t === "s") { const k = ENGKIND.indexOf(e.kind); if (changeLineShown(k < 0 ? 10 : k, S.set.joins ? 1 : 0)) run.push(e); prev = e; continue; }   // Timeline.changeLineShown: joins and leaves only with Show joins and leaves on
     flush();
     if (!lined && r.seenLine && e.ts > r.seenLine && e.from !== "me") { const n = r.un || 0; items.push(["new" + n, `<div class="day new" role="separator"><span>${n ? `${n} unread message${n > 1 ? "s" : ""}` : "Unread messages"}</span></div>`]); lined = true; prev = null; }
     const own = e.from === "me", failed = e.status === "failed";
@@ -1862,7 +1863,7 @@ function youSub(t) {   // one settings screen. Every setting sits under the head
     + sw("passOn", "Pass messages on for my chats") + `<div class="yp" style="padding-top:0;color:var(--ink3);font-size:var(--preview)">${explain(...PASSON)}</div>` + `<hr><div class="yp">${privacyText()}</div>`;
   if (t === "chats") return (HS ? "" : seg("Theme", "theme2", [["system", "System"], ["light", "Light"], ["dark", "Dark"]], S.set.theme)) + sw("contrast", "High contrast")
     + `<div class="set col"><span>Text size<small>12 to 24; 16 is your device's size.</small></span><div class="quick" style="justify-content:flex-start;align-items:center"><button class="btn" data-font2="-1" aria-label="Smaller">A−</button><input class="pin" type="number" id="fz" min="12" max="24" value="${S.set.size}" aria-label="Text size in px" style="width:72px;padding:0 4px;text-align:center"><button class="btn" data-font2="1" aria-label="Larger">A+</button></div></div>`
-    + sw("modSend", `Send with ${modKey} Enter`, "Enter then adds a new line.") + sw("h12", "12-hour clock", "3:05 pm, not 15:05") + sw("previews", "Message previews") + seg("Sort chats by", "sort", SORTS, S.set.sort);
+    + sw("modSend", `Send with ${modKey} Enter`, "Enter then adds a new line.") + sw("h12", "12-hour clock", "3:05 pm, not 15:05") + sw("previews", "Message previews") + sw("joins", "Show joins and leaves", "In groups, a line when someone joins or leaves.") + seg("Sort chats by", "sort", SORTS, S.set.sort);
   if (t === "notify") { const np = "Notification" in window ? Notification.permission : "none", own = S.rooms.filter(r => !r.invite && r.level !== "default");
     return sw("notify", "Message notifications", "For chats you are not viewing.")
       + act("System notifications", { granted: "On while this tab is in the background.", denied: "Blocked. Allow them in the site settings, then reload.", default: "Off. The browser asks once.", none: "Not available in this browser." }[np], np === "default" ? '<button class="btn small primary" data-notifyon>Turn on</button>' : "")

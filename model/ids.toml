@@ -139,3 +139,10 @@ level = "build"
 suite = "rules"
 statement = "A voice call is offered only in a direct chat you are in, with a person you have not blocked, on an engine that has calls; a call offers Accept only while it rings, Mute and its duration only once connected, a way to end it while it is open, and nothing once it has ended"
 theorems = ["Messenger.LayoutProofs.callButtonOnlyInADirectChat", "Messenger.LayoutProofs.noCallButtonForABlockedPerson", "Messenger.LayoutProofs.callButtonNeedsCalls", "Messenger.LayoutProofs.callButtonNeedsMembership", "Messenger.LayoutProofs.callButtonInAJoinedDirectChat", "Messenger.LayoutProofs.acceptOnlyWhileRinging", "Messenger.LayoutProofs.muteAndDurationOnlyWhenConnected", "Messenger.LayoutProofs.everyOpenCallCanBeEnded", "Messenger.LayoutProofs.anEndedCallOffersNothing", "Messenger.LayoutProofs.unknownCallControlNeverOffered"]
+
+[[id]]
+id = "MR-16"
+level = "build"
+suite = "rules"
+statement = "A join or a leave is never a line with Show joins and leaves off, every other change always is, and creating the chat never is"
+theorems = ["Messenger.TimelineProofs.aJoinOrLeaveNeverShowsWithTheSettingOff", "Messenger.TimelineProofs.everyOtherChangeAlwaysShows", "Messenger.TimelineProofs.creatingTheChatIsNeverALine", "Messenger.TimelineProofs.changeLineExamples"]
