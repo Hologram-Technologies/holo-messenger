@@ -1649,7 +1649,7 @@ function drawPanel() {
     <div class="qa">${qact("data-find", I.search, "Search")}${qact(`data-mute aria-pressed="${mu}"`, mu ? I.bell : I.mute, mu ? "Unmute" : "Mute")}</div>
     ${irow("data-files", I.clip, "Links", "", "", shared(r).length)}${irow("data-threads", I.chat, "Threads", "", "", r.ev.filter(e => e.replies && !e.gone).length)}${pollsOf(r).length ? irow("data-polls", I.poll, "Polls", "", "", pollsOf(r).length) : ""}
     ${id ? "" : `<hr><div class="sect" style="padding:4px 4px 4px 16px"><span class="grow" id="mc"></span><button class="icon" data-mfind aria-label="Find a person here" title="Find a person">${I.search}</button></div><input class="pin" type="search" id="mq" hidden placeholder="Find a person here" aria-label="Find a person in this room" autocomplete="off" style="margin:0 16px 8px;width:calc(100% - 32px)"><div id="ml"></div>`}
-    <hr>${irow("data-levels", I.bell, "Notifications", mu ? "Muted" : LEVELS.find(x => x[0] === r.level)[1])}${irow(`data-fav aria-pressed="${!!r.fav}"`, I.star, r.fav ? "Remove from favourites" : "Add to favourites")}
+    <hr>${irow("data-levels", I.bell, "Notifications", mu ? "Muted" : LEVELS.find(x => x[0] === r.level)[1])}${irow(`data-fav aria-pressed="${!!r.fav}"`, I.star, r.fav ? "Remove from favourites" : "Add to favourites")}${irow("data-export", I.down, "Export chat")}
     ${id ? personRows(id) : irow("data-roles", I.key, "Roles and permissions", (r.open ? "Open" : "Invite only") + (r.sendPower ? " · only moderators send" : ""))}
     <hr>${!engCan(r, "me", "leave") ? "" : irow("data-leave", I.out, `Leave ${kind.toLowerCase()}`, "", " bad")}</div>`;
     if (!id) { if (keep != null) { const q = $("#mq"); q.hidden = false; q.value = keep; if (kf) q.focus(); } memList(); } }
@@ -2000,6 +2000,26 @@ function pollDlg() { const r = R(S.cur); if (!r) return; const max = 12;
     $("#psend", sc).onclick = () => { const q = $("#pq", sc).value.trim(), opts = [...box.querySelectorAll("[data-popt]")].map(i => i.value.trim()).filter(Boolean), many = $("#pmany", sc).checked, t = EN.lib.ct.pollText({ question: q, options: opts });
       if (!t) return $("#pwhy", sc).textContent = !q ? "Ask a question." : `A poll needs 2 to ${max} answers.`;
       closeOverlay(); engSend(r, t, { kind: many ? 11 : 10, label: "Poll: " + q, poll: { q, opts, many, votes: opts.map(() => []), ended: false, mine: [], mineEv: [] } }); drawTimeline(true); drawList(); }; }); }
+/* ---------- export: a chat's messages as a file saved on this device, read back to its start first or as far as the number asked for ---------- */
+function exportDlg() { const r = R(S.cur), o = (n, v, t, c) => `<p><label><input type="radio" name="${n}" value="${v}"${c ? " checked" : ""}> ${t}</label></p>`;
+  dialog(`<header><h3>Export chat</h3>${CLOSE}</header><div class="c" id="xb"><p class="ex">A file of this chat's messages, saved on this device. Files sent here are counted, not included.</p><div class="sect">Format</div>${o("xf", "html", "Web page", 1)}${o("xf", "txt", "Plain text")}${o("xf", "json", "JSON")}
+    <div class="sect">Messages</div>${o("xr", 0, "All", 1)}${o("xr", 1, `The last <input type="number" id="xn" value="100" min="1" aria-label="How many" style="width:5em">`)}</div><footer><button class="btn" data-close>Cancel</button><button class="btn primary" id="xgo">Export</button></footer>`,
+    sc => { $("#xgo", sc).onclick = () => exportRun(r, $("[name=xf]:checked", sc).value, $("[name=xr]:checked", sc).value === "1" ? Math.max(1, +$("#xn", sc).value || 1) : 0); }); }
+async function exportRun(r, f, n) {
+  const b = $("#xb"), ft = $("#scrim footer"), st = { stop: 0 }, msgs = () => r.ev.filter(e => e.t === "m" && !e.gone && !e.unk), end = h => { if (b.isConnected) { b.innerHTML = `<p id="xst" role="status">${h}</p>`; ft.innerHTML = '<button class="btn primary" data-close>Close</button>'; } };
+  ft.innerHTML = '<button class="btn" id="xstop">Stop</button>'; $("#xstop").onclick = () => { st.stop = 1; };
+  try { while (r.more && !st.stop && b.isConnected && (!n || msgs().length < n)) { b.innerHTML = `<p id="xst" role="status">Reading the chat: ${msgs().length} messages so far.</p>`; if (!(await engOlder(r, 500))) break; } }
+  catch (er) { return end("Could not export: " + esc(engWhy(er)) + ". Nothing was saved."); }
+  if (st.stop) return end("Stopped. Nothing was saved.");
+  if (!b.isConnected) return;
+  const l = n ? msgs().slice(-n) : msgs(), who = e => U[e.from] ? U[e.from].n : "?", when = e => new Date(e.ts).toLocaleString(), now = new Date();
+  const txt = e => (e.poll ? "Poll: " + e.poll.q : e.kind === 4 ? "* " + who(e) + " " + e.body : e.body) + (e.att ? ` [${e.att.length} file${e.att.length > 1 ? "s" : ""}]` : "");
+  const head = `Exported ${now.toLocaleString()}, ${l.length} message${l.length === 1 ? "" : "s"}`, file = `${r.name.replace(/[\\/:*?"<>|]+/g, "").trim() || "Chat"} ${now.toISOString().slice(0, 10)}.${f}`;
+  const out = f === "json" ? JSON.stringify({ chat: r.name, exported: now.toISOString(), messages: l.map(e => ({ from: who(e), sent: new Date(e.ts).toISOString(), text: txt(e), edited: !!e.edited, forwarded: !!e.fwd })) }, null, 1)
+    : f === "txt" ? `${r.name}\n${head}\n\n` + l.map(e => `[${when(e)}] ${who(e)}: ${txt(e)}`).join("\n") + "\n"
+    : `<!doctype html><meta charset="utf-8"><title>${esc(r.name)}</title><style>body{font:15px/1.4 system-ui,sans-serif;max-width:40em;margin:2em auto;padding:0 1em}small{color:#666}</style><h1>${esc(r.name)}</h1><p><small>${head}</small></p>` + l.map(e => `<p><b>${esc(who(e))}</b> <small>${esc(when(e))}</small><br>${esc(txt(e)).replace(/\n/g, "<br>")}</p>`).join("\n");
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([out], { type: f === "json" ? "application/json" : f === "txt" ? "text/plain" : "text/html" })), download: file }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  end(`Saved ${esc(file)}: ${l.length} message${l.length === 1 ? "" : "s"}.`); }
 function pollsDlg() { const r = R(S.cur), l = pollsOf(r).slice().reverse();   // newest first: running, then ended. Older polls than this browser has loaded come in with Look further back
   choose("Polls", (l.length ? l.map(e => `<button class="o" data-pollgo="${e.id}">${I.poll}<span class="grow" style="min-width:0"><b style="display:block;overflow-wrap:anywhere">${esc(e.poll.q)}</b><small>${e.poll.ended ? "Ended" : "Running"} · ${new Set(e.poll.votes.flat()).size} voted · ${esc(e.from === "me" ? "You" : first(e.from))}</small></span></button>`).join("") : `<p class="ex" style="padding:8px 16px">No polls in what this browser has of this chat.</p>`)
     + (r.more ? `<div class="quick" style="padding:8px 16px"><button class="btn" data-pollmore>Look further back</button></div>` : ""),
@@ -2709,6 +2729,7 @@ document.addEventListener("click", e => {
   else if (q("[data-tsend]")) threadSend();
   else if ((b = q("[data-thgo]"))) { const r = R(b.dataset.thgo.split(":")[0]); closeOverlay(); if (r) { openRoom(r.id); card("threads"); } }
   else if (q("[data-polls]")) pollsDlg();
+  else if (q("[data-export]")) exportDlg();
   else if (q("[data-roles]")) card("roles");
   else if (q("[data-fav]")) { r.fav = !r.fav; saveUi(); drawList(); drawPanel(); $("#panel [data-fav]").focus(); }
   else if (q("[data-mute]")) { setLevel(r, r.level === "mute" ? r.was || "default" : (r.was = r.level, "mute")); $("#panel [data-mute]").focus(); }
