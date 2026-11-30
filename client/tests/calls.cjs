@@ -19,6 +19,8 @@ const H = require('./lib/harness.cjs'), { counter, W, sleep, connect, group } = 
     const micsLive = P => P.E(() => MICS.filter(m => m.getTracks().some(t => t.readyState === 'live')).length);
     const mics = P => P.E(() => MICS.length);
     const clear = () => Promise.all([A, B].map(P => P.E(() => { for (const t of document.querySelectorAll('#notes .toast')) t.remove(); })));
+    const away = P => P.E(() => { S.cur = null; drawRoom(); drawList(); });   // on the chat list, so a call record arrives unread unless the engine says otherwise
+    const recs = () => B.E(() => S.rooms.find(r => r.dm && r.name === 'Ada').ev.filter(e => e.call).length), unreadAda = () => B.E(() => { const r = S.rooms.find(r => r.dm && r.name === 'Ada'); return [unread(r), r.uc ? r.uc.count : null]; });
     const press = (P, k) => P.page.click(`#call [data-call="${k}"]`);
     // the newest call record in the open direct chat (uor-comms kind 16, sent by the caller's engine): its words, which side it is on, and whether its icon says missed
     const row = (P, re, ms = 15000) => W(P, re => { const l = [...document.querySelectorAll('#tl .msg')].filter(m => m.querySelector('[data-callstart]')); return l.length && new RegExp(re).test(l.at(-1).innerText); }, re.source, ms);
@@ -53,22 +55,30 @@ const H = require('./lib/harness.cjs'), { counter, W, sleep, connect, group } = 
     await Cy.page.click('#rbar [data-callstart]');
     ok('Cy calls Ben while he is in a call: Ben declines as busy and Cy is told Ben is in another call', await note(Cy, /Ben is in another call/, 10000) && await state(Cy, 'none', 1000), await notes(Cy));
     ok('Ben is told of the missed call, and his call with Ada goes on', await note(B, /Missed call from Cy.*another call/) && await state(B, 'connected', 1000) && await state(A, 'connected', 1000), await notes(B));
+    const n1 = await recs(); await away(B);
     await press(A, 'end');
     ok('Hang up ends it on both', await state(A, 'none') && await state(B, 'none') && !(await scr(A)) && !(await scr(B)));
     ok('both are told the call ended, with its length', await note(A, /Call ended Ben · \d+:\d\d/) && await note(B, /Call ended Ada · \d+:\d\d/), [await notes(A), await notes(B)]);
     ok('both microphones are released', await W(A, () => MICS.every(m => m.getTracks().every(t => t.readyState === 'ended')), null, 5000) && await micsLive(B) === 0);
+    await W(B, n => S.rooms.find(r => r.dm && r.name === 'Ada').ev.filter(e => e.call).length > n, n1, 15000); await sleep(500);
+    ok('an answered call\'s record leaves Ben\'s unread at 0 (uor-comms decision 41)', (await unreadAda()).join() === '0,0', await unreadAda());
+    await dm(B);
     ok('the answered call leaves a row on both sides, Ada\'s as the caller, with its length', await row(A, /Voice call · \d+:\d\d/) && await row(B, /Voice call · \d+:\d\d/) && await rowSide(A) === 'own' && await rowSide(B) === 'theirs', [await rowSide(A), await rowSide(B)]);
     ok('it is the newest line in Ben\'s chat list', await B.E(() => /Voice call/.test(preview(S.rooms.find(r => r.dm && r.name === 'Ada')))));
     ok('a call record offers neither Edit nor Forward', await A.E(() => { const e = S.rooms.find(r => r.dm && r.name === 'Ben').ev.filter(e => e.call).at(-1), a = e && msgActs([e]); return !!a && !a.edit && !a.fwd; }));
     await clear();
 
     // 2. Declined
+    const n2 = await recs(); await away(B);
     await A.page.click('#rbar [data-callstart]'); await W(B, () => !!document.querySelector('#call [data-call="end"]'), null, 15000);
     ok('a ringing call says Decline', /Decline/.test(await scr(B)), await scr(B));
     const t0 = Date.now(); await press(B, 'end');
     ok('Ben is told he declined', await note(B, /Call declined/) && !(await scr(B)), await notes(B));
     ok('Ada is told Ben declined within 5 s', await note(A, /Ben declined/, 5000) && Date.now() - t0 < 6000 && !(await scr(A)), await notes(A));
     ok('Ada\'s microphone is released', await W(A, () => MICS.every(m => m.getTracks().every(t => t.readyState === 'ended')), null, 5000));
+    await W(B, n => S.rooms.find(r => r.dm && r.name === 'Ada').ev.filter(e => e.call).length > n, n2, 15000); await sleep(500);
+    ok('a declined call\'s record leaves Ben\'s unread at 0 too', (await unreadAda()).join() === '0,0', await unreadAda());
+    await dm(B);
     ok('the declined call leaves a Declined row on both sides, not marked missed', await row(A, /Declined/) && await row(B, /Declined/) && await rowSide(A) === 'own' && await rowSide(B) === 'theirs', [await rowSide(A), await rowSide(B)]);
     await clear();
 
@@ -85,7 +95,7 @@ const H = require('./lib/harness.cjs'), { counter, W, sleep, connect, group } = 
     await B.E(() => { S.cur = null; drawRoom(); drawList(); });   // Ben is on his chat list while it rings, so the record arrives unread
     ok('unanswered for the ring time: Ada is told No answer', await note(A, /No answer/, 15000) && !(await scr(A)), await notes(A));
     ok('and Ben of a missed call from Ada', await note(B, /Missed call from Ada/, 10000) && !(await scr(B)), await notes(B));
-    ok('Ben\'s chat list shows the missed call, unread', await W(B, () => { const r = S.rooms.find(r => r.dm && r.name === 'Ada'); return unread(r) >= 1 && /Missed call/.test(preview(r)); }, null, 15000), await B.E(() => { const r = S.rooms.find(r => r.dm && r.name === 'Ada'); return [unread(r), preview(r)]; }));
+    ok('Ben\'s chat list shows the missed call, unread: 1', await W(B, () => { const r = S.rooms.find(r => r.dm && r.name === 'Ada'); return unread(r) === 1 && r.uc && r.uc.count === 1 && /Missed call/.test(preview(r)); }, null, 15000), await B.E(() => { const r = S.rooms.find(r => r.dm && r.name === 'Ada'); return [unread(r), preview(r)]; }));
     await dm(B);
     ok('the row says No answer to Ada and Missed call to Ben, marked missed on his side only', await row(A, /No answer/) && await row(B, /Missed call/) && await rowSide(A) === 'own' && await rowSide(B) === 'theirs missed', [await rowSide(A), await rowSide(B)]);
     ok('Ada\'s microphone is released', await micsLive(A) === 0);

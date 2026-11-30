@@ -160,6 +160,7 @@ button.rw:hover,.inv:hover{background:var(--hover)} .ri.on,.ri.sel{background:va
 .day span,.sys>*{padding:4px 12px;border-radius:8px;background:var(--panel);color:var(--ink2);font-size:var(--meta);font-weight:600}
 .sys>*{font-weight:400;color:var(--ink3)} .sys svg{width:14px;height:14px;vertical-align:-3px;margin-right:4px} .sys span button{color:var(--ink2);text-decoration:underline;text-underline-offset:2px}
 .day.new span{background:var(--sel);color:var(--accent)}
+.day:not(.new){position:sticky;top:0;z-index:2;pointer-events:none} .day:not(.new) span{box-shadow:0 1px 2px var(--line)}   /* the day stays at the top while its messages scroll under it */
 .msg{position:relative;display:flex;align-items:flex-start;gap:8px;padding:0 16px;transition:background var(--t)}
 .msg.g2{margin-top:2px} .msg.g6{margin-top:6px} .msg.g24{margin-top:24px} .msg.hr:last-child{margin-bottom:20px} .msg.hr+.day,.msg.hr+.sys{margin-top:28px}   /* Timeline.gapAfter: the space under the bubble before, which a day line or a change line replaces with its own 8 */ .msg.own{flex-direction:row-reverse} .msg.sel,.msg.act{background:color-mix(in srgb,var(--accent) 16%,transparent)}
 @media (pointer:coarse){.msg{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}
@@ -174,7 +175,8 @@ button.rw:hover,.inv:hover{background:var(--hover)} .ri.on,.ri.sel{background:va
 .body{font-size:var(--message);line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap;display:flow-root}
 .body.big{font-size:2rem;line-height:1.2}   /* Budget.emojiOnlySize 32 */ img.em{width:1em;height:1em;margin:0 .05em;vertical-align:-.125em}   /* an emoji at the size of the text it sits in (docs/emoji.md) */
  .body.nt{color:var(--ink2);font-size:.875rem}
-.body code{font:.9em var(--mono);background:color-mix(in srgb,var(--ink) 10%,transparent);padding:1px 4px;border-radius:4px}
+.body .cb{position:relative;display:block;margin:4px 0;padding:8px 64px 8px 10px;border-radius:6px;background:color-mix(in srgb,var(--ink) 8%,transparent);overflow:auto;max-height:20em;white-space:pre;font:.85em/1.45 var(--mono)} .cb button{position:absolute;top:4px;right:4px} .cb code{background:none;padding:0;font:inherit}
+code{font:.9em var(--mono);background:color-mix(in srgb,var(--ink) 10%,transparent);padding:1px 4px;border-radius:4px}
 .body a{color:var(--accent);text-underline-offset:2px}
 .pill{background:var(--sel);color:var(--accent);border-radius:4px;padding:0 4px;font-weight:600} .own .pill{background:color-mix(in srgb,var(--accent) 24%,transparent)}
 .pill.me{background:var(--accent);color:var(--accent-ink)}
@@ -284,6 +286,7 @@ button.mem:hover{background:var(--hover)}
 @media (max-width:767px){#app:not(.in-room)~#toasts{top:auto;bottom:calc(var(--tabbar) + 8px);left:12px;right:84px;width:auto} #app:not(.in-room)~#notes{bottom:auto;top:calc(72px + var(--dh,24px))}}
 .toast{display:flex;gap:8px;align-items:center;padding:12px;background:var(--raise);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);text-align:left;width:100%;cursor:default}
 .toast b{display:block} .toast span{color:var(--ink2);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .toast span span{white-space:normal}
+.lkc :is(#app,#toasts,#notes,#scrim,#callbar,#call){visibility:hidden}
 #onb,#lock{position:fixed;inset:var(--dh,24px) 0 0;background:var(--bg);z-index:80;display:grid;place-items:center;padding:24px;overflow:auto} #lock{z-index:100;overflow:visible}
 /* first run and sign-in: one idea a screen, and on a phone the one filled button sits at the bottom, full width */
 .onb{width:min(400px,100%);margin:auto;display:flex;flex-direction:column;gap:16px}
@@ -626,6 +629,8 @@ let pollChoiceAfterPick = (current, picked) => current === picked ? 0 : picked; 
 let pollEndOffered = (isSender, ended) => isSender >= 1 && ended === 0 ? 1 : 0;                                      // Timeline.pollEndOffered
 let pollVoteOffered = (member, ended) => member >= 1 && ended === 0 ? 1 : 0;                                         // Timeline.pollVoteOffered
 let changeLineShown = (kind, showJoins) => kind === 9 ? 0 : kind <= 1 ? (showJoins >= 1 ? 1 : 0) : 1;                 // Timeline.changeLineShown: 0 join, 1 leave, 9 created
+let lockDelay = fails => fails <= 2 ? 0 : fails === 3 ? 5 : fails === 4 ? 15 : fails === 5 ? 30 : fails === 6 ? 60 : 300;   // Settings.lockDelay: seconds to wait after that many wrong PINs in a row
+let idleLocks = (idleMinutes, setting) => setting === 0 ? 0 : setting <= idleMinutes ? 1 : 0;   // Settings.idleLocks: 0 as a setting, only when the page opens
 let pinBackAfterPress = (back, count) => back + 1 < count ? back + 1 : 0;                                              // Timeline.pinBackAfterPress
 let viewerPreviousWraps = index => index === 0 ? 1 : 0;                                                                                     // Render.viewerPreviousWraps
 let historyMoves = (position, count, up, changed) => changed >= 1 ? 0 : up >= 1 ? (position < count ? 1 : 0) : position >= 1 ? 1 : 0;   // Composer.historyMoves: 1 a step to an older (up) or newer sent text
@@ -694,7 +699,7 @@ async function loadRules() {
 /* ---------- the engine: real people between browsers on the uor-comms engine. uor-comms is the reference (host/README.md, docs/DESIGN.md); this adapter maps the page onto its calls
    and decides nothing. The page always runs on it: it keeps the chats in this browser and resumes after a reload.
    Pinned: the version uor-comms published from commit a04d62e (#67: an event of a removed device is admitted once an event of a device in good standing builds on it, so a device recovered with a kit receives in its person's chats; a dropped stranger's minute ends when there is a reason to know them; with everything of 66a238c, the engine's Phase 2 work, #54 to #66, none of which this page uses yet; with everything of 519011e, #51: a proven peer is kept only if this device has a reason to know them, a room in common, a person it reached, one of its own devices, or a hello on its own identity topic; with everything of b16185b, #50: a message whose key has not arrived keeps its place in messages() as a locked row, and a device that makes its seed again is wrapped to again; #49: up to four sealed attachments per message, engine.attach and engine.file; with everything of 9c890c0, #48: profiles, a person's name and picture as a signed record, profiles.mjs; a sealed room meets on topics derived from its epoch secrets; with everything of 1edc0b6, #47: sealed rooms, message content sealed per sender and epoch with a key wrapped by X-Wing to every device of the epoch's holders, keys.mjs, seal.mjs and the vendored @noble/post-quantum, messages() counting locked content, encryption(room); with everything of d54a44a, #46: Prism ID, events signed with frame.sign and checked with verifySession, a removed device refused once its removal is heard, prism.mjs; with everything of 3d0f4f2, #45: a link joiner reaches members who never met them, and one reaction per member, the newest; #44: soft-fail, timeline() marks an event written as its sender was banned softFailed and messages() and unread leave it out; with everything of 089673f, #43: group link previews, transport.preview and engine.preview, and joining an open room with transport.hold; with everything of cbf6184, #41: read receipts, signed markers that are never events, markRead, readers, unread over the whole room, sendReceipts; #42: transport.reachability per member; with everything of 909cba3, #40: the member relay, a consenting member fetching content one hop on, engine.mayForward and transport.forwarding; with everything of 4bcebfe, #38: a settings change's name, description and picture served to every member who may see the room, "needs power" below the settings power, mayChangeSetting storing nothing; with everything of bed745b: typing notices, newer content; and of 82dae7a: room settings as events, each action's own required power, #32 and #22 to #30), checked file by file and against the version on 2026-11-22. trust.mjs, the device book for pages without Prism ID, is in the manifest and checked by its version, never fetched or run ---------- */
-const ENGV = { version: "7f10769bcea0e6239fce0d3bcdcfa8ea63040858be8b23c64fce1725f12a0faf", commit: "4c56e195cd8c25c998ea7294b77f6dc8a326a4ad", base: "https://uor-foundation.github.io/uor-comms/engine/" };
+const ENGV = { version: "c83aa00fc1594820281c4af9132387b8f9364f306aa316acac1e39337ea455f3", commit: "2d28037297b0c8fc073ab7801f216d4bd08df9aa", base: "https://uor-foundation.github.io/uor-comms/engine/" };
 const engWhy = er => er && er.reason || String(er && er.message || er);
 const ENGSAY = {   // the one table from the engine's word to plain words: the kernel's reasons (Comms.Reason), then the host's own (host/README.md, "Refusals"). An older pin says only refused
   refused: "The room's rules do not allow this for you right now",
@@ -1319,12 +1324,13 @@ function stars(s) {   // bold and italic, one inside the other either way. Two s
   return o.join(""); }   // a mark still open at the end was never replaced: formatApplied(mark, 0) is 0, it stays as typed
 /* ---------- links whose text hides where they go (Timeline.asksBeforeOpening) ---------- */
 function rich(text, r) {
-  const links = [], t2 = text.replace(/\[([^\]\n]{1,80})\](?:\((https?:\/\/[^\s)]+)\))?/g, (all, label, url) => { if (!formatApplied(5, url ? 1 : 0)) return all; links.push([label, url]); return "\u0002" + (links.length - 1) + "\u0003"; });   // a link is closed by its address
+  const blocks = [], links = [], t2 = text.replace(/```\n?([^]*?)\n?```/g, (all, c) => { if (!formatApplied(3, 1)) return all; blocks.push(c); return "\u0004" + (blocks.length - 1) + "\u0005"; }).replace(/\[([^\]\n]{1,80})\](?:\((https?:\/\/[^\s)]+)\))?/g, (all, label, url) => { if (!formatApplied(5, url ? 1 : 0)) return all; links.push([label, url]); return "\u0002" + (links.length - 1) + "\u0003"; });   // a link is closed by its address
   let h = pair(pair(stars(pair(esc(t2), 3, "`", x => `<code>${x}</code>`)), 2, "~~", x => `<s>${x}</s>`), 4, "||", x => `<button class="spoil" data-spoil aria-label="Hidden text. Show it">${x}</button>`)
     .replace(/^(?:&gt; ?(.*)|(?:[-*]|(\d+)\.) (.*))\n?/gm, (a, q, n, t) => !formatApplied(q != null ? 6 : 7, 0) ? a : q != null ? `<span class="bq">${q}</span>` : `<span class="li">${n ? n + "." : "•"} ${t}</span>`);   // a quote line and a list line need no closing mark
   h = h.replace(/\bhttps?:\/\/[^\s<]+/g, u => schemeAllowed(u) ? `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>` : u);
   h = h.replace(/@([\p{L}\d]+)/gu, (all, n) => { const id = r.members.find(x => tagOf(x).toLowerCase() === n.toLowerCase()), p = mentionPill(id ? 1 : 0, n === "room" ? 1 : 0, r.dm ? 1 : 0); return p ? `<span class="pill${p === 1 && id !== "me" ? "" : " me"}">@${n}</span>` : all; })   // Render.mentionPill: a member by the name you gave them, or the start of their identity
     .replace(/(^|\s)#([\p{L}\d_]+)/gu, (all, sp, n) => { const x = S.rooms.find(x => !x.dm && x.name.replace(/\s+/g, "_") === n); return x ? `${sp}<button class="pill" data-room="${x.id}">#${esc(x.name)}</button>` : all; });
+  h = h.replace(/\u0004(\d+)\u0005/g, (all, i) => `<span class="cb" role="group" aria-label="Code"><code>${esc(blocks[+i])}</code><button class="btn small" data-cbcopy>Copy</button></span>`);   // a code block: between two lines of three backticks, closed like code (Render.formatApplied, mark 3), drawn as written, with Copy
   return h.replace(/\u0002(\d+)\u0003/g, (all, i) => { const [label, url] = links[+i]; return schemeAllowed(url) ? `<a href="${esc(url)}" data-ask="1" target="_blank" rel="noopener noreferrer">${esc(label)}</a>` : esc(label); });
 }
 /* ---------- emoji as the pinned Twemoji graphics (docs/emoji.md): from this site only, each shard and file checked by BLAKE3 before use, the system's emoji when a graphic is missing or fails.
@@ -1442,7 +1448,7 @@ function drawRoom() {
     <div id="tl" tabindex="-1"></div>
     <div id="comp"><div id="pop" class="pop" hidden></div><div id="upbar" role="status" hidden></div><div class="crow"><div class="cbox"><div class="ctx" id="ctx" hidden></div><div id="stg" hidden></div>
     <div class="cin"><button class="icon" data-emoji aria-label="Emoji" title="Emoji">${I.smile}</button>
-    <textarea id="ta" rows="1" placeholder="Message" aria-label="Message"></textarea>${!r.q ? `<button class="icon" data-attach aria-label="Attach" title="Attach (${modKey} Shift U)">${I.plus}</button>` : ""}</div></div>
+    <textarea id="ta" rows="1" placeholder="Message" aria-label="Message"></textarea><button class="icon" id="tall" data-tall hidden aria-pressed="false" aria-label="Bigger box" title="Bigger box"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button>${!r.q ? `<button class="icon" data-attach aria-label="Attach" title="Attach (${modKey} Shift U)">${I.plus}</button>` : ""}</div></div>
     <button id="send" disabled></button></div></div>`;   // the attach button where the engine seals files (uor-comms #49); not in Q's chat, which is not on the network
   if (r.invite) $("#comp").innerHTML = `<div class="ro">Join this ${r.dm ? "chat" : "group"} to send messages.</div>`;   // a direct chat's invitation is a chat, never a group
   else if (r.dm && blocked(r.dm)) $("#comp").innerHTML = `<div class="ro" role="status">You blocked ${esc(U[r.dm].n)}. <button class="btn small" data-pa="unblock:${r.dm}">Unblock</button> to send them a message.</div>`;
@@ -1614,7 +1620,8 @@ function onScroll() {
   else { r.hi = end + WIN; if (r.hi >= total) r.hi = null; r.lo = Math.max(r.lo, (r.hi == null ? total : r.hi) - MAXW); }
   drawTimeline(); const b = a && (a.isConnected ? a : a.dataset.id && tl.querySelector(`.msg[data-id="${a.dataset.id}"]`)); if (b) tl.scrollTop = b.offsetTop + b.offsetHeight - off;   // the row in view is found again by its message when its key changed (it now groups with a row added above)
 }
-function grow() { const ta = $("#ta"), r = R(S.cur), cx = $("#ctx"), b = $("#send"); if (!ta) return; ta.style.height = "auto"; const cs = getComputedStyle(ta), lh = parseFloat(cs.lineHeight) || 22, pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom), lines = Math.round((ta.scrollHeight - pad) / lh), rows = composerRows(lines); ta.style.height = rows * lh + pad + "px"; ta.style.overflowY = lines > rows ? "auto" : "hidden";   // Composer.composerRows: the field grows from one line to five, then scrolls
+function grow() { const ta = $("#ta"), r = R(S.cur), cx = $("#ctx"), b = $("#send"); if (!ta) return; ta.style.height = "auto"; const cs = getComputedStyle(ta), lh = parseFloat(cs.lineHeight) || 22, pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom), lines = Math.round((ta.scrollHeight - pad) / lh), rows = composerRows(lines), tb = $("#tall"); ta.style.height = S.tall ? Math.round(innerHeight / 2) + "px" : rows * lh + pad + "px"; ta.style.overflowY = S.tall || lines > rows ? "auto" : "hidden";
+  if (tb) { tb.hidden = !S.tall && lines < 3; tb.setAttribute("aria-pressed", !!S.tall); tb.title = tb.ariaLabel = S.tall ? "Smaller box" : "Bigger box"; }   // a long text can have a box half the screen tall, and back   // Composer.composerRows: the field grows from one line to five, then scrolls
   const e = S.edit && r && r.ev.find(x => x.id === S.edit), has = !!ta.value.trim() || !e && STG.some(x => x.r === S.cur), kind = e ? "save" : mainButton(has, FEATURES.voice);   // Composer.mainButton: one round button, quiet until there is something to send. While an edit is open it saves. A microphone is never drawn while voice is not built
   if (b.dataset.k !== kind) { const t = e ? "Save" : "Send"; b.dataset.k = kind; b.innerHTML = e ? I.check : I.send; b.setAttribute("aria-label", t); b.title = touch ? t : `${t} (${S.set.modSend ? modKey + " Enter" : "Enter"})`; }
   b.disabled = !has;
@@ -1727,10 +1734,10 @@ let offered = false;
 function toast(r, e) {
   const t = document.createElement("button"); t.className = "toast";
   t.innerHTML = `${rav(r)}<span class="grow"><b>${esc(r.dm ? r.name : first(e.from) + " in " + r.name)}</b><span>${esc(e.body)}</span></span>`;
-  t.onclick = () => { openRoom(r.id); t.remove(); }; $("#toasts").append(t); setTimeout(() => t.remove(), 5000);
+  t.onclick = () => { openRoom(r.id); t.remove(); }; if (!LKon) $("#toasts").append(t); setTimeout(() => t.remove(), 5000);
   if (S.set.sound) beep();
   const can = "Notification" in window;
-  if (can && Notification.permission === "granted" && document.hidden) { try { const n = new Notification(r.dm ? r.name : `${first(e.from)} in ${r.name}`, { body: S.set.showText ? e.body : "New message", tag: r.id }); n.onclick = () => { window.focus(); openRoom(r.id); n.close(); }; } catch (x) {} }
+  if (can && Notification.permission === "granted" && document.hidden) { try { const n = new Notification(r.dm ? r.name : `${first(e.from)} in ${r.name}`, { body: S.set.showText && !LK ? e.body : "New message", tag: r.id }); n.onclick = () => { window.focus(); openRoom(r.id); n.close(); }; } catch (x) {} }
   else if (can && Notification.permission === "default" && !S.set.promptOff && !offered) { offered = true; notifOffer(); }
 }
 const uiBusy = () => !!($("#scrim") || $("#onb") || $("#lock"));   // a dialog, a naming step or a first-run screen is open
@@ -1753,11 +1760,53 @@ function busy(text) {   // Session.rootView, loading: one screen for the start a
   $("span", b).textContent = text;
 }
 function lockScreen(kind) {
+  if (LKon && kind !== "pin") { LKafter = kind; return; }   // the PIN screen stays over the page; the other tab's notice waits behind it
   let l = $("#lock"); if (!kind) { if (l) l.remove(); holdApp(); return; }
   if (!l) { l = document.createElement("div"); l.id = "lock"; document.body.append(l); }
+  if (kind === "pin") { l.innerHTML = `<div class="onb"><h2>Enter your PIN</h2><p>Holo Messenger is locked on this device.</p><form id="lkf"><input class="pin" id="lkp" type="password" inputmode="numeric" autocomplete="off" aria-label="PIN" maxlength="12"><p id="lkw" role="status"></p><div class="acts"><button class="btn primary" id="lku">Unlock</button></div></form><small>Forgot it? A PIN cannot be recovered. Clearing this site's data in the browser removes the lock and everything this browser keeps here; your Prism ID comes back with its recovery kit.</small></div>`;
+    holdApp(); lkWait(); $("#lkp").focus(); return; }
   l.innerHTML = `<div class="onb"><h2>${kind === "ask" ? "Holo Messenger is open in another tab" : "You moved to another tab"}</h2><p>${kind === "ask" ? "Only one tab uses your identity at a time, so nothing is sent twice." : "This tab is paused. Your chats continue in the other one."}</p><div class="acts"><button class="btn primary" data-take>Use it here</button></div></div>`;
   holdApp(); l.querySelector("button").focus();
 }
+
+/* ---------- app lock: a PIN over the page on this device. It hides the screen; it encrypts nothing more, and the keys stay where they are ---------- */
+const LKI = 600000;   // PBKDF2-SHA-256 rounds: OWASP's 2023 figure for this hash. A few hundred ms per try on a phone, and each guess at a stolen hash costs the same
+let LK = store.get("hm-lock", null), LKon = 0, LKafter = null, LKlast = Date.now(), LKhid = 0;   // kept on this device only, never with the settings shared with your other devices
+const lkSave = () => { try { LK ? localStorage.setItem("hm-lock", JSON.stringify(LK)) : localStorage.removeItem("hm-lock"); } catch (e) {} };
+async function lkHash(pin, salt, n) { const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveBits"]); return b64(new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: n }, k, 256))); }
+async function lkSet(pin, idle) { const salt = crypto.getRandomValues(new Uint8Array(16)); LK = { salt: b64(salt), n: LKI, h: await lkHash(pin, salt, LKI), idle, fails: 0, until: 0 }; lkSave(); }   // never the PIN: a random salt and its slow hash
+async function lkCheck(pin) { if (Date.now() < LK.until) return false;   // a wrong PIN counts, kept across reloads, and the wait grows (Settings.lockDelay)
+  const ok = await lkHash(pin, unb64(LK.salt), LK.n) === LK.h; LK.fails = ok ? 0 : LK.fails + 1; LK.until = ok ? 0 : Date.now() + lockDelay(LK.fails) * 1000; lkSave(); return ok; }
+const lkLeft = () => Math.ceil((LK.until - Date.now()) / 1000), lkTries = s => `Too many wrong tries. Try again in ${s} s.`;
+function lkWait(wrong) { const w = $("#lkw"), p = $("#lkp"); if (!w) return; const s = lkLeft();
+  w.textContent = s > 0 ? lkTries(s) : wrong ? "Wrong PIN." : ""; p.disabled = $("#lku").disabled = s > 0;
+  if (s > 0) setTimeout(() => lkWait(wrong), 1000); else p.focus(); }
+function appLock() { if (!LK || LKon) return; closeOverlay(); LKon = 1; lockScreen("pin"); }
+document.addEventListener("submit", async e => { if (e.target.id !== "lkf") return; e.preventDefault(); const p = $("#lkp"); if (lkLeft() > 0) return lkWait();
+  p.disabled = true; const ok = await lkCheck(p.value); p.value = "";
+  if (!ok) return lkWait(1);
+  LKon = 0; LKlast = Date.now(); const a = LKafter; LKafter = null; lockScreen(a); });
+for (const t of ["pointerdown", "keydown"]) addEventListener(t, () => { LKlast = Date.now(); }, true);
+setInterval(() => { if (LK && !LKon && idleLocks(Math.floor((Date.now() - LKlast) / 60000), LK.idle)) appLock(); }, 10000);   // Settings.idleLocks
+document.addEventListener("visibilitychange", () => { if (!LK) return; document.documentElement.classList.toggle("lkc", document.hidden);   // the privacy cover: nothing of a chat in the app switcher's picture
+  if (document.hidden) LKhid = Date.now(); else if (idleLocks(Math.floor((Date.now() - Math.min(LKlast, LKhid || LKlast)) / 60000), LK.idle)) appLock(); });
+const LKIDLE = [[0, "When opened"], [1, "1 min"], [5, "5 min"], [15, "15 min"], [60, "1 hour"]];
+function pinDlg(title, cur, fresh, why, act, fn) {   // cur: asks the PIN in use first; fresh: a new PIN, twice
+  const f = (id, l) => `<label class="set col">${l}<input class="pin" id="${id}" type="password" inputmode="numeric" autocomplete="off" maxlength="12"></label>`;
+  dialog(`<header><h3>${title}</h3>${CLOSE}</header><div class="c">${why}${cur ? f("pc", "Your PIN") : ""}${fresh ? f("p1", "New PIN, 4 to 12 digits") + f("p2", "The new PIN again") : ""}<small id="pw" role="status"></small></div><footer><button class="btn" data-close>Cancel</button><button class="btn primary" id="pok">${act}</button></footer>`,
+    sc => { $("#pok", sc).onclick = async () => { const v = id => ($("#" + id, sc) || {}).value || "", w = $("#pw", sc);
+      if (fresh && !/^\d{4,12}$/.test(v("p1"))) return w.textContent = "Use 4 to 12 digits.";
+      if (fresh && (/^(\d)\1+$/.test(v("p1")) || "01234567890123".includes(v("p1")) || "98765432109876".includes(v("p1")))) return w.textContent = "Too easy to guess: not one digit repeated, nor digits in a row.";
+      if (fresh && v("p1") !== v("p2")) return w.textContent = "The two PINs are not the same.";
+      if (cur) { if (lkLeft() > 0) return w.textContent = lkTries(lkLeft()); if (!(await lkCheck(v("pc")))) return w.textContent = lkLeft() > 0 ? lkTries(lkLeft()) : "Wrong PIN."; }
+      closeOverlay(); await fn(v("p1")); drawYou(1); }; });
+}
+const LKWHY = '<p class="ex">A PIN hides your chats from someone using this device. It adds no encryption: messages are already sealed, and the keys stay where they are. Only a slow hash of the PIN is kept, on this device. It cannot be recovered.</p>';
+function lkAct(a) {
+  if (a === "on") pinDlg("Turn on app lock", 0, 1, LKWHY, "Turn on", p => lkSet(p, 1));
+  else if (a === "change") pinDlg("Change PIN", 1, 1, "", "Change", p => lkSet(p, LK.idle));
+  else if (a === "off") pinDlg("Turn off app lock", 1, 0, "", "Turn off", () => { LK = null; lkSave(); });
+  else if (a === "now") appLock(); }
 
 /* ==================== overlays and dialogs ==================== */
 function closeOverlay() { STACK.length = 0; const sc = $("#scrim"); if (sc) sc.remove(); const pk = $("#picker"); if (pk) pk.remove(); const mn = $("#menu"); if (mn) mn.remove(); if (lastFocus && document.contains(lastFocus)) lastFocus.focus(); hsync(); }
@@ -1859,7 +1908,8 @@ function youSub(t) {   // one settings screen. Every setting sits under the head
   if (t === "account") return act("You chat as your Prism ID", "Your devices hold it, and its recovery kit brings it back. Devices, in You, links, lists and removes them.", "")
     + irow("data-acname", I.edit, "Your name", (U.me.n === "You" ? "Not set" : esc(U.me.n)) + " · people in your chats see it") + irow("data-acpic", I.photo, "Your picture", (U.me.pic ? "Set" : "Not set") + " · people in your chats see it")
     + "<hr>" + irow("data-signout", I.out, "Sign out", "Deletes your chats and settings from this browser", " bad");
-  if (t === "privacy") return (() => { const l = Object.keys(U).filter(id => id !== "me" && blocked(id)); return `<div class="grp"><h4>Blocked people</h4>${l.length ? l.map(id => `<div class="mem">${pav(id)}<span class="grow">${esc(U[id].n)}</span><button class="btn small" data-pa="unblock:${id}">Unblock</button></div>`).join("") : "<div>Nobody. Block someone from their card.</div>"}<small>Kept in this browser only.</small></div>`; })() + sw("rcSend", "Send read receipts", "Off: nobody sees when you have read their messages, and you do not see when others have read yours. Unread counts stay.") + sw("tySend", "Send typing notices", "Seen by people connected to you. Never stored.") + sw("tyShow", "Show typing notices")
+  if (t === "privacy") return (() => { const l = Object.keys(U).filter(id => id !== "me" && blocked(id)); return `<div class="grp"><h4>Blocked people</h4>${l.length ? l.map(id => `<div class="mem">${pav(id)}<span class="grow">${esc(U[id].n)}</span><button class="btn small" data-pa="unblock:${id}">Unblock</button></div>`).join("") : "<div>Nobody. Block someone from their card.</div>"}<small>Kept in this browser only.</small></div>`; })() + head("App lock") + (LK ? act("App lock", "On: your PIN is asked when the page opens, and after the time below without use. While the page is hidden, nothing of your chats shows.", '<button class="btn small" data-lk="off">Turn off</button>') + seg("Lock after", "lkidle", LKIDLE, LK.idle) + act("PIN", "Kept only as a slow hash on this device.", '<button class="btn small" data-lk="change">Change</button>') + act("Lock now", "", '<button class="btn small" data-lk="now">Lock</button>')
+      : act("App lock", "Off. A PIN hides your chats from someone using this device; it adds no encryption.", '<button class="btn small primary" data-lk="on">Turn on</button>')) + sw("rcSend", "Send read receipts", "Off: nobody sees when you have read their messages, and you do not see when others have read yours. Unread counts stay.") + sw("tySend", "Send typing notices", "Seen by people connected to you. Never stored.") + sw("tyShow", "Show typing notices")
     + sw("passOn", "Pass messages on for my chats") + `<div class="yp" style="padding-top:0;color:var(--ink3);font-size:var(--preview)">${explain(...PASSON)}</div>` + `<hr><div class="yp">${privacyText()}</div>`;
   if (t === "chats") return (HS ? "" : seg("Theme", "theme2", [["system", "System"], ["light", "Light"], ["dark", "Dark"]], S.set.theme)) + sw("contrast", "High contrast")
     + `<div class="set col"><span>Text size<small>12 to 24; 16 is your device's size.</small></span><div class="quick" style="justify-content:flex-start;align-items:center"><button class="btn" data-font2="-1" aria-label="Smaller">A−</button><input class="pin" type="number" id="fz" min="12" max="24" value="${S.set.size}" aria-label="Text size in px" style="width:72px;padding:0 4px;text-align:center"><button class="btn" data-font2="1" aria-label="Larger">A+</button></div></div>`
@@ -2368,7 +2418,7 @@ function netDlg(tried) { const v = offlineDialog(S.offline ? 0 : 1, tried ? 1 : 
 function openRoom(id, quiet) { myTyping(false);
   const prev = R(S.cur); if (prev) saveDraft();
   const t0 = performance.now();
-  S.edit = null; S.edWas = "";
+  S.edit = null; S.edWas = ""; S.tall = 0;
   S.cur = id; S.mode = S.rep[id] || null; S.pop = null;
   const r = R(id), n = unread(r); if (r.invite) S.panel = false;
   delete r.um; r.seenLine = n ? r.lastRead : 0; r.lastRead = Date.now(); r.lo = null; r.nb = 0; r.un = n;   // the pill marks what was unread when the chat was opened, never a message that comes in while reading
@@ -2485,6 +2535,7 @@ document.addEventListener("dragenter", e => { if (!dragHas(e)) return; DRAG++; d
 document.addEventListener("dragover", e => { if (dragHas(e)) e.preventDefault(); });
 document.addEventListener("dragleave", e => { if (!dragHas(e)) return; if (--DRAG <= 0) { DRAG = 0; dropShow(0); } });
 document.addEventListener("drop", e => { if (!dragHas(e)) return; e.preventDefault(); DRAG = 0; const ok = !!$("#drop"); dropShow(0); if (ok) attStage(e.dataTransfer.files); });
+document.addEventListener("play", e => { for (const m of document.querySelectorAll("audio.media,video[controls]")) if (m !== e.target) m.pause(); }, true);   // one sound or video at a time: starting one pauses the one playing
 document.addEventListener("paste", e => { const f = e.target && e.target.id === "ta" && e.clipboardData ? [...e.clipboardData.files || []] : []; if (f.length) { e.preventDefault(); attStage(f); } });
 const SENT = {}; let SPOS = {};   // sent-message history: per chat, in memory only, so nothing typed is kept on the device
 function send(raw) {
@@ -2499,7 +2550,7 @@ function send(raw) {
   for (const f of files) STG.splice(STG.indexOf(f), 1); drawStg();
   myTyping(false); engSend(r, text, { kind: act ? 4 : 0, reply: S.mode ? S.mode.id : null, files: files.map(x => ({ f: x.f, kind: x.kind, url: x.url, name: x.f.name, type: x.f.type, size: x.f.size })) });   // the engine signs, stores and announces it; with no connection it is kept and goes out when two browsers meet
   if (typed) (SENT[r.id] = SENT[r.id] || []).push(typed); SPOS = {};
-  S.mode = null; ta.value = ""; delete S.drafts[r.id]; r.lastRead = Date.now(); r.seenLine = 0; S.pop = null; drawPop();
+  S.mode = null; S.tall = 0; ta.value = ""; delete S.drafts[r.id]; r.lastRead = Date.now(); r.seenLine = 0; S.pop = null; drawPop();
   grow(); drawCtx(); drawTimeline(true); drawList(); drawBanner(); saveUi();
   S.perf.send = performance.now() - t0;
 }
@@ -2700,6 +2751,8 @@ document.addEventListener("click", e => {
 document.addEventListener("click", e => {
   const q = s => e.target.closest(s); let b;
   if (q("[data-take]")) { holdsLock = true; if (lockCh) lockCh.postMessage("take"); lockScreen(null); }
+  else if ((b = q("[data-lk]"))) lkAct(b.dataset.lk);
+  else if ((b = q("[data-lkidle]"))) { LK.idle = +b.dataset.lkidle; lkSave(); drawYou(1); }
   else if ((b = q("[data-sw2]"))) { S.set[b.dataset.sw2] = !S.set[b.dataset.sw2]; applySet(); redraw(); }
   else if ((b = q("[data-theme2]"))) { S.set.theme = b.dataset.theme2; applySet(); drawYou(1); }
   else if ((b = q("[data-font2]"))) { S.set.size = Math.max(12, Math.min(24, S.set.size + +b.dataset.font2)); applySet(); drawYou(1); }   // Settings.fontSize
@@ -2752,7 +2805,9 @@ document.addEventListener("click", e => {
   const ev = (b = q(".msg[data-id]")) && evOf(b), again = s => { ev._k = null; drawTimeline(); const n = $(`.msg[data-id="${ev.id}"] ${s}`); if (n) n.focus(); };
   if ((b = q("[data-why]"))) whyDlg(ev, b.dataset.why);
   else if ((b = q("[data-fmt]"))) fmt(b.dataset.fmt);
+  else if (q("[data-tall]")) { S.tall = !S.tall; grow(); $("#ta").focus(); }
   else if ((b = q("[data-rxall]"))) whoReacted(ev, b);
+  else if ((b = q("[data-cbcopy]"))) navigator.clipboard.writeText(b.previousSibling.textContent).then(() => { b.textContent = "Copied"; setTimeout(() => { b.textContent = "Copy"; }, 1500); }, () => {});
   else if ((b = q("[data-spoil]"))) { b.classList.add("on"); b.removeAttribute("aria-label"); }
 
   else if ((b = q("[data-unsent]"))) { const l = r.ev.filter(x => !x.del && x.status === "failed");   // the messages the engine refused: sent again, or removed from this page
@@ -2989,6 +3044,7 @@ addEventListener("hashchange", openHash);
 (window.requestIdleCallback || setTimeout)(loadRules);
 if (supported && !HS) setTimeout(engOldGone, 0);   // the earlier in-tab engine mode's databases, if this browser has them
 STARTED = 1;
+appLock();   // with app lock on, the PIN is asked before anything of the chats shows
 </script>
 </body>
 </html>
