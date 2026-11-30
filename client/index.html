@@ -175,7 +175,8 @@ button.rw:hover,.inv:hover{background:var(--hover)} .ri.on,.ri.sel{background:va
 .body{font-size:var(--message);line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap;display:flow-root}
 .body.big{font-size:2rem;line-height:1.2}   /* Budget.emojiOnlySize 32 */ img.em{width:1em;height:1em;margin:0 .05em;vertical-align:-.125em}   /* an emoji at the size of the text it sits in (docs/emoji.md) */
  .body.nt{color:var(--ink2);font-size:.875rem}
-.body code{font:.9em var(--mono);background:color-mix(in srgb,var(--ink) 10%,transparent);padding:1px 4px;border-radius:4px}
+.body .cb{position:relative;display:block;margin:4px 0;padding:8px 64px 8px 10px;border-radius:6px;background:color-mix(in srgb,var(--ink) 8%,transparent);overflow:auto;max-height:20em;white-space:pre;font:.85em/1.45 var(--mono)} .cb button{position:absolute;top:4px;right:4px} .cb code{background:none;padding:0;font:inherit}
+code{font:.9em var(--mono);background:color-mix(in srgb,var(--ink) 10%,transparent);padding:1px 4px;border-radius:4px}
 .body a{color:var(--accent);text-underline-offset:2px}
 .pill{background:var(--sel);color:var(--accent);border-radius:4px;padding:0 4px;font-weight:600} .own .pill{background:color-mix(in srgb,var(--accent) 24%,transparent)}
 .pill.me{background:var(--accent);color:var(--accent-ink)}
@@ -1323,12 +1324,13 @@ function stars(s) {   // bold and italic, one inside the other either way. Two s
   return o.join(""); }   // a mark still open at the end was never replaced: formatApplied(mark, 0) is 0, it stays as typed
 /* ---------- links whose text hides where they go (Timeline.asksBeforeOpening) ---------- */
 function rich(text, r) {
-  const links = [], t2 = text.replace(/\[([^\]\n]{1,80})\](?:\((https?:\/\/[^\s)]+)\))?/g, (all, label, url) => { if (!formatApplied(5, url ? 1 : 0)) return all; links.push([label, url]); return "\u0002" + (links.length - 1) + "\u0003"; });   // a link is closed by its address
+  const blocks = [], links = [], t2 = text.replace(/```\n?([^]*?)\n?```/g, (all, c) => { if (!formatApplied(3, 1)) return all; blocks.push(c); return "\u0004" + (blocks.length - 1) + "\u0005"; }).replace(/\[([^\]\n]{1,80})\](?:\((https?:\/\/[^\s)]+)\))?/g, (all, label, url) => { if (!formatApplied(5, url ? 1 : 0)) return all; links.push([label, url]); return "\u0002" + (links.length - 1) + "\u0003"; });   // a link is closed by its address
   let h = pair(pair(stars(pair(esc(t2), 3, "`", x => `<code>${x}</code>`)), 2, "~~", x => `<s>${x}</s>`), 4, "||", x => `<button class="spoil" data-spoil aria-label="Hidden text. Show it">${x}</button>`)
     .replace(/^(?:&gt; ?(.*)|(?:[-*]|(\d+)\.) (.*))\n?/gm, (a, q, n, t) => !formatApplied(q != null ? 6 : 7, 0) ? a : q != null ? `<span class="bq">${q}</span>` : `<span class="li">${n ? n + "." : "•"} ${t}</span>`);   // a quote line and a list line need no closing mark
   h = h.replace(/\bhttps?:\/\/[^\s<]+/g, u => schemeAllowed(u) ? `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>` : u);
   h = h.replace(/@([\p{L}\d]+)/gu, (all, n) => { const id = r.members.find(x => tagOf(x).toLowerCase() === n.toLowerCase()), p = mentionPill(id ? 1 : 0, n === "room" ? 1 : 0, r.dm ? 1 : 0); return p ? `<span class="pill${p === 1 && id !== "me" ? "" : " me"}">@${n}</span>` : all; })   // Render.mentionPill: a member by the name you gave them, or the start of their identity
     .replace(/(^|\s)#([\p{L}\d_]+)/gu, (all, sp, n) => { const x = S.rooms.find(x => !x.dm && x.name.replace(/\s+/g, "_") === n); return x ? `${sp}<button class="pill" data-room="${x.id}">#${esc(x.name)}</button>` : all; });
+  h = h.replace(/\u0004(\d+)\u0005/g, (all, i) => `<span class="cb" role="group" aria-label="Code"><code>${esc(blocks[+i])}</code><button class="btn small" data-cbcopy>Copy</button></span>`);   // a code block: between two lines of three backticks, closed like code (Render.formatApplied, mark 3), drawn as written, with Copy
   return h.replace(/\u0002(\d+)\u0003/g, (all, i) => { const [label, url] = links[+i]; return schemeAllowed(url) ? `<a href="${esc(url)}" data-ask="1" target="_blank" rel="noopener noreferrer">${esc(label)}</a>` : esc(label); });
 }
 /* ---------- emoji as the pinned Twemoji graphics (docs/emoji.md): from this site only, each shard and file checked by BLAKE3 before use, the system's emoji when a graphic is missing or fails.
@@ -2805,6 +2807,7 @@ document.addEventListener("click", e => {
   else if ((b = q("[data-fmt]"))) fmt(b.dataset.fmt);
   else if (q("[data-tall]")) { S.tall = !S.tall; grow(); $("#ta").focus(); }
   else if ((b = q("[data-rxall]"))) whoReacted(ev, b);
+  else if ((b = q("[data-cbcopy]"))) navigator.clipboard.writeText(b.previousSibling.textContent).then(() => { b.textContent = "Copied"; setTimeout(() => { b.textContent = "Copy"; }, 1500); }, () => {});
   else if ((b = q("[data-spoil]"))) { b.classList.add("on"); b.removeAttribute("aria-label"); }
 
   else if ((b = q("[data-unsent]"))) { const l = r.ev.filter(x => !x.del && x.status === "failed");   // the messages the engine refused: sent again, or removed from this page

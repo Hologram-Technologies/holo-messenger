@@ -1,4 +1,4 @@
-// Reading and writing in a chat, between two browsers (HM-SUR-094, HM-CAP-124, HM-FEA-120): the day stays at the top of the chat while its messages scroll under it; one sound plays at a time; a long text can have a box half the screen tall.
+// Reading and writing in a chat, between two browsers (HM-SUR-094, HM-CAP-124, HM-FEA-120, HM-FEA-058): the day stays at the top of the chat while its messages scroll under it; one sound plays at a time; a long text can have a box half the screen tall; a code block is drawn as written, with Copy.
 // Usage: node reading.cjs
 const H = require('./lib/harness.cjs'), { counter, W, sleep, connect } = require('./lib/check.cjs');
 (async () => { const S0 = await H.start(), C = counter(), { ok } = C, all = [];
@@ -36,6 +36,17 @@ const H = require('./lib/harness.cjs'), { counter, W, sleep, connect } = require
     ok('pressed again, the box is back to its lines', (await box()).h < 120 && (await box()).label === 'Bigger box');
     await B.E(() => document.querySelector('#tall').click()); await B.E(() => send()); await sleep(200);
     ok('sending puts the box back to one line', (await box()).h < 60 && !(await box()).shown);
+    // code blocks (HM-FEA-058): between two lines of three backticks, drawn as written, with Copy
+    await A.E(() => { document.querySelector('#ta').value = 'See this:\n```\nconst a = 1 < 2 && "<b>";\n  indented\n```\nafter'; send(); });
+    await A.E(() => { document.querySelector('#ta').value = 'left open ```\nnot code'; send(); });
+    await W(B, () => S.rooms.find(r => r.id === S.cur).ev.some(e => /^left open/.test(e.body)), null, 60000); await sleep(300);
+    const cb = await B.E(() => { const e = S.rooms.find(r => r.id === S.cur).ev.find(e => /^See this/.test(e.body)), m = document.querySelector(`.msg[data-id="${e.id}"] .body`), c = m.querySelector('.cb code');
+      const o = S.rooms.find(r => r.id === S.cur).ev.find(e => /^left open/.test(e.body)); return { code: c && c.textContent, tags: c && c.children.length, text: m.innerText, open: document.querySelector(`.msg[data-id="${o.id}"] .body`).innerText, cbs: document.querySelectorAll(`.msg[data-id="${o.id}"] .cb`).length }; });
+    ok('a code block is drawn as written, markup in it as text, with the words around it', cb.code === 'const a = 1 < 2 && "<b>";\n  indented' && cb.tags === 0 && /See this:/.test(cb.text) && /after/.test(cb.text), cb);
+    ok('three backticks left open stay as typed', cb.cbs === 0 && /left open ```/.test(cb.open), cb);
+    await B.ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: S0.ORIGIN });
+    const copied = await B.E(async () => { const e = S.rooms.find(r => r.id === S.cur).ev.find(e => /^See this/.test(e.body)), b = document.querySelector(`.msg[data-id="${e.id}"] [data-cbcopy]`); b.click(); await new Promise(f => setTimeout(f, 300)); return [b.textContent, (await navigator.clipboard.readText()).replace(/\r\n/g, "\n")]; });   // a Windows clipboard gives CR LF
+    ok('Copy puts the code alone on the clipboard and says Copied', copied[0] === 'Copied' && copied[1] === 'const a = 1 < 2 && "<b>";\n  indented', copied);
     ok('on a 320 px phone nothing is wider than the screen', (await B.nox()).length === 0, await B.nox());
     for (const [n, p] of [['A', A], ['B', B]]) ok(`${n}: no console errors`, !p.errors.length, p.errors);
   } catch (e) { C.threw(e); }
