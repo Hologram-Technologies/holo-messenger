@@ -30,17 +30,34 @@ uor-comms is the reference for the engine. Its side of Phase 2 was merged on 202
 
 What a pin is not here: there is no line in the chat saying who pinned what, and pinning cannot be kept for admins (the engine has no power to pin; uor-comms `docs/DESIGN.md`, "More kinds of content").
 
+## Voice
+
+Added to Phase 2 by Ilya on 2026-11-30, as its first item. One-to-one voice calls only; video and group calls stay in Phase 3.
+
+Voice waits on the uor-comms engine version that carries it (uor-comms decisions 38 to 40, not yet on uor-comms `main` at dc18ed1): one-to-one voice first; signalling and audio over the WebRTC connection the two devices already hold; a person is reachable only while their page is open; STUN only, no relay server for media; a call record is a sealed content kind of its own. Nothing below is built until `client/index.html` pins that version.
+
+| HM ID | Name | How | Rule | Checked by |
+|---|---|---|---|---|
+| HM-CAP-165, HM-JRN-065, HM-SUR-207 | Call button | not built: a call button in a direct chat's header, offered only while the other person can be reached | not built | not built |
+| HM-CAP-173, HM-JRN-066, HM-SUR-204 | Incoming-call screen | not built: who is calling, with Answer and Decline; one per call | not built | not built |
+| HM-FEA-199, HM-SUR-198, HM-SUR-210 | In-call controls | not built: mute, hang up, and how long the call has run | not built | not built |
+| HM-FEA-198, HM-SUR-196 | Call row in the chat | not built: the sealed call record drawn as a row, with who called and how long it ran | not built | not built |
+| HM-JRN-066, HM-SUR-196 | Missed call | not built: a call nobody answered drawn as a missed call, with Call back | not built | not built |
+
+The inventory had matching items for all five, each Phase 3 and each covering video and group calls too. No rows were added: the voice part of each is in Phase 2, as the inventory's "Open for Ilya" now records, and its phase column stays 3 for the rest.
+
 ## Order for the rest
 
 Each step is one or more small pull requests, each with its rule in `app/src/Messenger`, its suite in `client/tests`, and a row here.
 
-1. **Spaces** (30 items): `engine.createSpace`, `engine.children`, `transport.askIn`.
-2. **Asking to join and reporting** (13 and 4 items): `engine.notes`; the page must load `notes.mjs`.
-3. **Verifying a contact** (17 items): `verify.mjs`, the record kept with the person's settings on their devices.
-4. **Sharing history with later members** (4 items): the `history` setting.
-5. **Presence** (2 items): `transport.presence`, off until the person turns it on.
-6. **Items that need nothing of the engine** (about 62): export, the slash commands, app lock, share into the app, notification actions, language, and the rest.
-7. **Devices and moderation screens** (about 47): what the Prism frame and the engine's rules already give, drawn.
+1. **Voice** (5 rows above): one-to-one voice calls, once the page pins the engine version that carries them.
+2. **Spaces** (30 items): `engine.createSpace`, `engine.children`, `transport.askIn`.
+3. **Asking to join and reporting** (13 and 4 items): `engine.notes`; the page must load `notes.mjs`.
+4. **Verifying a contact** (17 items): `verify.mjs`, the record kept with the person's settings on their devices.
+5. **Sharing history with later members** (4 items): the `history` setting.
+6. **Presence** (2 items): `transport.presence`, off until the person turns it on.
+7. **Items that need nothing of the engine** (about 62): export, the slash commands, app lock, share into the app, notification actions, language, and the rest.
+8. **Devices and moderation screens** (about 47): what the Prism frame and the engine's rules already give, drawn.
 
 ## Waits on something outside this repository
 
