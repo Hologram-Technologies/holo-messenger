@@ -166,5 +166,12 @@ definition{
   result: Nat,
   body: (if (command =? 2) then 1 else (if (command =? 4) then 1 else (if (command =? 0) then 0 else (if (5 <? command) then 0 else (if (1 <=? textLength) then 1 else 0)))))
 }
+
+definition{
+  name: historyMoves,
+  parameters: [position : Nat, count : Nat, up : Nat, changed : Nat],
+  result: Nat,
+  body: (if (1 <=? changed) then 0 else (if (1 <=? up) then (if (position <? count) then 1 else 0) else (if (1 <=? position) then 1 else 0)))
+}
 \end{semanticmodule}
 \end{lexlean}

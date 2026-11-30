@@ -1,6 +1,6 @@
-// Slash commands between two browsers (HM-CAP-093, HM-FEA-118, HM-SUR-105, HM-FEA-223, HM-FEA-111, HM-FEA-059, HM-FEA-009): typing / lists them,
+// Slash commands between two browsers (HM-CAP-093, HM-FEA-118, HM-SUR-105, HM-FEA-223, HM-FEA-111, HM-FEA-059, HM-FEA-009), and sent-message history (HM-CAP-088, HM-SUR-112): typing / lists them,
 // /help lists them in a dialog, an unknown command or one without its text sends nothing and says why, /spoiler hides its text until tapped,
-// /whois opens a person's card. Usage: node commands.cjs
+// /whois opens a person's card, and Ctrl+Alt+Up and Down step through what was sent. Usage: node commands.cjs
 const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep, connect } = require('./lib/check.cjs');
 (async () => { const S0 = await H.start(), C = counter(), { ok } = C, all = [];
   try {
@@ -49,6 +49,21 @@ const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep, connect } = re
     await type(A, '/whois Zed'); await sleep(300);
     ok('/whois for no one known says so', /No one you know is called Zed\./.test(await dlg(A)), await dlg(A));
     await A.E(() => closeOverlay());
+    // sent-message history (HM-CAP-088, HM-SUR-112): Ctrl+Alt+Up and Down step through what was sent in this chat
+    const val = () => A.E(() => document.querySelector('#ta').value), key = async k => { await A.page.keyboard.press('Control+Alt+' + k); await sleep(80); };
+    const cur = await A.E(() => S.cur);
+    await A.page.focus('#ta'); await A.E(() => { document.querySelector('#ta').value = 'a draft'; });
+    await key('ArrowUp'); const h1 = await val(); await key('ArrowUp'); const h2 = await val();
+    ok('Ctrl+Alt+Up recalls the last text sent here, then the one before', h1 === '/spoiler the butler did it' && h2 === '/usr/bin is a folder', [h1, h2]);
+    ok('it stays in this chat: the key does not move to another chat', await A.E(() => S.cur) === cur);
+    await key('ArrowDown'); const d1 = await val(); await key('ArrowDown'); const d2 = await val();
+    ok('Ctrl+Alt+Down steps back, and past the newest gives the draft again', d1 === '/spoiler the butler did it' && d2 === 'a draft', [d1, d2]);
+    for (let i = 0; i < 5; i++) await key('ArrowUp');
+    ok('Up stops at the oldest text sent', await val() === '/frobnicate now', await val());
+    await A.E(() => { document.querySelector('#ta').value += ' and more'; }); await key('ArrowDown');
+    ok('a recalled text you changed is never replaced', await val() === '/frobnicate now and more', await val());
+    await A.E(() => { document.querySelector('#ta').value = ''; });
+    ok('nothing sent is kept in the browser\'s storage for it', await A.E(() => !JSON.stringify({ ...localStorage }).includes('butler')));
     ok('on a 320 px phone nothing is wider than the screen', (await B.nox()).length === 0, await B.nox());
     for (const [n, p] of [['A', A], ['B', B]]) ok(`${n}: no console errors`, !p.errors.length, p.errors);
   } catch (e) { C.threw(e); }

@@ -253,3 +253,13 @@ Feature: rules
     And aCommandOnTextNeverRunsWithoutText in Messenger/ComposerProofs.lex.tex states ((((command =? 1) || ((command =? 3) || (command =? 5))) && (1 <=? (Messenger.Composer::commandRuns command 0))) = false)
     And helpAndShrugAlwaysRun in Messenger/ComposerProofs.lex.tex states ((((Messenger.Composer::commandRuns 2 textLength) =? 1) && ((Messenger.Composer::commandRuns 4 textLength) =? 1)) = true)
     And commandExamples in Messenger/ComposerProofs.lex.tex states ((((Messenger.Composer::commandRuns 1 5) =? 1) && (((Messenger.Composer::commandRuns 3 1) =? 1) && (((Messenger.Composer::commandRuns 5 3) =? 1) && ((Messenger.Composer::commandRuns 6 3) =? 0)))) = true)
+
+  @MR-14 @build
+  Scenario: A recalled text you changed is never replaced, Up never passes the oldest text sent, and Down stops at the draft
+    Given the composer rules in app/src/Messenger/Composer.lex.tex
+    When the Lean kernel checks the theorems of ComposerProofs during prism-code check
+    Then historyMoves in Messenger/Composer.lex.tex contains body: (if (1 <=? changed) then 0 else (if (1 <=? up) then (if (position <? count) then 1 else 0) else (if (1 <=? position) then 1 else 0)))
+    And changedTextIsNeverReplaced in Messenger/ComposerProofs.lex.tex states ((Messenger.Composer::historyMoves position count up 1) = 0)
+    And upNeverPassesTheOldest in Messenger/ComposerProofs.lex.tex states (((count <=? position) && (1 <=? (Messenger.Composer::historyMoves position count 1 changed))) = false)
+    And downStopsAtTheDraft in Messenger/ComposerProofs.lex.tex states ((Messenger.Composer::historyMoves 0 count 0 changed) = 0)
+    And historyExamples in Messenger/ComposerProofs.lex.tex states ((((Messenger.Composer::historyMoves 0 3 1 0) =? 1) && (((Messenger.Composer::historyMoves 3 3 1 0) =? 0) && (((Messenger.Composer::historyMoves 2 3 0 0) =? 1) && ((Messenger.Composer::historyMoves 0 0 1 0) =? 0)))) = true)

@@ -620,6 +620,7 @@ let pollEndOffered = (isSender, ended) => isSender >= 1 && ended === 0 ? 1 : 0; 
 let pollVoteOffered = (member, ended) => member >= 1 && ended === 0 ? 1 : 0;                                         // Timeline.pollVoteOffered
 let pinBackAfterPress = (back, count) => back + 1 < count ? back + 1 : 0;                                              // Timeline.pinBackAfterPress
 let viewerPreviousWraps = index => index === 0 ? 1 : 0;                                                                                     // Render.viewerPreviousWraps
+let historyMoves = (position, count, up, changed) => changed >= 1 ? 0 : up >= 1 ? (position < count ? 1 : 0) : position >= 1 ? 1 : 0;   // Composer.historyMoves: 1 a step to an older (up) or newer sent text
 let commandRuns = (command, textLength) => command === 2 || command === 4 ? 1 : command === 0 || command > 5 ? 0 : textLength >= 1 ? 1 : 0;   // Composer.commandRuns: 1 me, 2 shrug, 3 spoiler, 4 help, 5 whois
 let attachOffered = item => item <= 5 ? 1 : 0;                                                                                              // Composer.attachOffered
 let dropOverlay = (dragging, hasFiles, status) => status === 2 ? dragging >= 1 ? hasFiles >= 1 ? 1 : 0 : 0 : 0;                              // Render.dropOverlay
@@ -1867,7 +1868,7 @@ function youSub(t) {   // one settings screen. Every setting sits under the head
   if (t === "keys") return Object.entries({ Chats: [["Find a chat", modKey + " K"], ["Previous or next chat", "Alt ↑ / Alt ↓"], ["Previous or next unread chat", "Alt Shift ↑ / ↓"], ["Back or forward through chats", "Alt ← / Alt →"], ["Move through the chat list", "↓ ↑ Home End, then Enter"], ["No chat open", "Ctrl Alt H"],
       ["Hide or show the chat list", modKey + " Shift L"], ["Narrower or wider chat list", "Alt Shift ← / →"]],
       Messages: [["Search messages", modKey + " F"], ["Scroll the timeline", "Page Up / Page Down"], ["First or latest message", modKey + " Home / " + modKey + " End"], ["Oldest unread", "Shift Page Up"], ["Jump to latest", "Esc"]],
-      Writing: [["Send", S.set.modSend ? modKey + " Enter" : "Enter"], ["New line", S.set.modSend ? "Enter" : "Shift Enter"], ["Bold, italic, code", modKey + " B / I / E"], ["Quote", modKey + " Shift >"], ["Edit your last message", "↑ in an empty box"], ["Edit the one before or after", "↑ ↓ while editing"],
+      Writing: [["Send", S.set.modSend ? modKey + " Enter" : "Enter"], ["New line", S.set.modSend ? "Enter" : "Shift Enter"], ["Bold, italic, code", modKey + " B / I / E"], ["Quote", modKey + " Shift >"], ["Edit your last message", "↑ in an empty box"], ["Edit the one before or after", "↑ ↓ while editing"], ["Put back what you sent here", modKey + " Alt ↑ ↓"],
         ["Cancel reply or edit", "Esc"], ["Complete a suggestion", "Enter or Tab"]],
       "Panels, menus and dialogs": [["Show or hide info", modKey + " ."], ["You, and back to chats", modKey + " `"], ["Settings", modKey + " ,"], ["This list", modKey + " /"], ["Move between areas", "F6"], ["Move in a menu, tabs or a set of choices", "Arrows, Home, End"], ["Save in a dialog", modKey + " S"], ["Close, or back", "Esc"]]
     }).map(([c, l]) => `${head(c)}<div class="keys" style="padding:4px 16px 8px">${l.map(([a, k]) => `<span>${a}</span><span class="kbd">${k}</span>`).join("")}</div>`).join("");
@@ -2457,8 +2458,9 @@ document.addEventListener("dragover", e => { if (dragHas(e)) e.preventDefault();
 document.addEventListener("dragleave", e => { if (!dragHas(e)) return; if (--DRAG <= 0) { DRAG = 0; dropShow(0); } });
 document.addEventListener("drop", e => { if (!dragHas(e)) return; e.preventDefault(); DRAG = 0; const ok = !!$("#drop"); dropShow(0); if (ok) attStage(e.dataTransfer.files); });
 document.addEventListener("paste", e => { const f = e.target && e.target.id === "ta" && e.clipboardData ? [...e.clipboardData.files || []] : []; if (f.length) { e.preventDefault(); attStage(f); } });
+const SENT = {}; let SPOS = {};   // sent-message history: per chat, in memory only, so nothing typed is kept on the device
 function send(raw) {
-  const ta = $("#ta"), r = R(S.cur); let text = ta.value.trim(); const files = r ? STG.filter(x => x.r === r.id) : []; if (!text && !files.length || !r) return;
+  const ta = $("#ta"), r = R(S.cur); let text = ta.value.trim(); const typed = text; const files = r ? STG.filter(x => x.r === r.id) : []; if (!text && !files.length || !r) return;
   const m = !files.length && !raw && text.match(/^\/([a-z]+)(?:\s+([^]*))?$/i), n = m && m[1].toLowerCase(), t = m ? (m[2] || "").trim() : "", c = m ? CMDS.findIndex(x => x[0] === n) + 1 : 0, act = c === 1;   // a command: /word, then its text
   if (m && !commandRuns(c, t.length)) return cmdHelp(c ? `/${n} needs ${CMDS[c - 1][1]} after it.` : `/${esc(n)} is not a command.`, !c);   // Composer.commandRuns: an unknown command, or one without its text, sends nothing
   if (c === 4 || c === 5) { ta.value = ""; grow(); return c === 4 ? cmdHelp() : whois(t); }
@@ -2468,6 +2470,7 @@ function send(raw) {
   const t0 = performance.now();       // Composer.sendable
   for (const f of files) STG.splice(STG.indexOf(f), 1); drawStg();
   myTyping(false); engSend(r, text, { kind: act ? 4 : 0, reply: S.mode ? S.mode.id : null, files: files.map(x => ({ f: x.f, kind: x.kind, url: x.url, name: x.f.name, type: x.f.type, size: x.f.size })) });   // the engine signs, stores and announces it; with no connection it is kept and goes out when two browsers meet
+  if (typed) (SENT[r.id] = SENT[r.id] || []).push(typed); SPOS = {};
   S.mode = null; ta.value = ""; delete S.drafts[r.id]; r.lastRead = Date.now(); r.seenLine = 0; S.pop = null; drawPop();
   grow(); drawCtx(); drawTimeline(true); drawList(); drawBanner(); saveUi();
   S.perf.send = performance.now() - t0;
@@ -2777,7 +2780,7 @@ document.addEventListener("keydown", e => {
   if (mod && k.toLowerCase() === "f" && !$("#onb")) { e.preventDefault(); searchDlg(); return; }
   if (mod && e.shiftKey && k.toLowerCase() === "u" && $("[data-attach]") && !$("#scrim")) { e.preventDefault(); attachMenu($("[data-attach]")); return; }   // Keys.globalAction: upload
   if (mod && k === ".") { e.preventDefault(); if (S.cur) { S.panel = !S.panel; drawPanel(); } return; }
-  if (e.altKey && (k === "ArrowUp" || k === "ArrowDown") && !$("#scrim")) { e.preventDefault(); const l = S.rooms.filter(r => !r.invite && (!e.shiftKey || r.id === S.cur || unread(r) > 0 && lvl(r) !== "mute")).sort(listOrder); if (!l.length) return;   // with Shift: only chats with something unread
+  if (e.altKey && !mod && (k === "ArrowUp" || k === "ArrowDown") && !$("#scrim")) { e.preventDefault(); const l = S.rooms.filter(r => !r.invite && (!e.shiftKey || r.id === S.cur || unread(r) > 0 && lvl(r) !== "mute")).sort(listOrder); if (!l.length) return;   // with Shift: only chats with something unread
     const i = l.findIndex(r => r.id === S.cur), n = l[(i + (k === "ArrowDown" ? 1 : l.length - 1) + (i < 0 && k === "ArrowUp" ? 1 : 0)) % l.length]; if (n.id !== S.cur) openRoom(n.id); return; }
   if (k === "Escape") { if ($("#scrim") || $("#picker") || $("#menu")) { closeTop(); return; } if (S.panel && panes(innerWidth) < 3) { hidePanel(); return; } if (S.ysub && S.tab === "you" && $("#you").contains(e.target)) { $("[data-yback]").click(); return; } if (SEL.size) { SEL.clear(); drawList(); return; }                                   // Overlay.escapeCloses
     if (e.target.id === "ta" && (S.pop || S.edit || S.mode)) { if (S.pop) { S.pop = null; drawPop(); } else if (S.edit) startEdit(null); else cancelMode(); return; }                                // Composer.escapeStep
@@ -2786,6 +2789,9 @@ document.addEventListener("keydown", e => {
     const i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus(); return; }   // Overlay.focusTrapped
   if (e.target.id !== "ta") return;
   const ta = e.target;
+  if (mod && e.altKey && (k === "ArrowUp" || k === "ArrowDown") && !S.edit) { e.preventDefault(); const l = SENT[S.cur] || [], h = SPOS.r === S.cur ? SPOS : (SPOS = { r: S.cur, p: 0, d: "" }), up = k === "ArrowUp" ? 1 : 0;   // what you sent here, newest first, kept in this tab only
+    if (!historyMoves(h.p, l.length, up, h.p && ta.value !== l[l.length - h.p] ? 1 : 0)) return;   // Composer.historyMoves: a recalled text you changed is never replaced
+    if (!h.p) h.d = ta.value; h.p += up ? 1 : -1; ta.value = h.p ? l[l.length - h.p] : h.d; grow(); return; }
   if (S.pop && (k === "ArrowDown" || k === "ArrowUp")) { e.preventDefault(); const n = S.pop.items.length; S.pop.idx = (S.pop.idx + (k === "ArrowDown" ? 1 : n - 1)) % n; drawPop(); return; }
   if (S.pop && k === "Tab") { e.preventDefault(); complete(S.pop.idx); return; }
   if (k === "Enter") { const a = enterWith(e.isComposing || e.keyCode === 229 ? 1 : 0, touch ? 1 : 0, e.shiftKey ? 1 : 0, mod ? 1 : 0, S.set.modSend ? 1 : 0, S.pop ? 1 : 0);   // Composer.enterWith: nothing while an input method composes; on a touch screen Enter adds a line and only the button sends

@@ -31,6 +31,7 @@ uor-comms is the reference for the engine. Its side of Phase 2 was merged on 202
 | HM-SUR-105, HM-FEA-223 | Command help; /help | /help, and any command refused, open Commands: each command, how to type it and what it does. /devtools and /rageshake are not offered: there are no developer tools and no bug report | `Composer.commandRuns` | `client/tests/commands.cjs` |
 | HM-FEA-111, HM-FEA-059 | /spoiler; spoilers | /spoiler and a text sends it marked hidden; it shows covered, read out as hidden text, until tapped. Both were in the page before Phase 2 with no check; this adds it | `Composer.commandRuns` | `client/tests/commands.cjs` |
 | HM-FEA-009 | /whois | /whois and a name opens that person's card: a person in this chat first, then anyone you know; when no one has that name it says so | `Composer.commandRuns` | `client/tests/commands.cjs` |
+| HM-CAP-088, HM-SUR-112 | Sent-message history; its shortcut | Ctrl+Alt+Up (Cmd+Alt+Up on a Mac) puts back the last text sent in this chat, then each one before; Down steps back, and past the newest gives the draft again. A recalled text you changed is never replaced. Kept per chat in the open tab only, never stored, so nothing you typed stays on the device; listed in Keyboard shortcuts. Alt+Up alone still moves between chats | `Composer.historyMoves`, MR-14 | `client/tests/commands.cjs`, `compare-model.mjs` |
 
 What a pin is not here: there is no line in the chat saying who pinned what, and pinning cannot be kept for admins (the engine has no power to pin; uor-comms `docs/DESIGN.md`, "More kinds of content").
 
