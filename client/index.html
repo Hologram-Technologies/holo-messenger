@@ -620,6 +620,8 @@ let pollEndOffered = (isSender, ended) => isSender >= 1 && ended === 0 ? 1 : 0; 
 let pollVoteOffered = (member, ended) => member >= 1 && ended === 0 ? 1 : 0;                                         // Timeline.pollVoteOffered
 let pinBackAfterPress = (back, count) => back + 1 < count ? back + 1 : 0;                                              // Timeline.pinBackAfterPress
 let viewerPreviousWraps = index => index === 0 ? 1 : 0;                                                                                     // Render.viewerPreviousWraps
+let historyMoves = (position, count, up, changed) => changed >= 1 ? 0 : up >= 1 ? (position < count ? 1 : 0) : position >= 1 ? 1 : 0;   // Composer.historyMoves: 1 a step to an older (up) or newer sent text
+let commandRuns = (command, textLength) => command === 2 || command === 4 ? 1 : command === 0 || command > 5 ? 0 : textLength >= 1 ? 1 : 0;   // Composer.commandRuns: 1 me, 2 shrug, 3 spoiler, 4 help, 5 whois
 let attachOffered = item => item <= 5 ? 1 : 0;                                                                                              // Composer.attachOffered
 let dropOverlay = (dragging, hasFiles, status) => status === 2 ? dragging >= 1 ? hasFiles >= 1 ? 1 : 0 : 0 : 0;                              // Render.dropOverlay
 let viewerArrowsShown = count => count >= 2 ? 1 : 0;                                                                                        // Render.viewerArrowsShown
@@ -1647,7 +1649,7 @@ function drawPanel() {
     <div class="qa">${qact("data-find", I.search, "Search")}${qact(`data-mute aria-pressed="${mu}"`, mu ? I.bell : I.mute, mu ? "Unmute" : "Mute")}</div>
     ${irow("data-files", I.clip, "Links", "", "", shared(r).length)}${irow("data-threads", I.chat, "Threads", "", "", r.ev.filter(e => e.replies && !e.gone).length)}${pollsOf(r).length ? irow("data-polls", I.poll, "Polls", "", "", pollsOf(r).length) : ""}
     ${id ? "" : `<hr><div class="sect" style="padding:4px 4px 4px 16px"><span class="grow" id="mc"></span><button class="icon" data-mfind aria-label="Find a person here" title="Find a person">${I.search}</button></div><input class="pin" type="search" id="mq" hidden placeholder="Find a person here" aria-label="Find a person in this room" autocomplete="off" style="margin:0 16px 8px;width:calc(100% - 32px)"><div id="ml"></div>`}
-    <hr>${irow("data-levels", I.bell, "Notifications", mu ? "Muted" : LEVELS.find(x => x[0] === r.level)[1])}${irow(`data-fav aria-pressed="${!!r.fav}"`, I.star, r.fav ? "Remove from favourites" : "Add to favourites")}
+    <hr>${irow("data-levels", I.bell, "Notifications", mu ? "Muted" : LEVELS.find(x => x[0] === r.level)[1])}${irow(`data-fav aria-pressed="${!!r.fav}"`, I.star, r.fav ? "Remove from favourites" : "Add to favourites")}${irow("data-export", I.down, "Export chat")}
     ${id ? personRows(id) : irow("data-roles", I.key, "Roles and permissions", (r.open ? "Open" : "Invite only") + (r.sendPower ? " · only moderators send" : ""))}
     <hr>${!engCan(r, "me", "leave") ? "" : irow("data-leave", I.out, `Leave ${kind.toLowerCase()}`, "", " bad")}</div>`;
     if (!id) { if (keep != null) { const q = $("#mq"); q.hidden = false; q.value = keep; if (kf) q.focus(); } memList(); } }
@@ -1866,7 +1868,7 @@ function youSub(t) {   // one settings screen. Every setting sits under the head
   if (t === "keys") return Object.entries({ Chats: [["Find a chat", modKey + " K"], ["Previous or next chat", "Alt ↑ / Alt ↓"], ["Previous or next unread chat", "Alt Shift ↑ / ↓"], ["Back or forward through chats", "Alt ← / Alt →"], ["Move through the chat list", "↓ ↑ Home End, then Enter"], ["No chat open", "Ctrl Alt H"],
       ["Hide or show the chat list", modKey + " Shift L"], ["Narrower or wider chat list", "Alt Shift ← / →"]],
       Messages: [["Search messages", modKey + " F"], ["Scroll the timeline", "Page Up / Page Down"], ["First or latest message", modKey + " Home / " + modKey + " End"], ["Oldest unread", "Shift Page Up"], ["Jump to latest", "Esc"]],
-      Writing: [["Send", S.set.modSend ? modKey + " Enter" : "Enter"], ["New line", S.set.modSend ? "Enter" : "Shift Enter"], ["Bold, italic, code", modKey + " B / I / E"], ["Quote", modKey + " Shift >"], ["Edit your last message", "↑ in an empty box"], ["Edit the one before or after", "↑ ↓ while editing"],
+      Writing: [["Send", S.set.modSend ? modKey + " Enter" : "Enter"], ["New line", S.set.modSend ? "Enter" : "Shift Enter"], ["Bold, italic, code", modKey + " B / I / E"], ["Quote", modKey + " Shift >"], ["Edit your last message", "↑ in an empty box"], ["Edit the one before or after", "↑ ↓ while editing"], ["Put back what you sent here", modKey + " Alt ↑ ↓"],
         ["Cancel reply or edit", "Esc"], ["Complete a suggestion", "Enter or Tab"]],
       "Panels, menus and dialogs": [["Show or hide info", modKey + " ."], ["You, and back to chats", modKey + " `"], ["Settings", modKey + " ,"], ["This list", modKey + " /"], ["Move between areas", "F6"], ["Move in a menu, tabs or a set of choices", "Arrows, Home, End"], ["Save in a dialog", modKey + " S"], ["Close, or back", "Esc"]]
     }).map(([c, l]) => `${head(c)}<div class="keys" style="padding:4px 16px 8px">${l.map(([a, k]) => `<span>${a}</span><span class="kbd">${k}</span>`).join("")}</div>`).join("");
@@ -1998,6 +2000,26 @@ function pollDlg() { const r = R(S.cur); if (!r) return; const max = 12;
     $("#psend", sc).onclick = () => { const q = $("#pq", sc).value.trim(), opts = [...box.querySelectorAll("[data-popt]")].map(i => i.value.trim()).filter(Boolean), many = $("#pmany", sc).checked, t = EN.lib.ct.pollText({ question: q, options: opts });
       if (!t) return $("#pwhy", sc).textContent = !q ? "Ask a question." : `A poll needs 2 to ${max} answers.`;
       closeOverlay(); engSend(r, t, { kind: many ? 11 : 10, label: "Poll: " + q, poll: { q, opts, many, votes: opts.map(() => []), ended: false, mine: [], mineEv: [] } }); drawTimeline(true); drawList(); }; }); }
+/* ---------- export: a chat's messages as a file saved on this device, read back to its start first or as far as the number asked for ---------- */
+function exportDlg() { const r = R(S.cur), o = (n, v, t, c) => `<p><label><input type="radio" name="${n}" value="${v}"${c ? " checked" : ""}> ${t}</label></p>`;
+  dialog(`<header><h3>Export chat</h3>${CLOSE}</header><div class="c" id="xb"><p class="ex">A file of this chat's messages, saved on this device. Files sent here are counted, not included.</p><div class="sect">Format</div>${o("xf", "html", "Web page", 1)}${o("xf", "txt", "Plain text")}${o("xf", "json", "JSON")}
+    <div class="sect">Messages</div>${o("xr", 0, "All", 1)}${o("xr", 1, `The last <input type="number" id="xn" value="100" min="1" aria-label="How many" style="width:5em">`)}</div><footer><button class="btn" data-close>Cancel</button><button class="btn primary" id="xgo">Export</button></footer>`,
+    sc => { $("#xgo", sc).onclick = () => exportRun(r, $("[name=xf]:checked", sc).value, $("[name=xr]:checked", sc).value === "1" ? Math.max(1, +$("#xn", sc).value || 1) : 0); }); }
+async function exportRun(r, f, n) {
+  const b = $("#xb"), ft = $("#scrim footer"), st = { stop: 0 }, msgs = () => r.ev.filter(e => e.t === "m" && !e.gone && !e.unk), end = h => { if (b.isConnected) { b.innerHTML = `<p id="xst" role="status">${h}</p>`; ft.innerHTML = '<button class="btn primary" data-close>Close</button>'; } };
+  ft.innerHTML = '<button class="btn" id="xstop">Stop</button>'; $("#xstop").onclick = () => { st.stop = 1; };
+  try { while (r.more && !st.stop && b.isConnected && (!n || msgs().length < n)) { b.innerHTML = `<p id="xst" role="status">Reading the chat: ${msgs().length} messages so far.</p>`; if (!(await engOlder(r, 500))) break; } }
+  catch (er) { return end("Could not export: " + esc(engWhy(er)) + ". Nothing was saved."); }
+  if (st.stop) return end("Stopped. Nothing was saved.");
+  if (!b.isConnected) return;
+  const l = n ? msgs().slice(-n) : msgs(), who = e => U[e.from] ? U[e.from].n : "?", when = e => new Date(e.ts).toLocaleString(), now = new Date();
+  const txt = e => (e.poll ? "Poll: " + e.poll.q : e.kind === 4 ? "* " + who(e) + " " + e.body : e.body) + (e.att ? ` [${e.att.length} file${e.att.length > 1 ? "s" : ""}]` : "");
+  const head = `Exported ${now.toLocaleString()}, ${l.length} message${l.length === 1 ? "" : "s"}`, file = `${r.name.replace(/[\\/:*?"<>|]+/g, "").trim() || "Chat"} ${now.toISOString().slice(0, 10)}.${f}`;
+  const out = f === "json" ? JSON.stringify({ chat: r.name, exported: now.toISOString(), messages: l.map(e => ({ from: who(e), sent: new Date(e.ts).toISOString(), text: txt(e), edited: !!e.edited, forwarded: !!e.fwd })) }, null, 1)
+    : f === "txt" ? `${r.name}\n${head}\n\n` + l.map(e => `[${when(e)}] ${who(e)}: ${txt(e)}`).join("\n") + "\n"
+    : `<!doctype html><meta charset="utf-8"><title>${esc(r.name)}</title><style>body{font:15px/1.4 system-ui,sans-serif;max-width:40em;margin:2em auto;padding:0 1em}small{color:#666}</style><h1>${esc(r.name)}</h1><p><small>${head}</small></p>` + l.map(e => `<p><b>${esc(who(e))}</b> <small>${esc(when(e))}</small><br>${esc(txt(e)).replace(/\n/g, "<br>")}</p>`).join("\n");
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([out], { type: f === "json" ? "application/json" : f === "txt" ? "text/plain" : "text/html" })), download: file }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  end(`Saved ${esc(file)}: ${l.length} message${l.length === 1 ? "" : "s"}.`); }
 function pollsDlg() { const r = R(S.cur), l = pollsOf(r).slice().reverse();   // newest first: running, then ended. Older polls than this browser has loaded come in with Look further back
   choose("Polls", (l.length ? l.map(e => `<button class="o" data-pollgo="${e.id}">${I.poll}<span class="grow" style="min-width:0"><b style="display:block;overflow-wrap:anywhere">${esc(e.poll.q)}</b><small>${e.poll.ended ? "Ended" : "Running"} · ${new Set(e.poll.votes.flat()).size} voted · ${esc(e.from === "me" ? "You" : first(e.from))}</small></span></button>`).join("") : `<p class="ex" style="padding:8px 16px">No polls in what this browser has of this chat.</p>`)
     + (r.more ? `<div class="quick" style="padding:8px 16px"><button class="btn" data-pollmore>Look further back</button></div>` : ""),
@@ -2456,16 +2478,19 @@ document.addEventListener("dragover", e => { if (dragHas(e)) e.preventDefault();
 document.addEventListener("dragleave", e => { if (!dragHas(e)) return; if (--DRAG <= 0) { DRAG = 0; dropShow(0); } });
 document.addEventListener("drop", e => { if (!dragHas(e)) return; e.preventDefault(); DRAG = 0; const ok = !!$("#drop"); dropShow(0); if (ok) attStage(e.dataTransfer.files); });
 document.addEventListener("paste", e => { const f = e.target && e.target.id === "ta" && e.clipboardData ? [...e.clipboardData.files || []] : []; if (f.length) { e.preventDefault(); attStage(f); } });
-function send() {
-  const ta = $("#ta"), r = R(S.cur); let text = ta.value.trim(); const files = r ? STG.filter(x => x.r === r.id) : []; if (!text && !files.length || !r) return;
-  const act = !files.length && text.match(/^\/me\s+([^]+)$/); if (act) text = act[1].trim();   // /me: an action, content kind 4, drawn with your name in front
-  const c = !act && text.match(/^\/(shrug|spoiler)(?:\s+([^]*))?$/);   // commands that change what is sent; /me is kept and shown as an action
-  if (c && text) { const t = c[2] || ""; if (!t && c[1] !== "shrug") return; text = c[1] === "shrug" ? (t + " ¯\\_(ツ)_/¯").trim() : "||" + t + "||"; }
+const SENT = {}; let SPOS = {};   // sent-message history: per chat, in memory only, so nothing typed is kept on the device
+function send(raw) {
+  const ta = $("#ta"), r = R(S.cur); let text = ta.value.trim(); const typed = text; const files = r ? STG.filter(x => x.r === r.id) : []; if (!text && !files.length || !r) return;
+  const m = !files.length && !raw && text.match(/^\/([a-z]+)(?:\s+([^]*))?$/i), n = m && m[1].toLowerCase(), t = m ? (m[2] || "").trim() : "", c = m ? CMDS.findIndex(x => x[0] === n) + 1 : 0, act = c === 1;   // a command: /word, then its text
+  if (m && !commandRuns(c, t.length)) return cmdHelp(c ? `/${n} needs ${CMDS[c - 1][1]} after it.` : `/${esc(n)} is not a command.`, !c);   // Composer.commandRuns: an unknown command, or one without its text, sends nothing
+  if (c === 4 || c === 5) { ta.value = ""; grow(); return c === 4 ? cmdHelp() : whois(t); }
+  if (c) text = act ? t : c === 2 ? (t + " ¯\\_(ツ)_/¯").trim() : "||" + t + "||";   // /me: an action, content kind 4, drawn with your name in front
   text = text.replace(/\r\n?/g, "\n"); const no = engContentWhy(r, text); if (no) return confirmDlg(no[0], no[1], "OK", "primary", () => {});   // LF only, then the engine's content limits, before send is called
   if (r.q) { myTyping(false); ta.value = ""; delete S.drafts[r.id]; S.mode = null; grow(); drawCtx(); qAsk(r, text); return; }   // Q's chat: asked of Q's host, not sent on the network
   const t0 = performance.now();       // Composer.sendable
   for (const f of files) STG.splice(STG.indexOf(f), 1); drawStg();
   myTyping(false); engSend(r, text, { kind: act ? 4 : 0, reply: S.mode ? S.mode.id : null, files: files.map(x => ({ f: x.f, kind: x.kind, url: x.url, name: x.f.name, type: x.f.type, size: x.f.size })) });   // the engine signs, stores and announces it; with no connection it is kept and goes out when two browsers meet
+  if (typed) (SENT[r.id] = SENT[r.id] || []).push(typed); SPOS = {};
   S.mode = null; ta.value = ""; delete S.drafts[r.id]; r.lastRead = Date.now(); r.seenLine = 0; S.pop = null; drawPop();
   grow(); drawCtx(); drawTimeline(true); drawList(); drawBanner(); saveUi();
   S.perf.send = performance.now() - t0;
@@ -2502,12 +2527,21 @@ function suggest() {
   if (mm) items = [...r.members.filter(id => id !== "me" && has(U[id].n, mm[2])).map(id => ({ g: "People", html: pav(id, "s") + esc(U[id].n), ins: "@" + tagOf(id) + " " })),
     ...(r.dm || !has("room everyone", mm[2]) ? [] : [{ g: "Everyone", html: "<b>@room</b>everyone here", ins: "@room " }]), ...(mm[2] ? rooms(mm[2]) : [])];
   else if ((mm = before.match(/(^|\s)#([\p{L}\d_]*)$/u))) items = rooms(mm[2]);
-  else if ((mm = before.match(/^()\/([a-z]*)$/))) items = [["me", "say what you are doing"], ["shrug", "add a shrug"], ["spoiler", "hide the text until it is tapped"]].filter(c => c[0].startsWith(mm[2])).map(([c, d]) => ({ g: "Commands", html: `<b>/${c}</b>${d}`, ins: "/" + c + " " }));
+  else if ((mm = before.match(/^()\/([a-z]*)$/))) items = CMDS.filter(c => c[0].startsWith(mm[2])).map(([c, , d]) => ({ g: "Commands", html: `<b>/${c}</b>${d}`, ins: "/" + c + " " }));
   else if ((mm = before.match(/(^|\s):([a-z]{2,})$/))) items = EMOJI.filter(([, n]) => n.includes(mm[2])).slice(0, 6).map(([e, n]) => ({ g: "Emoji", html: `<span style="font-size:1.25rem">${e}</span>${esc(n.split(" ")[0])}`, ins: e + " " }));   // Composer.suggestKind
   for (const o of items) o.len = mm[2].length + 1;
   S.pop = items.length ? { items, idx: Math.min(S.pop ? S.pop.idx : 0, items.length - 1) } : null; drawPop();
 }
 function ins(ta, text, a = ta.selectionStart, z = ta.selectionEnd) { ta.focus(); ta.setSelectionRange(a, z); if (!document.execCommand("insertText", false, text)) { ta.setRangeText(text, a, z, "end"); grow(); } }   // typed in through the browser, so undo and redo keep working
+const CMDS = [["me", "text", "say what you are doing"], ["shrug", "", "add ¯\\_(ツ)_/¯ after the text"], ["spoiler", "text", "hide the text until it is tapped"], ["help", "", "list the commands"], ["whois", "a name", "open a person's card"]];
+function cmdHelp(why, asText) {   // the commands and what each does; with why, what was typed and why nothing was sent
+  dialog(`<header><h3>Commands</h3>${CLOSE}</header><div class="c">${why ? `<p id="cmdwhy">${why} Nothing was sent.</p>` : ""}<p class="ex">Type one at the start of a message.</p>${CMDS.map(([c, a, d]) => `<p data-cmd><b>/${c}${a ? " " + a : ""}</b><br>${d[0].toUpperCase() + d.slice(1)}</p>`).join("")}</div>${asText ? '<footer><button class="btn primary" id="astext">Send as a message</button></footer>' : ""}`,
+    sc => { const b = $("#astext", sc); if (b) b.onclick = () => { closeOverlay(); send(1); }; });
+}
+function whois(q) {   // /whois: the card of the person by that name, in this chat first
+  const r = R(S.cur), w = q.replace(/^@/, "").toLowerCase(), ids = [...(r ? r.members : []), ...Object.keys(U)], id = ids.find(i => U[i] && (U[i].n.toLowerCase() === w || tagOf(i).toLowerCase() === w)) || ids.find(i => U[i] && U[i].n.toLowerCase().includes(w));
+  id ? profile(id) : confirmDlg("No one found", `No one you know is called ${esc(q)}.`, "OK", "primary", () => {});
+}
 function complete(i) { const ta = $("#ta"), o = S.pop.items[i], at = ta.selectionStart; S.pop = null; ins(ta, o.ins, at - o.len, at); drawPop(); }
 
 
@@ -2695,6 +2729,7 @@ document.addEventListener("click", e => {
   else if (q("[data-tsend]")) threadSend();
   else if ((b = q("[data-thgo]"))) { const r = R(b.dataset.thgo.split(":")[0]); closeOverlay(); if (r) { openRoom(r.id); card("threads"); } }
   else if (q("[data-polls]")) pollsDlg();
+  else if (q("[data-export]")) exportDlg();
   else if (q("[data-roles]")) card("roles");
   else if (q("[data-fav]")) { r.fav = !r.fav; saveUi(); drawList(); drawPanel(); $("#panel [data-fav]").focus(); }
   else if (q("[data-mute]")) { setLevel(r, r.level === "mute" ? r.was || "default" : (r.was = r.level, "mute")); $("#panel [data-mute]").focus(); }
@@ -2766,7 +2801,7 @@ document.addEventListener("keydown", e => {
   if (mod && k.toLowerCase() === "f" && !$("#onb")) { e.preventDefault(); searchDlg(); return; }
   if (mod && e.shiftKey && k.toLowerCase() === "u" && $("[data-attach]") && !$("#scrim")) { e.preventDefault(); attachMenu($("[data-attach]")); return; }   // Keys.globalAction: upload
   if (mod && k === ".") { e.preventDefault(); if (S.cur) { S.panel = !S.panel; drawPanel(); } return; }
-  if (e.altKey && (k === "ArrowUp" || k === "ArrowDown") && !$("#scrim")) { e.preventDefault(); const l = S.rooms.filter(r => !r.invite && (!e.shiftKey || r.id === S.cur || unread(r) > 0 && lvl(r) !== "mute")).sort(listOrder); if (!l.length) return;   // with Shift: only chats with something unread
+  if (e.altKey && !mod && (k === "ArrowUp" || k === "ArrowDown") && !$("#scrim")) { e.preventDefault(); const l = S.rooms.filter(r => !r.invite && (!e.shiftKey || r.id === S.cur || unread(r) > 0 && lvl(r) !== "mute")).sort(listOrder); if (!l.length) return;   // with Shift: only chats with something unread
     const i = l.findIndex(r => r.id === S.cur), n = l[(i + (k === "ArrowDown" ? 1 : l.length - 1) + (i < 0 && k === "ArrowUp" ? 1 : 0)) % l.length]; if (n.id !== S.cur) openRoom(n.id); return; }
   if (k === "Escape") { if ($("#scrim") || $("#picker") || $("#menu")) { closeTop(); return; } if (S.panel && panes(innerWidth) < 3) { hidePanel(); return; } if (S.ysub && S.tab === "you" && $("#you").contains(e.target)) { $("[data-yback]").click(); return; } if (SEL.size) { SEL.clear(); drawList(); return; }                                   // Overlay.escapeCloses
     if (e.target.id === "ta" && (S.pop || S.edit || S.mode)) { if (S.pop) { S.pop = null; drawPop(); } else if (S.edit) startEdit(null); else cancelMode(); return; }                                // Composer.escapeStep
@@ -2775,6 +2810,9 @@ document.addEventListener("keydown", e => {
     const i = f.indexOf(document.activeElement); e.preventDefault(); f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus(); return; }   // Overlay.focusTrapped
   if (e.target.id !== "ta") return;
   const ta = e.target;
+  if (mod && e.altKey && (k === "ArrowUp" || k === "ArrowDown") && !S.edit) { e.preventDefault(); const l = SENT[S.cur] || [], h = SPOS.r === S.cur ? SPOS : (SPOS = { r: S.cur, p: 0, d: "" }), up = k === "ArrowUp" ? 1 : 0;   // what you sent here, newest first, kept in this tab only
+    if (!historyMoves(h.p, l.length, up, h.p && ta.value !== l[l.length - h.p] ? 1 : 0)) return;   // Composer.historyMoves: a recalled text you changed is never replaced
+    if (!h.p) h.d = ta.value; h.p += up ? 1 : -1; ta.value = h.p ? l[l.length - h.p] : h.d; grow(); return; }
   if (S.pop && (k === "ArrowDown" || k === "ArrowUp")) { e.preventDefault(); const n = S.pop.items.length; S.pop.idx = (S.pop.idx + (k === "ArrowDown" ? 1 : n - 1)) % n; drawPop(); return; }
   if (S.pop && k === "Tab") { e.preventDefault(); complete(S.pop.idx); return; }
   if (k === "Enter") { const a = enterWith(e.isComposing || e.keyCode === 229 ? 1 : 0, touch ? 1 : 0, e.shiftKey ? 1 : 0, mod ? 1 : 0, S.set.modSend ? 1 : 0, S.pop ? 1 : 0);   // Composer.enterWith: nothing while an input method composes; on a touch screen Enter adds a line and only the button sends

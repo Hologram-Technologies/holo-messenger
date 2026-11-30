@@ -402,5 +402,69 @@ theorem{
   proof: reflexivity{},
   axioms: []
 }
+
+theorem{
+  name: anUnknownCommandNeverRuns,
+  parameters: [command : Nat, textLength : Nat],
+  statement: ((((command =? 0) || (5 <? command)) && (1 <=? (Messenger.Composer::commandRuns command textLength))) = false),
+  proof: linear_arithmetic{definitions: [Messenger.Composer::commandRuns]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: aCommandOnTextNeverRunsWithoutText,
+  parameters: [command : Nat],
+  statement: ((((command =? 1) || ((command =? 3) || (command =? 5))) && (1 <=? (Messenger.Composer::commandRuns command 0))) = false),
+  proof: linear_arithmetic{definitions: [Messenger.Composer::commandRuns]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: helpAndShrugAlwaysRun,
+  parameters: [textLength : Nat],
+  statement: ((((Messenger.Composer::commandRuns 2 textLength) =? 1) && ((Messenger.Composer::commandRuns 4 textLength) =? 1)) = true),
+  proof: linear_arithmetic{definitions: [Messenger.Composer::commandRuns]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: commandExamples,
+  parameters: [],
+  statement: ((((Messenger.Composer::commandRuns 1 5) =? 1) && (((Messenger.Composer::commandRuns 3 1) =? 1) && (((Messenger.Composer::commandRuns 5 3) =? 1) && ((Messenger.Composer::commandRuns 6 3) =? 0)))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: changedTextIsNeverReplaced,
+  parameters: [position : Nat, count : Nat, up : Nat],
+  statement: ((Messenger.Composer::historyMoves position count up 1) = 0),
+  proof: linear_arithmetic{definitions: [Messenger.Composer::historyMoves]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: upNeverPassesTheOldest,
+  parameters: [position : Nat, count : Nat, changed : Nat],
+  statement: (((count <=? position) && (1 <=? (Messenger.Composer::historyMoves position count 1 changed))) = false),
+  proof: linear_arithmetic{definitions: [Messenger.Composer::historyMoves]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: downStopsAtTheDraft,
+  parameters: [count : Nat, changed : Nat],
+  statement: ((Messenger.Composer::historyMoves 0 count 0 changed) = 0),
+  proof: linear_arithmetic{definitions: [Messenger.Composer::historyMoves]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: historyExamples,
+  parameters: [],
+  statement: ((((Messenger.Composer::historyMoves 0 3 1 0) =? 1) && (((Messenger.Composer::historyMoves 3 3 1 0) =? 0) && (((Messenger.Composer::historyMoves 2 3 0 0) =? 1) && ((Messenger.Composer::historyMoves 0 0 1 0) =? 0)))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
 \end{semanticmodule}
 \end{lexlean}

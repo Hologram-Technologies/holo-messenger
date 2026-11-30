@@ -27,20 +27,44 @@ uor-comms is the reference for the engine. Its side of Phase 2 was merged on 202
 | HM-SUR-177, HM-SUR-179 | Thread summary; thread view | The count, the last replier and new replies under the message open the thread; the view has the first message, View in chat, the replies and a composer, and says when it is loading or could not be read. Copy link is not offered: no message has a link yet | none | `client/tests/threads.cjs` |
 | HM-FEA-165, HM-SUR-178 | Thread list | The chat's info lists its threads with their reply counts, All or Mine; the empty list explains threads. Mark all read is not offered: one marker per chat, read by reading the chat | none: a list | `client/tests/threads.cjs` |
 | HM-CAP-144, HM-FEA-164, HM-SUR-180 | Thread unread; activity | New replies per thread, from the chat's one marker, under the first message and in the list; Threads in the menu over the chats lists the chats with new replies in threads, or says there are none | `Layout.overflowItem` (item 5), MR-12 | `client/tests/threads.cjs` |
+| HM-CAP-093, HM-FEA-118 | Slash commands; the command engine | Typing / at the start of a message lists /me, /shrug, /spoiler, /help and /whois, each with what it does. An unknown command, or one without the text it takes, sends nothing and says why; an unknown one offers Send as a message. A text that only starts with a slash (/usr/bin) is sent as it is. Commands for moderation, profiles and effects are not offered | `Composer.commandRuns`, MR-13 | `client/tests/commands.cjs`, `compare-model.mjs` |
+| HM-SUR-105, HM-FEA-223 | Command help; /help | /help, and any command refused, open Commands: each command, how to type it and what it does. /devtools and /rageshake are not offered: there are no developer tools and no bug report | `Composer.commandRuns` | `client/tests/commands.cjs` |
+| HM-FEA-111, HM-FEA-059 | /spoiler; spoilers | /spoiler and a text sends it marked hidden; it shows covered, read out as hidden text, until tapped. Both were in the page before Phase 2 with no check; this adds it | `Composer.commandRuns` | `client/tests/commands.cjs` |
+| HM-FEA-009 | /whois | /whois and a name opens that person's card: a person in this chat first, then anyone you know; when no one has that name it says so | `Composer.commandRuns` | `client/tests/commands.cjs` |
+| HM-CAP-088, HM-SUR-112 | Sent-message history; its shortcut | Ctrl+Alt+Up (Cmd+Alt+Up on a Mac) puts back the last text sent in this chat, then each one before; Down steps back, and past the newest gives the draft again. A recalled text you changed is never replaced. Kept per chat in the open tab only, never stored, so nothing you typed stays on the device; listed in Keyboard shortcuts. Alt+Up alone still moves between chats | `Composer.historyMoves`, MR-14 | `client/tests/commands.cjs`, `compare-model.mjs` |
+| HM-CAP-078, HM-FEA-054 | Export a conversation; export chat | Export chat in the chat's info saves a file of its messages on this device: a web page, plain text or JSON, each message with its sender, time and text, oldest first; All reads the chat back to its start first. Files sent in the chat are counted, not included: each is fetched from the person who sent it, so a size limit is not offered either | none: a file | `client/tests/export.cjs` |
+| HM-JRN-037, HM-SUR-082 | Export a chat; export dialog | Format, then All or The last and a number; while it reads the chat back, how many messages so far, with Stop; then Saved and the file's name, or Could not export and why. Stop asks nothing first: it loses nothing, and nothing is saved | none | `client/tests/export.cjs` |
 
 What a pin is not here: there is no line in the chat saying who pinned what, and pinning cannot be kept for admins (the engine has no power to pin; uor-comms `docs/DESIGN.md`, "More kinds of content").
+
+## Voice
+
+Added to Phase 2 by Ilya on 2026-11-30, as its first item. One-to-one voice calls only; video and group calls stay in Phase 3.
+
+Voice waits on the uor-comms engine version that carries it (uor-comms decisions 38 to 40, not yet on uor-comms `main` at dc18ed1): one-to-one voice first; signalling and audio over the WebRTC connection the two devices already hold; a person is reachable only while their page is open; STUN only, no relay server for media; a call record is a sealed content kind of its own. Nothing below is built until `client/index.html` pins that version.
+
+| HM ID | Name | How | Rule | Checked by |
+|---|---|---|---|---|
+| HM-CAP-165, HM-JRN-065, HM-SUR-207 | Call button | not built: a call button in a direct chat's header, offered only while the other person can be reached | not built | not built |
+| HM-CAP-173, HM-JRN-066, HM-SUR-204 | Incoming-call screen | not built: who is calling, with Answer and Decline; one per call | not built | not built |
+| HM-FEA-199, HM-SUR-198, HM-SUR-210 | In-call controls | not built: mute, hang up, and how long the call has run | not built | not built |
+| HM-FEA-198, HM-SUR-196 | Call row in the chat | not built: the sealed call record drawn as a row, with who called and how long it ran | not built | not built |
+| HM-JRN-066, HM-SUR-196 | Missed call | not built: a call nobody answered drawn as a missed call, with Call back | not built | not built |
+
+The inventory had matching items for all five, each Phase 3 and each covering video and group calls too. No rows were added: the voice part of each is in Phase 2, as the inventory's "Open for Ilya" now records, and its phase column stays 3 for the rest.
 
 ## Order for the rest
 
 Each step is one or more small pull requests, each with its rule in `app/src/Messenger`, its suite in `client/tests`, and a row here.
 
-1. **Spaces** (30 items): `engine.createSpace`, `engine.children`, `transport.askIn`.
-2. **Asking to join and reporting** (13 and 4 items): `engine.notes`; the page must load `notes.mjs`.
-3. **Verifying a contact** (17 items): `verify.mjs`, the record kept with the person's settings on their devices.
-4. **Sharing history with later members** (4 items): the `history` setting.
-5. **Presence** (2 items): `transport.presence`, off until the person turns it on.
-6. **Items that need nothing of the engine** (about 62): export, the slash commands, app lock, share into the app, notification actions, language, and the rest.
-7. **Devices and moderation screens** (about 47): what the Prism frame and the engine's rules already give, drawn.
+1. **Voice** (5 rows above): one-to-one voice calls, once the page pins the engine version that carries them.
+2. **Spaces** (30 items): `engine.createSpace`, `engine.children`, `transport.askIn`.
+3. **Asking to join and reporting** (13 and 4 items): `engine.notes`; the page must load `notes.mjs`.
+4. **Verifying a contact** (17 items): `verify.mjs`, the record kept with the person's settings on their devices.
+5. **Sharing history with later members** (4 items): the `history` setting.
+6. **Presence** (2 items): `transport.presence`, off until the person turns it on.
+7. **Items that need nothing of the engine** (about 62): export, the slash commands, app lock, share into the app, notification actions, language, and the rest.
+8. **Devices and moderation screens** (about 47): what the Prism frame and the engine's rules already give, drawn.
 
 ## Waits on something outside this repository
 
