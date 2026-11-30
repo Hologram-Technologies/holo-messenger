@@ -9,16 +9,14 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript', '
 const sleep = ms => new Promise(f => setTimeout(f, ms));
 const playwright = () => { try { return require('playwright'); } catch (e) { return require(path.join(execSync('npm root -g').toString().trim(), 'playwright')); } };   // the repository's devDependency if installed, else the machine's global one
 
-/** app.holo and the worker runtime it needs, from the published site, once: what the page asks for at ../app.holo and ../worker-runtime/ */
+/** app.holo from the published site, cached once (the build that makes it needs the SDK, which runs only in CI), and beside it the worker runtime the page loads,
+ *  packaged from this repository's try/vendor/prism-code by bootstrap/worker-runtime.mjs as pages.yml packages it, so the tests run the runtime this commit publishes */
 async function site() {
-  if (fs.existsSync(path.join(CACHE, 'app.holo')) && fs.existsSync(path.join(CACHE, 'worker-runtime', 'browser.mjs'))) return CACHE;
-  const get = async p => { const r = await fetch(SITE + p, { cache: 'no-store' }); return r.ok ? Buffer.from(await r.arrayBuffer()) : null; };
-  const seen = new Set(), q = ['worker-runtime/browser.mjs', 'worker-runtime/index.mjs'];
-  fs.mkdirSync(CACHE, { recursive: true }); fs.writeFileSync(path.join(CACHE, 'app.holo'), await get('app.holo'));
-  while (q.length) { const p = q.shift(); if (seen.has(p)) continue; seen.add(p); const b = await get(p); if (!b) continue;   // a module only Node loads (node.mjs) is not published
-    fs.mkdirSync(path.dirname(path.join(CACHE, p)), { recursive: true }); fs.writeFileSync(path.join(CACHE, p), b);
-    for (const m of b.toString().matchAll(/(?:from|import)\s*\(?\s*["'](\.{1,2}\/[^"']+)["']/g)) q.push(path.posix.normalize(path.posix.join(path.posix.dirname(p), m[1]))); }
-  return CACHE;
+  const holo = path.join(CACHE, 'app.holo');
+  if (!fs.existsSync(holo)) { const r = await fetch(SITE + 'app.holo', { cache: 'no-store' }); if (!r.ok) throw new Error('app.holo: the published site answered ' + r.status); fs.mkdirSync(CACHE, { recursive: true }); fs.writeFileSync(holo, Buffer.from(await r.arrayBuffer())); }
+  const out = path.join(os.tmpdir(), 'holo-messenger-site-local'); fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true }); fs.copyFileSync(holo, path.join(out, 'app.holo'));
+  await (await import(require('url').pathToFileURL(path.join(REPO, 'bootstrap', 'worker-runtime.mjs')).href)).prepareWorkerRuntime(out, path.join(REPO, 'try', 'vendor'));
+  return out;
 }
 
 /** The Prism frame as pages.yml publishes it at /messenger/frame/: frame/publish.mjs run on the locked files client/prism-frame.lock lists, for the host it names, with the terser package-lock.json pins

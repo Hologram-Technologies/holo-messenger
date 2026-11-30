@@ -5,7 +5,10 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, posix } from "node:path";
 
-const MODULES = ["browser.mjs", "index.mjs", "archive.mjs", "view.mjs", "core.mjs", "closure.mjs", "errors.mjs", "canonical/index.js", "blake3.mjs", "sha256.mjs"];
+// The static import closure of prism-code 0.11.5's src/browser.mjs, every file vendored in try/vendor/prism-code/src (VENDOR.md). 0.11.5 reads holo v5 (UORC), which the build writes, and v4 (HOLO)
+const MODULES = ["browser.mjs", "index.mjs", "archive.mjs", "attestations.mjs", "blake3.mjs", "canonical/index.js", "capabilities.mjs", "closure.mjs", "containers.mjs", "core.mjs", "errors-namespace.mjs", "errors.mjs",
+  "inspect.mjs", "lock.mjs", "manifest.mjs", "middleware.mjs", "networks.mjs", "provenance.mjs", "replay.mjs", "session.mjs", "sha256.mjs", "system.mjs", "toml.mjs", "tracing.mjs", "uorc.mjs",
+  "vendor/spec/assurance-levels.mjs", "vendor/spec/constants.mjs", "vendor/verify.mjs", "verify-namespace.mjs", "verify.mjs", "version.mjs", "view.mjs", "volumes.mjs"];
 const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const refusal = (message) => Object.assign(new Error(`frame.worker.bundle: ${message}`), { code: "frame.worker.bundle" });
 
@@ -18,15 +21,15 @@ export async function prepareWorkerRuntime(site, vendor) {
     const source = `prism-code/src/${path}`;
     const before = await readFile(join(vendor, source), "utf8");
     let after = before;
-    if (path === "canonical/index.js") {
-      const alias = "from 'node:crypto'";
-      if (before.split(alias).length !== 2) throw refusal("the canonical crypto import changed");
-      after = before.replace(alias, "from '../node-crypto-shim.mjs'");
+    if (path === "canonical/index.js") {   // 0.2.0 imported node:crypto here; 0.11.5 reaches it through globalThis.process.getBuiltinModule, so there is nothing to point at the shim
+      const alias = "from 'node:crypto'", n = before.split(alias).length - 1;
+      if (n > 1) throw refusal("the canonical crypto import changed");
+      if (n === 1) after = before.replace(alias, "from '../node-crypto-shim.mjs'");
     }
-    // The locked package uses one-line static imports. Validate those edges;
+    // Every static import or re-export, one-line or across lines (0.11.5 has both). Validate those edges;
     // lazy Node/closure loaders retain their original code and are not linked
     // by browser.loadArchive. The real module-link test checks this inventory.
-    const imports = [...after.matchAll(/^\s*(?:import\s+(?:[^;\n]*?\s+from\s+)?|export\s+[^;\n]*?\s+from\s+)(["'])([^"']+)\1/gm)];
+    const imports = [...after.matchAll(/^[ \t]*(?:import(?:[^;"']*?\sfrom)?|export[^;"']*?\sfrom)\s*(["'])([^"']+)\1/gm)];
     for (const [, , specifier] of imports) {
       if (!specifier.startsWith(".")) throw refusal(`unregistered import ${specifier} in ${path}`);
       const target = posix.normalize(posix.join(posix.dirname(path), specifier));
