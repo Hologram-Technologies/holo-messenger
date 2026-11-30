@@ -95,5 +95,19 @@ definition{
   result: Nat,
   body: (if (onSubScreen =? 0) then 0 else (if (1 <=? openedFromChats) then 2 else 1))
 }
+
+definition{
+  name: lockDelay,
+  parameters: [fails : Nat],
+  result: Nat,
+  body: (if (fails <=? 2) then 0 else (if (fails =? 3) then 5 else (if (fails =? 4) then 15 else (if (fails =? 5) then 30 else (if (fails =? 6) then 60 else 300)))))
+}
+
+definition{
+  name: idleLocks,
+  parameters: [idleMinutes : Nat, setting : Nat],
+  result: Nat,
+  body: (if (setting =? 0) then 0 else (if (setting <=? idleMinutes) then 1 else 0))
+}
 \end{semanticmodule}
 \end{lexlean}

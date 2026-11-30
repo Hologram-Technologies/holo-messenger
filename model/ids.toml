@@ -153,3 +153,10 @@ level = "build"
 suite = "rules"
 statement = "A call record is a row; an incoming call nobody answered is a missed call, and an answered or declined call, or one you made, never is"
 theorems = ["Messenger.TimelineProofs.aCallRecordIsARow", "Messenger.TimelineProofs.theCallerNeverMissesACall", "Messenger.TimelineProofs.anAnsweredOrDeclinedCallIsNeverMissed", "Messenger.TimelineProofs.anUnansweredIncomingCallIsMissed"]
+
+[[id]]
+id = "MR-18"
+level = "build"
+suite = "rules"
+statement = "Three wrong PINs come before any wait, the wait never shrinks as wrong PINs add up and is at most five minutes; a lock set for when the page opens never locks on idle, and any other locks once the idle time reaches it and never before"
+theorems = ["Messenger.SettingsProofs.threeTriesBeforeAnyWait", "Messenger.SettingsProofs.theWaitNeverShrinks", "Messenger.SettingsProofs.theWaitIsAtMostFiveMinutes", "Messenger.SettingsProofs.onlyWhenOpenedNeverLocksOnIdle", "Messenger.SettingsProofs.locksOnceIdleReachesTheSetting", "Messenger.SettingsProofs.neverLocksBeforeTheSetting", "Messenger.SettingsProofs.appLockExamples"]

@@ -284,6 +284,7 @@ button.mem:hover{background:var(--hover)}
 @media (max-width:767px){#app:not(.in-room)~#toasts{top:auto;bottom:calc(var(--tabbar) + 8px);left:12px;right:84px;width:auto} #app:not(.in-room)~#notes{bottom:auto;top:calc(72px + var(--dh,24px))}}
 .toast{display:flex;gap:8px;align-items:center;padding:12px;background:var(--raise);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);text-align:left;width:100%;cursor:default}
 .toast b{display:block} .toast span{color:var(--ink2);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .toast span span{white-space:normal}
+.lkc :is(#app,#toasts,#notes,#scrim,#callbar,#call){visibility:hidden}
 #onb,#lock{position:fixed;inset:var(--dh,24px) 0 0;background:var(--bg);z-index:80;display:grid;place-items:center;padding:24px;overflow:auto} #lock{z-index:100;overflow:visible}
 /* first run and sign-in: one idea a screen, and on a phone the one filled button sits at the bottom, full width */
 .onb{width:min(400px,100%);margin:auto;display:flex;flex-direction:column;gap:16px}
@@ -626,6 +627,8 @@ let pollChoiceAfterPick = (current, picked) => current === picked ? 0 : picked; 
 let pollEndOffered = (isSender, ended) => isSender >= 1 && ended === 0 ? 1 : 0;                                      // Timeline.pollEndOffered
 let pollVoteOffered = (member, ended) => member >= 1 && ended === 0 ? 1 : 0;                                         // Timeline.pollVoteOffered
 let changeLineShown = (kind, showJoins) => kind === 9 ? 0 : kind <= 1 ? (showJoins >= 1 ? 1 : 0) : 1;                 // Timeline.changeLineShown: 0 join, 1 leave, 9 created
+let lockDelay = fails => fails <= 2 ? 0 : fails === 3 ? 5 : fails === 4 ? 15 : fails === 5 ? 30 : fails === 6 ? 60 : 300;   // Settings.lockDelay: seconds to wait after that many wrong PINs in a row
+let idleLocks = (idleMinutes, setting) => setting === 0 ? 0 : setting <= idleMinutes ? 1 : 0;   // Settings.idleLocks: 0 as a setting, only when the page opens
 let pinBackAfterPress = (back, count) => back + 1 < count ? back + 1 : 0;                                              // Timeline.pinBackAfterPress
 let viewerPreviousWraps = index => index === 0 ? 1 : 0;                                                                                     // Render.viewerPreviousWraps
 let historyMoves = (position, count, up, changed) => changed >= 1 ? 0 : up >= 1 ? (position < count ? 1 : 0) : position >= 1 ? 1 : 0;   // Composer.historyMoves: 1 a step to an older (up) or newer sent text
@@ -1727,10 +1730,10 @@ let offered = false;
 function toast(r, e) {
   const t = document.createElement("button"); t.className = "toast";
   t.innerHTML = `${rav(r)}<span class="grow"><b>${esc(r.dm ? r.name : first(e.from) + " in " + r.name)}</b><span>${esc(e.body)}</span></span>`;
-  t.onclick = () => { openRoom(r.id); t.remove(); }; $("#toasts").append(t); setTimeout(() => t.remove(), 5000);
+  t.onclick = () => { openRoom(r.id); t.remove(); }; if (!LKon) $("#toasts").append(t); setTimeout(() => t.remove(), 5000);
   if (S.set.sound) beep();
   const can = "Notification" in window;
-  if (can && Notification.permission === "granted" && document.hidden) { try { const n = new Notification(r.dm ? r.name : `${first(e.from)} in ${r.name}`, { body: S.set.showText ? e.body : "New message", tag: r.id }); n.onclick = () => { window.focus(); openRoom(r.id); n.close(); }; } catch (x) {} }
+  if (can && Notification.permission === "granted" && document.hidden) { try { const n = new Notification(r.dm ? r.name : `${first(e.from)} in ${r.name}`, { body: S.set.showText && !LK ? e.body : "New message", tag: r.id }); n.onclick = () => { window.focus(); openRoom(r.id); n.close(); }; } catch (x) {} }
   else if (can && Notification.permission === "default" && !S.set.promptOff && !offered) { offered = true; notifOffer(); }
 }
 const uiBusy = () => !!($("#scrim") || $("#onb") || $("#lock"));   // a dialog, a naming step or a first-run screen is open
@@ -1753,11 +1756,53 @@ function busy(text) {   // Session.rootView, loading: one screen for the start a
   $("span", b).textContent = text;
 }
 function lockScreen(kind) {
+  if (LKon && kind !== "pin") { LKafter = kind; return; }   // the PIN screen stays over the page; the other tab's notice waits behind it
   let l = $("#lock"); if (!kind) { if (l) l.remove(); holdApp(); return; }
   if (!l) { l = document.createElement("div"); l.id = "lock"; document.body.append(l); }
+  if (kind === "pin") { l.innerHTML = `<div class="onb"><h2>Enter your PIN</h2><p>Holo Messenger is locked on this device.</p><form id="lkf"><input class="pin" id="lkp" type="password" inputmode="numeric" autocomplete="off" aria-label="PIN" maxlength="12"><p id="lkw" role="status"></p><div class="acts"><button class="btn primary" id="lku">Unlock</button></div></form><small>Forgot it? A PIN cannot be recovered. Clearing this site's data in the browser removes the lock and everything this browser keeps here; your Prism ID comes back with its recovery kit.</small></div>`;
+    holdApp(); lkWait(); $("#lkp").focus(); return; }
   l.innerHTML = `<div class="onb"><h2>${kind === "ask" ? "Holo Messenger is open in another tab" : "You moved to another tab"}</h2><p>${kind === "ask" ? "Only one tab uses your identity at a time, so nothing is sent twice." : "This tab is paused. Your chats continue in the other one."}</p><div class="acts"><button class="btn primary" data-take>Use it here</button></div></div>`;
   holdApp(); l.querySelector("button").focus();
 }
+
+/* ---------- app lock: a PIN over the page on this device. It hides the screen; it encrypts nothing more, and the keys stay where they are ---------- */
+const LKI = 600000;   // PBKDF2-SHA-256 rounds: OWASP's 2023 figure for this hash. A few hundred ms per try on a phone, and each guess at a stolen hash costs the same
+let LK = store.get("hm-lock", null), LKon = 0, LKafter = null, LKlast = Date.now(), LKhid = 0;   // kept on this device only, never with the settings shared with your other devices
+const lkSave = () => { try { LK ? localStorage.setItem("hm-lock", JSON.stringify(LK)) : localStorage.removeItem("hm-lock"); } catch (e) {} };
+async function lkHash(pin, salt, n) { const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveBits"]); return b64(new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: n }, k, 256))); }
+async function lkSet(pin, idle) { const salt = crypto.getRandomValues(new Uint8Array(16)); LK = { salt: b64(salt), n: LKI, h: await lkHash(pin, salt, LKI), idle, fails: 0, until: 0 }; lkSave(); }   // never the PIN: a random salt and its slow hash
+async function lkCheck(pin) { if (Date.now() < LK.until) return false;   // a wrong PIN counts, kept across reloads, and the wait grows (Settings.lockDelay)
+  const ok = await lkHash(pin, unb64(LK.salt), LK.n) === LK.h; LK.fails = ok ? 0 : LK.fails + 1; LK.until = ok ? 0 : Date.now() + lockDelay(LK.fails) * 1000; lkSave(); return ok; }
+const lkLeft = () => Math.ceil((LK.until - Date.now()) / 1000), lkTries = s => `Too many wrong tries. Try again in ${s} s.`;
+function lkWait(wrong) { const w = $("#lkw"), p = $("#lkp"); if (!w) return; const s = lkLeft();
+  w.textContent = s > 0 ? lkTries(s) : wrong ? "Wrong PIN." : ""; p.disabled = $("#lku").disabled = s > 0;
+  if (s > 0) setTimeout(() => lkWait(wrong), 1000); else p.focus(); }
+function appLock() { if (!LK || LKon) return; closeOverlay(); LKon = 1; lockScreen("pin"); }
+document.addEventListener("submit", async e => { if (e.target.id !== "lkf") return; e.preventDefault(); const p = $("#lkp"); if (lkLeft() > 0) return lkWait();
+  p.disabled = true; const ok = await lkCheck(p.value); p.value = "";
+  if (!ok) return lkWait(1);
+  LKon = 0; LKlast = Date.now(); const a = LKafter; LKafter = null; lockScreen(a); });
+for (const t of ["pointerdown", "keydown"]) addEventListener(t, () => { LKlast = Date.now(); }, true);
+setInterval(() => { if (LK && !LKon && idleLocks(Math.floor((Date.now() - LKlast) / 60000), LK.idle)) appLock(); }, 10000);   // Settings.idleLocks
+document.addEventListener("visibilitychange", () => { if (!LK) return; document.documentElement.classList.toggle("lkc", document.hidden);   // the privacy cover: nothing of a chat in the app switcher's picture
+  if (document.hidden) LKhid = Date.now(); else if (idleLocks(Math.floor((Date.now() - Math.min(LKlast, LKhid || LKlast)) / 60000), LK.idle)) appLock(); });
+const LKIDLE = [[0, "When opened"], [1, "1 min"], [5, "5 min"], [15, "15 min"], [60, "1 hour"]];
+function pinDlg(title, cur, fresh, why, act, fn) {   // cur: asks the PIN in use first; fresh: a new PIN, twice
+  const f = (id, l) => `<label class="set col">${l}<input class="pin" id="${id}" type="password" inputmode="numeric" autocomplete="off" maxlength="12"></label>`;
+  dialog(`<header><h3>${title}</h3>${CLOSE}</header><div class="c">${why}${cur ? f("pc", "Your PIN") : ""}${fresh ? f("p1", "New PIN, 4 to 12 digits") + f("p2", "The new PIN again") : ""}<small id="pw" role="status"></small></div><footer><button class="btn" data-close>Cancel</button><button class="btn primary" id="pok">${act}</button></footer>`,
+    sc => { $("#pok", sc).onclick = async () => { const v = id => ($("#" + id, sc) || {}).value || "", w = $("#pw", sc);
+      if (fresh && !/^\d{4,12}$/.test(v("p1"))) return w.textContent = "Use 4 to 12 digits.";
+      if (fresh && (/^(\d)\1+$/.test(v("p1")) || "01234567890123".includes(v("p1")) || "98765432109876".includes(v("p1")))) return w.textContent = "Too easy to guess: not one digit repeated, nor digits in a row.";
+      if (fresh && v("p1") !== v("p2")) return w.textContent = "The two PINs are not the same.";
+      if (cur) { if (lkLeft() > 0) return w.textContent = lkTries(lkLeft()); if (!(await lkCheck(v("pc")))) return w.textContent = lkLeft() > 0 ? lkTries(lkLeft()) : "Wrong PIN."; }
+      closeOverlay(); await fn(v("p1")); drawYou(1); }; });
+}
+const LKWHY = '<p class="ex">A PIN hides your chats from someone using this device. It adds no encryption: messages are already sealed, and the keys stay where they are. Only a slow hash of the PIN is kept, on this device. It cannot be recovered.</p>';
+function lkAct(a) {
+  if (a === "on") pinDlg("Turn on app lock", 0, 1, LKWHY, "Turn on", p => lkSet(p, 1));
+  else if (a === "change") pinDlg("Change PIN", 1, 1, "", "Change", p => lkSet(p, LK.idle));
+  else if (a === "off") pinDlg("Turn off app lock", 1, 0, "", "Turn off", () => { LK = null; lkSave(); });
+  else if (a === "now") appLock(); }
 
 /* ==================== overlays and dialogs ==================== */
 function closeOverlay() { STACK.length = 0; const sc = $("#scrim"); if (sc) sc.remove(); const pk = $("#picker"); if (pk) pk.remove(); const mn = $("#menu"); if (mn) mn.remove(); if (lastFocus && document.contains(lastFocus)) lastFocus.focus(); hsync(); }
@@ -1859,7 +1904,8 @@ function youSub(t) {   // one settings screen. Every setting sits under the head
   if (t === "account") return act("You chat as your Prism ID", "Your devices hold it, and its recovery kit brings it back. Devices, in You, links, lists and removes them.", "")
     + irow("data-acname", I.edit, "Your name", (U.me.n === "You" ? "Not set" : esc(U.me.n)) + " · people in your chats see it") + irow("data-acpic", I.photo, "Your picture", (U.me.pic ? "Set" : "Not set") + " · people in your chats see it")
     + "<hr>" + irow("data-signout", I.out, "Sign out", "Deletes your chats and settings from this browser", " bad");
-  if (t === "privacy") return (() => { const l = Object.keys(U).filter(id => id !== "me" && blocked(id)); return `<div class="grp"><h4>Blocked people</h4>${l.length ? l.map(id => `<div class="mem">${pav(id)}<span class="grow">${esc(U[id].n)}</span><button class="btn small" data-pa="unblock:${id}">Unblock</button></div>`).join("") : "<div>Nobody. Block someone from their card.</div>"}<small>Kept in this browser only.</small></div>`; })() + sw("rcSend", "Send read receipts", "Off: nobody sees when you have read their messages, and you do not see when others have read yours. Unread counts stay.") + sw("tySend", "Send typing notices", "Seen by people connected to you. Never stored.") + sw("tyShow", "Show typing notices")
+  if (t === "privacy") return (() => { const l = Object.keys(U).filter(id => id !== "me" && blocked(id)); return `<div class="grp"><h4>Blocked people</h4>${l.length ? l.map(id => `<div class="mem">${pav(id)}<span class="grow">${esc(U[id].n)}</span><button class="btn small" data-pa="unblock:${id}">Unblock</button></div>`).join("") : "<div>Nobody. Block someone from their card.</div>"}<small>Kept in this browser only.</small></div>`; })() + head("App lock") + (LK ? act("App lock", "On: your PIN is asked when the page opens, and after the time below without use. While the page is hidden, nothing of your chats shows.", '<button class="btn small" data-lk="off">Turn off</button>') + seg("Lock after", "lkidle", LKIDLE, LK.idle) + act("PIN", "Kept only as a slow hash on this device.", '<button class="btn small" data-lk="change">Change</button>') + act("Lock now", "", '<button class="btn small" data-lk="now">Lock</button>')
+      : act("App lock", "Off. A PIN hides your chats from someone using this device; it adds no encryption.", '<button class="btn small primary" data-lk="on">Turn on</button>')) + sw("rcSend", "Send read receipts", "Off: nobody sees when you have read their messages, and you do not see when others have read yours. Unread counts stay.") + sw("tySend", "Send typing notices", "Seen by people connected to you. Never stored.") + sw("tyShow", "Show typing notices")
     + sw("passOn", "Pass messages on for my chats") + `<div class="yp" style="padding-top:0;color:var(--ink3);font-size:var(--preview)">${explain(...PASSON)}</div>` + `<hr><div class="yp">${privacyText()}</div>`;
   if (t === "chats") return (HS ? "" : seg("Theme", "theme2", [["system", "System"], ["light", "Light"], ["dark", "Dark"]], S.set.theme)) + sw("contrast", "High contrast")
     + `<div class="set col"><span>Text size<small>12 to 24; 16 is your device's size.</small></span><div class="quick" style="justify-content:flex-start;align-items:center"><button class="btn" data-font2="-1" aria-label="Smaller">A−</button><input class="pin" type="number" id="fz" min="12" max="24" value="${S.set.size}" aria-label="Text size in px" style="width:72px;padding:0 4px;text-align:center"><button class="btn" data-font2="1" aria-label="Larger">A+</button></div></div>`
@@ -2700,6 +2746,8 @@ document.addEventListener("click", e => {
 document.addEventListener("click", e => {
   const q = s => e.target.closest(s); let b;
   if (q("[data-take]")) { holdsLock = true; if (lockCh) lockCh.postMessage("take"); lockScreen(null); }
+  else if ((b = q("[data-lk]"))) lkAct(b.dataset.lk);
+  else if ((b = q("[data-lkidle]"))) { LK.idle = +b.dataset.lkidle; lkSave(); drawYou(1); }
   else if ((b = q("[data-sw2]"))) { S.set[b.dataset.sw2] = !S.set[b.dataset.sw2]; applySet(); redraw(); }
   else if ((b = q("[data-theme2]"))) { S.set.theme = b.dataset.theme2; applySet(); drawYou(1); }
   else if ((b = q("[data-font2]"))) { S.set.size = Math.max(12, Math.min(24, S.set.size + +b.dataset.font2)); applySet(); drawYou(1); }   // Settings.fontSize
@@ -2989,6 +3037,7 @@ addEventListener("hashchange", openHash);
 (window.requestIdleCallback || setTimeout)(loadRules);
 if (supported && !HS) setTimeout(engOldGone, 0);   // the earlier in-tab engine mode's databases, if this browser has them
 STARTED = 1;
+appLock();   // with app lock on, the PIN is asked before anything of the chats shows
 </script>
 </body>
 </html>

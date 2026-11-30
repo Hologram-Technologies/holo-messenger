@@ -301,3 +301,17 @@ Feature: rules
     And theCallerNeverMissesACall in Messenger/TimelineProofs.lex.tex states ((Messenger.Timeline::callMissedFor 1 outcome) = 0)
     And anAnsweredOrDeclinedCallIsNeverMissed in Messenger/TimelineProofs.lex.tex states ((((outcome =? 0) || (outcome =? 2)) && (1 <=? (Messenger.Timeline::callMissedFor outgoing outcome))) = false)
     And anUnansweredIncomingCallIsMissed in Messenger/TimelineProofs.lex.tex states ((((Messenger.Timeline::callMissedFor 0 1) =? 1) && ((Messenger.Timeline::callMissedFor 0 3) =? 1)) = true)
+
+  @MR-18 @build
+  Scenario: Three wrong PINs come before any wait, the wait never shrinks as wrong PINs add up and is at most five minutes; a lock set for when the page opens never locks on idle, and any other locks once the idle time reaches it and never before
+    Given the settings rules in app/src/Messenger/Settings.lex.tex
+    When the Lean kernel checks the theorems of SettingsProofs during prism-code check
+    Then lockDelay in Messenger/Settings.lex.tex contains body: (if (fails <=? 2) then 0 else (if (fails =? 3) then 5 else (if (fails =? 4) then 15 else (if (fails =? 5) then 30 else (if (fails =? 6) then 60 else 300)))))
+    And idleLocks in Messenger/Settings.lex.tex contains body: (if (setting =? 0) then 0 else (if (setting <=? idleMinutes) then 1 else 0))
+    And threeTriesBeforeAnyWait in Messenger/SettingsProofs.lex.tex states (((fails <=? 2) && (1 <=? (Messenger.Settings::lockDelay fails))) = false)
+    And theWaitNeverShrinks in Messenger/SettingsProofs.lex.tex states (((fewer <=? more) && ((Messenger.Settings::lockDelay more) <? (Messenger.Settings::lockDelay fewer))) = false)
+    And theWaitIsAtMostFiveMinutes in Messenger/SettingsProofs.lex.tex states (((Messenger.Settings::lockDelay fails) <=? 300) = true)
+    And onlyWhenOpenedNeverLocksOnIdle in Messenger/SettingsProofs.lex.tex states ((1 <=? (Messenger.Settings::idleLocks idleMinutes 0)) = false)
+    And locksOnceIdleReachesTheSetting in Messenger/SettingsProofs.lex.tex states (((1 <=? setting) && ((setting <=? idleMinutes) && ((Messenger.Settings::idleLocks idleMinutes setting) =? 0))) = false)
+    And neverLocksBeforeTheSetting in Messenger/SettingsProofs.lex.tex states (((idleMinutes <? setting) && (1 <=? (Messenger.Settings::idleLocks idleMinutes setting))) = false)
+    And appLockExamples in Messenger/SettingsProofs.lex.tex states ((((Messenger.Settings::lockDelay 3) =? 5) && (((Messenger.Settings::lockDelay 6) =? 60) && (((Messenger.Settings::lockDelay 9) =? 300) && (((Messenger.Settings::idleLocks 5 5) =? 1) && ((Messenger.Settings::idleLocks 4 5) =? 0))))) = true)

@@ -155,5 +155,61 @@ theorem{
   proof: reflexivity{},
   axioms: []
 }
+
+theorem{
+  name: threeTriesBeforeAnyWait,
+  parameters: [fails : Nat],
+  statement: (((fails <=? 2) && (1 <=? (Messenger.Settings::lockDelay fails))) = false),
+  proof: linear_arithmetic{definitions: [Messenger.Settings::lockDelay]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: theWaitNeverShrinks,
+  parameters: [fewer : Nat, more : Nat],
+  statement: (((fewer <=? more) && ((Messenger.Settings::lockDelay more) <? (Messenger.Settings::lockDelay fewer))) = false),
+  proof: linear_arithmetic{definitions: [Messenger.Settings::lockDelay]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: theWaitIsAtMostFiveMinutes,
+  parameters: [fails : Nat],
+  statement: (((Messenger.Settings::lockDelay fails) <=? 300) = true),
+  proof: linear_arithmetic{definitions: [Messenger.Settings::lockDelay]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: onlyWhenOpenedNeverLocksOnIdle,
+  parameters: [idleMinutes : Nat],
+  statement: ((1 <=? (Messenger.Settings::idleLocks idleMinutes 0)) = false),
+  proof: linear_arithmetic{definitions: [Messenger.Settings::idleLocks]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: locksOnceIdleReachesTheSetting,
+  parameters: [idleMinutes : Nat, setting : Nat],
+  statement: (((1 <=? setting) && ((setting <=? idleMinutes) && ((Messenger.Settings::idleLocks idleMinutes setting) =? 0))) = false),
+  proof: linear_arithmetic{definitions: [Messenger.Settings::idleLocks]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: neverLocksBeforeTheSetting,
+  parameters: [idleMinutes : Nat, setting : Nat],
+  statement: (((idleMinutes <? setting) && (1 <=? (Messenger.Settings::idleLocks idleMinutes setting))) = false),
+  proof: linear_arithmetic{definitions: [Messenger.Settings::idleLocks]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: appLockExamples,
+  parameters: [],
+  statement: ((((Messenger.Settings::lockDelay 3) =? 5) && (((Messenger.Settings::lockDelay 6) =? 60) && (((Messenger.Settings::lockDelay 9) =? 300) && (((Messenger.Settings::idleLocks 5 5) =? 1) && ((Messenger.Settings::idleLocks 4 5) =? 0))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
 \end{semanticmodule}
 \end{lexlean}
