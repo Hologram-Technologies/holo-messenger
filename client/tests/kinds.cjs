@@ -21,7 +21,7 @@ const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep, connect } = re
 
     // the attach menu
     await A.E(() => attachMenu(document.querySelector('[data-attach]'))); await sleep(300);
-    ok('the attach menu offers photo or video, camera, file, location and contact', await A.E(() => [...document.querySelectorAll('[data-a]')].map(b => b.dataset.a).join()) === 'media,cam,any,loc,contact');
+    ok('the attach menu offers photo or video, camera, file, location, contact and poll', await A.E(() => [...document.querySelectorAll('[data-a]')].map(b => b.dataset.a).join()) === 'media,cam,any,loc,contact,poll');
     await A.E(() => closeOverlay());
 
     // a typed position, refused when out of range
