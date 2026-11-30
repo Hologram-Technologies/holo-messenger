@@ -635,7 +635,7 @@ theorem{
 theorem{
   name: anUnknownKindIsNoRow,
   parameters: [kind : Nat],
-  statement: ((((11 <? kind) || ((7 <? kind) && (kind <? 10))) && (1 <=? (Messenger.Timeline::kindIsRow kind))) = false),
+  statement: (((((11 <? kind) && (not (kind =? 16))) || ((7 <? kind) && (kind <? 10))) && (1 <=? (Messenger.Timeline::kindIsRow kind))) = false),
   proof: linear_arithmetic{definitions: [Messenger.Timeline::kindIsRow]},
   axioms: [Quot.sound, propext]
 }
@@ -716,6 +716,38 @@ theorem{
   name: changeLineExamples,
   parameters: [],
   statement: ((((Messenger.Timeline::changeLineShown 0 1) =? 1) && (((Messenger.Timeline::changeLineShown 1 0) =? 0) && (((Messenger.Timeline::changeLineShown 4 0) =? 1) && ((Messenger.Timeline::changeLineShown 10 0) =? 1)))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: aCallRecordIsARow,
+  parameters: [],
+  statement: ((Messenger.Timeline::kindIsRow 16) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: theCallerNeverMissesACall,
+  parameters: [outcome : Nat],
+  statement: ((Messenger.Timeline::callMissedFor 1 outcome) = 0),
+  proof: linear_arithmetic{definitions: [Messenger.Timeline::callMissedFor]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: anAnsweredOrDeclinedCallIsNeverMissed,
+  parameters: [outgoing : Nat, outcome : Nat],
+  statement: ((((outcome =? 0) || (outcome =? 2)) && (1 <=? (Messenger.Timeline::callMissedFor outgoing outcome))) = false),
+  proof: linear_arithmetic{definitions: [Messenger.Timeline::callMissedFor]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: anUnansweredIncomingCallIsMissed,
+  parameters: [],
+  statement: ((((Messenger.Timeline::callMissedFor 0 1) =? 1) && ((Messenger.Timeline::callMissedFor 0 3) =? 1)) = true),
   proof: reflexivity{},
   axioms: []
 }

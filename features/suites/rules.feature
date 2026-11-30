@@ -211,12 +211,12 @@ Feature: rules
   Scenario: A message, an action, a contact card, a location and a poll are rows; an edit, a reaction, a pin, an unpin and a thread message never are; and a message offers a location, a contact and a poll to attach, and nothing past them
     Given the timeline rules in app/src/Messenger/Timeline.lex.tex and the composer rules in app/src/Messenger/Composer.lex.tex
     When the Lean kernel checks the theorems of TimelineProofs and ComposerProofs during prism-code check
-    Then kindIsRow in Messenger/Timeline.lex.tex contains body: (if (kind =? 1) then 1 else (if (kind =? 4) then 1 else (if (kind =? 6) then 1 else (if (kind =? 7) then 1 else (if (kind =? 10) then 1 else (if (kind =? 11) then 1 else 0))))))
+    Then kindIsRow in Messenger/Timeline.lex.tex contains body: (if (kind =? 1) then 1 else (if (kind =? 4) then 1 else (if (kind =? 6) then 1 else (if (kind =? 7) then 1 else (if (kind =? 10) then 1 else (if (kind =? 11) then 1 else (if (kind =? 16) then 1 else 0)))))))
     And attachOffered in Messenger/Composer.lex.tex contains body: (if (item <=? 5) then 1 else 0)
     And aMessageAnActionAContactAndALocationAreRows in Messenger/TimelineProofs.lex.tex states ((((Messenger.Timeline::kindIsRow 1) =? 1) && (((Messenger.Timeline::kindIsRow 4) =? 1) && (((Messenger.Timeline::kindIsRow 6) =? 1) && ((Messenger.Timeline::kindIsRow 7) =? 1)))) = true)
     And aPollIsARow in Messenger/TimelineProofs.lex.tex states ((((Messenger.Timeline::kindIsRow 10) =? 1) && ((Messenger.Timeline::kindIsRow 11) =? 1)) = true)
     And whatChangesARowIsNoRow in Messenger/TimelineProofs.lex.tex states ((((kind =? 2) || ((kind =? 3) || ((kind =? 8) || ((kind =? 9) || (kind =? 5))))) && (1 <=? (Messenger.Timeline::kindIsRow kind))) = false)
-    And anUnknownKindIsNoRow in Messenger/TimelineProofs.lex.tex states ((((11 <? kind) || ((7 <? kind) && (kind <? 10))) && (1 <=? (Messenger.Timeline::kindIsRow kind))) = false)
+    And anUnknownKindIsNoRow in Messenger/TimelineProofs.lex.tex states (((((11 <? kind) && (not (kind =? 16))) || ((7 <? kind) && (kind <? 10))) && (1 <=? (Messenger.Timeline::kindIsRow kind))) = false)
     And attachOffersALocationAContactAndAPoll in Messenger/ComposerProofs.lex.tex states ((((Messenger.Composer::attachOffered 3) =? 1) && (((Messenger.Composer::attachOffered 4) =? 1) && ((Messenger.Composer::attachOffered 5) =? 1))) = true)
     And attachOffersNothingPastAPoll in Messenger/ComposerProofs.lex.tex states (((6 <=? item) && (1 <=? (Messenger.Composer::attachOffered item))) = false)
 
@@ -290,3 +290,14 @@ Feature: rules
     And everyOtherChangeAlwaysShows in Messenger/TimelineProofs.lex.tex states ((((2 <=? kind) && (not (kind =? 9))) && ((Messenger.Timeline::changeLineShown kind showJoins) =? 0)) = false)
     And creatingTheChatIsNeverALine in Messenger/TimelineProofs.lex.tex states ((Messenger.Timeline::changeLineShown 9 showJoins) = 0)
     And changeLineExamples in Messenger/TimelineProofs.lex.tex states ((((Messenger.Timeline::changeLineShown 0 1) =? 1) && (((Messenger.Timeline::changeLineShown 1 0) =? 0) && (((Messenger.Timeline::changeLineShown 4 0) =? 1) && ((Messenger.Timeline::changeLineShown 10 0) =? 1)))) = true)
+
+  @MR-17 @build
+  Scenario: A call record is a row; an incoming call nobody answered is a missed call, and an answered or declined call, or one you made, never is
+    Given the timeline rules in app/src/Messenger/Timeline.lex.tex
+    When the Lean kernel checks the theorems of TimelineProofs during prism-code check
+    Then kindIsRow in Messenger/Timeline.lex.tex contains body: (if (kind =? 1) then 1 else (if (kind =? 4) then 1 else (if (kind =? 6) then 1 else (if (kind =? 7) then 1 else (if (kind =? 10) then 1 else (if (kind =? 11) then 1 else (if (kind =? 16) then 1 else 0)))))))
+    And callMissedFor in Messenger/Timeline.lex.tex contains body: (if (1 <=? outgoing) then 0 else (if (outcome =? 1) then 1 else (if (outcome =? 3) then 1 else 0)))
+    And aCallRecordIsARow in Messenger/TimelineProofs.lex.tex states ((Messenger.Timeline::kindIsRow 16) = 1)
+    And theCallerNeverMissesACall in Messenger/TimelineProofs.lex.tex states ((Messenger.Timeline::callMissedFor 1 outcome) = 0)
+    And anAnsweredOrDeclinedCallIsNeverMissed in Messenger/TimelineProofs.lex.tex states ((((outcome =? 0) || (outcome =? 2)) && (1 <=? (Messenger.Timeline::callMissedFor outgoing outcome))) = false)
+    And anUnansweredIncomingCallIsMissed in Messenger/TimelineProofs.lex.tex states ((((Messenger.Timeline::callMissedFor 0 1) =? 1) && ((Messenger.Timeline::callMissedFor 0 3) =? 1)) = true)
