@@ -709,7 +709,7 @@ theorem{
   parameters: [showJoins : Nat],
   statement: ((Messenger.Timeline::changeLineShown 9 showJoins) = 0),
   proof: linear_arithmetic{definitions: [Messenger.Timeline::changeLineShown]},
-  axioms: [propext]
+  axioms: [Quot.sound, propext]
 }
 
 theorem{
