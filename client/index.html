@@ -1025,8 +1025,18 @@ function engMakeRoom(x, then) {   // a room through createRoom, then its name, d
 }
 function engOpenDm(id) {   // a direct room through createDirect: the other person starts invited, and their engine joins by script
   const f = engId(id) && EN.me.engine.findDirect(engId(id)), r = f && EN.rooms.get(EN.lib.ev.hex(f)); if (r && S.rooms.includes(r)) { closeOverlay(); return openRoom(r.id); }   // the host's findDirect: one direct room per pair, reused
-  if (!engId(id) || !engKnown(id)) return confirmDlg("You cannot reach this person yet", explain("This browser has no key for them yet.", "Send them your invite link, or open theirs.", ""), "OK", "primary", () => {});
+  const cannot = () => confirmDlg("You cannot reach this person yet", explain("This browser has no key for them yet.", "Send them your invite link, or open theirs.", ""), "OK", "primary", () => {});
+  if (!engId(id)) return cannot();
+  if (!engKnown(id)) return engReaching(id).then(met => met === true ? engOpenDm(id) : met === false ? cannot() : null);   // from Ilya's two-device check: Start chat pressed before the two browsers had met
   engOp(() => EN.me.engine.createDirect(engId(id))).then(async d => { await engSync(); const x = EN.rooms.get(EN.lib.ev.hex(d)); closeOverlay(); if (x) openRoom(x.id); }, er => engAct("the new chat", () => { throw er; }));
+}
+function engReaching(id) {   // a person whose link was just opened becomes reachable once both browsers have met: wait for that, up to a minute, and say so, rather than refuse. Closing the dialog stops waiting
+  return new Promise(done => { let sc = null; const t0 = Date.now();
+    dialog(`<header><h3>Reaching ${esc((U[id] && U[id].n) || "them")}…</h3>${CLOSE}</header><div class="c">${explain("Your browser and theirs meet once before the first chat.", "It takes a few seconds while both are open.", "The chat opens by itself.")}</div>`, s => { sc = s; }, true);
+    const tick = setInterval(() => {
+      if (engKnown(id)) { clearInterval(tick); if (sc && sc.isConnected) closeOverlay(); done(true); }
+      else if (!sc || !sc.isConnected) { clearInterval(tick); done(null); }
+      else if (Date.now() - t0 > 60000) { clearInterval(tick); closeOverlay(); done(false); } }, 400); });
 }
 async function engInvite(r, ids, kept) {   // an invitation reaches a connected person at once, with the room so far (uor-comms #24). One person is invited as before; several show a count while they go out, and what came of it
   if (!kept) closeOverlay(); const far = ids.filter(id => engId(id) && !engKnown(id)), near = ids.filter(id => engId(id) && !far.includes(id)), bad = [];

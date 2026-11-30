@@ -46,5 +46,18 @@ const PERM = () => { try { let p = 'default'; Object.defineProperty(Notification
       ok('once the dialog is closed, the offer shows', await W(A, () => [...document.querySelectorAll('.toast')].some(t => /Turn on notifications\?/.test(t.innerText)), null, 5000));
       for (const [n, p] of [['A', A], ['B', B]]) ok(`${n}: no console errors`, !p.errors.length, p.errors);
     }
+    // 3. Start chat pressed before the two browsers have met (Ilya's two-device check): the page waits for the inviter and says so, then opens the chat by itself
+    { const A = await S0.open({ name: 'Ada' }), B = await S0.open({ name: 'Ben' }); all.push(A, B);
+      const home = A.page.url(), link = await A.E(() => EN.me.book.invite(location.href.split('#')[0]));
+      await A.page.goto('about:blank');   // Ada is offline: her browser is closed when Ben opens her link
+      await B.page.goto(link); await B.page.waitForSelector('#cn2', { timeout: 30000 }); await B.page.fill('#cn2', 'Ada'); await B.page.click('#ok'); await sleep(800);
+      const waiting = await dlg(B);
+      ok('pressed before Ada is reachable: "Reaching Ada…", not "You cannot reach this person yet"', /Reaching Ada/.test(waiting) && !/cannot reach/.test(waiting), waiting);
+      await A.page.goto(home); await W(A, () => EN.ready === 1, null, 60000);   // Ada comes back
+      ok('once they meet, the chat opens by itself on Ben\'s side', await W(B, () => S.rooms.some(r => r.dm && !r.invite && r.name === 'Ada'), null, 60000), await dlg(B));
+      ok('and Ada receives it as an invitation', await W(A, () => S.rooms.some(r => r.dm && r.invite), null, 30000));
+      ok('the refusal never showed', !/cannot reach/.test(await dlg(B)));
+      for (const [n, p] of [['A', A], ['B', B]]) ok(`${n}: no console errors`, !p.errors.length, p.errors);
+    }
   } catch (e) { C.threw(e); }
   for (const p of all) await p.ctx.close().catch(() => {}); await S0.stop(); C.done(); })();
