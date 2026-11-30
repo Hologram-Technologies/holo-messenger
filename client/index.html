@@ -366,6 +366,12 @@ progress{width:88px;accent-color:var(--accent)}
   #tl .meta{font-size:.6875rem;line-height:.9375rem}   /* Budget.wideMetaSize 11 */
   #ta{font-size:.9375rem;line-height:1.5rem;padding:calc((var(--composer) - 1.5rem) / 2) 0}   /* Budget.composerTextSize 15, composerLineHeight 24: five lines are composerMaxHeight 120 */
 }
+/* voice calls: the call screen over all but the strip, and the bar back to it, which the strip's height includes */
+#call{position:fixed;inset:var(--dh,24px) 0 0;background:var(--scrim);z-index:95;display:grid;place-items:center;padding:16px} #call .hero p,#callbar,[data-ctm]{font-variant-numeric:tabular-nums}
+.cctl{display:flex;justify-content:center;gap:24px;padding:16px 16px 24px} .cact{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:var(--meta);color:var(--ink2)}
+.cact i{width:var(--round);height:var(--round);border-radius:50%;display:grid;place-items:center;background:var(--hover);color:var(--ink)} .cact svg{width:24px;height:24px}
+.cact .end{background:var(--bad);color:#fff} .cact .ok{background:var(--ok);color:#fff} .cact[aria-pressed="true"] i{background:var(--accent);color:var(--accent-ink)}
+#callbar{position:fixed;inset:var(--sh,24px) 0 auto;z-index:119;display:flex;justify-content:center;align-items:center;gap:8px;width:100%;min-height:32px;padding:4px 12px;background:var(--ok);color:#fff;font-size:var(--meta);font-weight:600}
 </style>
 </head>
 <body>
@@ -384,6 +390,7 @@ if (globalThis.holospace && globalThis.holospace.store) {
 }
 </script>
 <div id="demo" role="note">Messages are end-to-end encrypted.</div>
+<button id="callbar" data-call="show" hidden></button><audio id="callau" autoplay hidden></audio>
 <div id="boot" class="home" role="status"><div><span>Loading…</span></div></div>
 <div id="app">
   <div id="nav" role="navigation" aria-label="Main"></div>
@@ -1186,7 +1193,7 @@ async function engineStart(resume) {   // resume: engine mode was on before this
       book.onLearn(({ identity }) => { if (identity !== EN.me.hex) engPerson(identity); for (const k of EN.off.keys()) EN.offStale.add(k); engSched(); setTimeout(() => engReached(identity), 3000); });   // a key learned: that person can now be added
       engine.subscribe(({ room, address }) => { EN.offStale.add(L.ev.hex(room)); EN.mayStale.add(L.ev.hex(room)); engSched(); const f = room && address && engine.eventOf(room, address), d = f && L.ev.decode(f.bytes); if (d && d.action === 8) ENGQ.red.add(L.ev.hex(d.target)); if (d && d.action === 6 && [1, 2].includes((engine.members(room).find(x => x.member === EN.me.hex) || {}).status)) EN.me.store.has(d.content).then(h => { if (!h) engWant(d.content, L.ev.hex(address)); }); });   // a message admitted: its text is fetched now, not when it is scrolled to. My own sends are in the store already
       if (transport.onDelivered) transport.onDelivered(() => engSched());   // a peer now holds one of my events, or was sent it: it leaves the outbox. No tick changes
-      await transport.start(); EN.status = transport.status; }
+      await transport.start(); EN.status = transport.status; callListen(); }
   } catch (e) { clearTimeout(slow); EN.starting = 0; EN.restoring = 0; busy(); return lost === "seed" ? prNewKeys() : engFailed(e); }
   if (lost) { clearTimeout(slow); EN.starting = 0; busy(); return engLost(lost); }
   closeOverlay(); EN.on = 1; engReset(); $("#demo").textContent = engStrip();
@@ -1453,7 +1460,7 @@ function drawRbar() {   // the top bar of a chat: back, the picture and name tha
       + B.filter(k => a[k]).map(k => `<button class="icon" data-msel="${k}" aria-label="${a[k][0]}" title="${a[k][0]}">${a[k][1]}</button>`).join("") + (rest ? `<button class="icon" id="roomMore" data-msel="more" aria-haspopup="menu" aria-label="More" title="More">${I.more}</button>` : ""); }
   else { const who = `${rav(r)}<span class="grow"><b>${esc(r.name)}</b><span class="sub" id="sub" aria-live="polite"></span></span>`;
     bar.innerHTML = `<button class="icon back" data-back aria-label="Back to chats">${I.back}</button>${r.invite ? `<div class="who grow">${who}</div>` : `<button class="who grow" data-panel aria-label="${esc(r.name)}: info" title="Info (${modKey} .)">${who}</button>
-      <button class="icon" data-find aria-label="Search messages" title="Search messages (${modKey} F)">${I.search}</button><button class="icon" id="roomMore" data-rmore aria-haspopup="menu" aria-label="More" title="More">${I.more}</button>`}`; drawSub(); }
+      ${callBtn(r)}<button class="icon" data-find aria-label="Search messages" title="Search messages (${modKey} F)">${I.search}</button><button class="icon" id="roomMore" data-rmore aria-haspopup="menu" aria-label="More" title="More">${I.more}</button>`}`; drawSub(); }
   showBtn();
 }
 /* who is typing in a chat: the transport's typing notices (transport.typingIn), by the names you gave. Never you, and nobody while Show typing notices is off. Layout.headerLine picks the line; the words are written here.
@@ -2906,9 +2913,56 @@ addEventListener("popstate", e => { clearTimeout(hbusy); hbusy = 0; hn = e.state
   if (d > 0 && hlight()) hgo(d); else for (let i = 0; i < d; i++) hback();
   hsync(); });
 
+/* ==================== voice calls, one to one (uor-comms host/calls.mjs, decisions 38 to 40). The engine moves every call (Comms.Call::step); the page draws its state, offers what Layout.callControl
+   allows, and holds the microphone, asked for only to call or to accept and released on every end. The button shows only on an engine that has calls ==================== */
+I.phone = '<svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>';
+I.mic = '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+let callButtonInChat = (callsBuilt, direct, joined, blocked) => direct >= 1 && blocked === 0 && callsBuilt >= 1 && joined >= 1 ? 1 : 0;   // Layout.callButtonInChat
+let callControl = (control, state) => state === 1 ? (control === 0 ? 1 : 0) : state === 2 ? (control <= 1 ? 1 : 0) : state === 3 ? (control === 0 || control === 2 || control === 3 ? 1 : 0) : 0;   // Layout.callControl: control 0 end, 1 accept, 2 mute, 3 duration; state 1 calling, 2 ringing, 3 connected, 4 ended
+const CALL = { mic: new Map(), mine: new Set(), quiet: new Set(), hide: false, key: "" }, CALLST = { calling: 1, ringing: 2, connected: 3, ended: 4 };
+const callApi = () => EN.me && EN.me.transport && EN.me.transport.calls || null, callWho = c => engPerson(c.with), callOpen = () => { const a = callApi(), l = a ? a.list().filter(c => c.state !== "ended") : []; return [l, l.find(x => x.state === "connected") || l[l.length - 1]]; };
+const callDur = ms => { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, "0"); return h ? `${h}:${String(m).padStart(2, "0")}:${x}` : `${m}:${x}`; };
+const callBtn = r => r && callButtonInChat(callApi() ? 1 : 0, r.dm && !r.q && r.eng ? 1 : 0, r.invite || r.ousted ? 0 : 1, blocked(r.dm) ? 1 : 0) ? `<button class="icon" data-callstart aria-label="Voice call" title="Voice call">${I.phone}</button>` : "";
+const callFree = m => { if (m) for (const t of m.getTracks()) t.stop(); }, callBusy = n => toastMsg("Already in a call", `You're already in a call with ${n}.`), callOff = n => toastMsg(`${n} is not online`, "They need Holo Messenger open.");
+const callMic = () => navigator.mediaDevices.getUserMedia({ audio: true }).then(m => [m], e => [null, e]);
+const callMicWhy = (e, then) => e && e.name === "NotFoundError" ? toastMsg("No microphone found", `Connect a microphone, then ${then}.`) : toastMsg("The microphone is blocked", `Allow the microphone for this site in the browser's site settings, next to the address, then ${then}.`, [], 12000);
+async function callStart() { const r = R(S.cur), api = callApi(); if (!r || !r.dm || !api) return; const h = U[r.dm].eid, n = U[r.dm].n;
+  if (api.list().some(c => c.with === h && c.state !== "ended")) { CALL.hide = false; callDraw(); return callBusy(n); }
+  if (!EN.me.transport.peers().includes(h)) return callOff(n);   // said before the microphone is asked for; start says the same when no device of theirs has a channel open
+  const [m, er] = await callMic(); if (!m) return callMicWhy(er, "call again");
+  try { CALL.mic.set(await api.start(h, m), m); CALL.hide = false; } catch (e) { callFree(m); const w = engWhy(e); w === "busy" ? callBusy(n) : w === "not connected" ? callOff(n) : toastMsg("The call could not start", w); }
+  callDraw(); }
+async function callAccept(id) { const api = callApi(), [m, er] = await callMic();
+  if (!m) { CALL.quiet.add(id); await api.hangUp(id); return callMicWhy(er, "ask them to call again"); }   // declined: no call goes on without this side's microphone
+  CALL.mic.set(id, m); try { await api.accept(id, m); } catch (e) {} callDraw(); }
+function callListen() { const api = callApi(); if (!api || CALL.on) return; CALL.on = 1;
+  api.onCall(c => { if (c.state === "ended") return callEnded(c);
+    if (c.state === "ringing") { if (api.list().some(x => x.state !== "ended" && x.with !== c.with)) { CALL.quiet.add(c.id); api.hangUp(c.id); return toastMsg(`Missed call from ${U[callWho(c)].n}`, "You were in another call."); } CALL.hide = false; }
+    callDraw(); }); }
+function callEnded(c) { const n = U[callWho(c)].n, mine = CALL.mine.has(c.id), out = c.role === "caller";
+  if (!CALL.quiet.has(c.id) && c.reason !== "crossed") { const w = { declined: mine ? "Call declined" : `${n} declined`, cancelled: mine ? "Call cancelled" : `Missed call from ${n}`, missed: out ? "No answer" : `Missed call from ${n}`, elsewhere: "Answered on another device", lost: "Connection lost" }[c.reason] || "Call ended";
+    toastMsg(w, (w.includes(n) ? "Voice call" : n) + (c.connectedAt ? " · " + callDur(c.endedAt - c.connectedAt) : "")); }   // crossed: both called, and the call left goes on
+  CALL.mine.delete(c.id); CALL.quiet.delete(c.id); callDraw(); }
+function callDraw() { const [l, c] = callOpen(), bar = $("#callbar"), au = $("#callau"); let el = $("#call");
+  for (const [id, m] of CALL.mic) if (!l.some(x => x.id === id)) { callFree(m); CALL.mic.delete(id); }   // every end releases the microphone
+  clearInterval(CALL.tick); if (!c) { if (el) el.remove(); bar.hidden = true; au.srcObject = null; CALL.key = ""; return; }
+  if (c.remote && au.srcObject !== c.remote) { au.srcObject = c.remote; au.play().catch(() => {}); }
+  const s = CALLST[c.state], who = callWho(c), n = esc(U[who].n), m = CALL.mic.get(c.id), mute = !!m && !m.getAudioTracks().some(t => t.enabled), on = k => callControl(k, s);
+  const line = s === 1 ? `Calling ${n}…` : s === 2 ? "Voice call" : "<span data-ctm></span>", key = [c.id, s, mute].join();
+  bar.innerHTML = `${pav(who, "s")}<span>${s === 2 ? n + " is calling" : s === 1 ? line : n + " · " + line}</span><span>· Back to call</span>`; bar.hidden = !CALL.hide;
+  if (CALL.hide) { if (el) el.remove(); CALL.key = ""; } else if (key !== CALL.key || !el) { const fresh = !el || key.split(",").slice(0, 2).join() !== CALL.key.split(",").slice(0, 2).join(); if (!el) { el = document.createElement("div"); el.id = "call"; document.body.append(el); }
+    const b = (k, cls, svg, t) => `<button class="cact" data-call="${k}"${k === "mute" ? ` aria-pressed="${mute}"` : ""}><i class="${cls}">${svg}</i>${t}</button>`;
+    el.innerHTML = `<div class="dlg" role="dialog" aria-modal="true" aria-label="Voice call with ${n}"><header><span class="grow"></span><button class="icon" data-call="hide" aria-label="Back to chats" title="Back to chats">${I.down}</button></header>
+      <div class="hero">${pav(who, "xl")}<h3>${n}</h3><p aria-live="polite">${line}</p></div><div class="cctl">${(on(2) ? b("mute", "", I.mic, mute ? "Unmute" : "Mute") : "") + (on(0) ? b("end", "end", I.phone.replace("<svg", '<svg style="transform:rotate(135deg)"'), ["", "Cancel", "Decline", "Hang up"][s]) : "") + (on(1) ? b("accept", "ok", I.phone, "Accept") : "")}</div></div>`;
+    CALL.key = key; if (fresh) $("#call .cact:last-child").focus(); }
+  const tick = () => { for (const t of document.querySelectorAll("[data-ctm]")) t.textContent = callDur(Date.now() - c.connectedAt); }; if (on(3)) { tick(); CALL.tick = setInterval(tick, 1000); } }
+document.addEventListener("click", e => { const b = e.target.closest("[data-call],[data-callstart]"); if (!b) return; const api = callApi(), c = callOpen()[1], k = b.dataset.call;
+  if (!k) return callStart(); if (k === "hide" || k === "show") { CALL.hide = k === "hide"; return callDraw(); } if (!c) return;
+  if (k === "end") { CALL.mine.add(c.id); api.hangUp(c.id); } else if (k === "accept") callAccept(c.id); else if (k === "mute") { const m = CALL.mic.get(c.id), t = m ? m.getAudioTracks() : [], on = t.some(x => x.enabled); for (const x of t) x.enabled = !on; callDraw(); } });
+
 /* ==================== start-up (Session.rootView): unsupported, first run, or the chats. In the order it always ran ==================== */
 const stick = f => { const tl = $("#tl"), end = tl && tl.scrollHeight - tl.scrollTop - tl.clientHeight < 56; f(); if (end) tl.scrollTop = tl.scrollHeight; };   // a timeline at its latest message stays there when its height changes
-new ResizeObserver(() => stick(() => document.documentElement.style.setProperty("--dh", $("#demo").offsetHeight + "px"))).observe($("#demo"));   // the strip's own height, whatever it wraps to
+const dhObs = new ResizeObserver(() => stick(() => { const s = $("#demo").offsetHeight, d = document.documentElement.style; d.setProperty("--sh", s + "px"); d.setProperty("--dh", s + $("#callbar").offsetHeight + "px"); })); dhObs.observe($("#demo")); dhObs.observe($("#callbar"));   // the strip's own height, whatever it wraps to, and the bar back to a call under it
 bootOut($("#boot"));
 setTimeout(() => { booting = false; }, 700);
 try { lockCh = new BroadcastChannel("hm-lock");

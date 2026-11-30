@@ -36,6 +36,7 @@ async function frameSite() {
 exports.start = async ({ engine = process.env.HM_ENGINE || 'pinned', realNtfy = false, camera = false } = {}) => {   // the page always runs the Prism frame
   const FR = await frameSite(), cache = await site(), FE = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'fetch-engine.mjs')).href);
   const engineDir = engine === 'pinned' ? await FE.fetchEngine((await FE.pinned()).version) : engine;
+  const man = process.env.HM_REPIN && engine !== 'pinned' && JSON.parse(fs.readFileSync(path.join(engineDir, 'manifest.json'), 'utf8')), REPIN = man && `const ENGV = { version: "${man.version}", commit: "${man.commit}"`;   // HM_REPIN=1 with HM_ENGINE: the page is served pinned to that folder's engine (one not published yet, such as uor-comms #71's calls); the file is not changed
   const streams = new Map(), blocked = new Set(), held = new Map(), sockets = new Map(); let posts = 0;   // held and sockets: the frame's relay, ntfy's GET <topic>/json?poll=1 and wss <topic>/ws, so a Prism id's devices meet
   const srv = http.createServer(async (q, s) => {
     const [p0, qs] = q.url.split('?'), p = decodeURIComponent(p0), who = new URLSearchParams(qs || '').get('who') || '', nt = p.match(/^\/ntfy\/([A-Za-z0-9_,-]{1,4000})(\/sse|\/json)?$/);
@@ -49,7 +50,7 @@ exports.start = async ({ engine = process.env.HM_ENGINE || 'pinned', realNtfy = 
       for (const t of nt[1].split(',')) { const set = streams.get(t) || new Set(); set.add(s); streams.set(t, set); q.on('close', () => set.delete(s)); } return; }
     const emo = path.join(REPO, 'client', 'emoji'), fr = FR ? FR.dir : emo, f = p === '/messenger/' || p === '/messenger/index.html' ? PAGE : p.startsWith('/messenger/emoji/') ? path.join(emo, p.slice(17)) : FR && p.startsWith('/messenger/frame/') ? path.join(fr, p.slice(17)) : path.join(cache, p);   // the emoji graphics and the Prism frame are served beside the page, as pages.yml publishes them
     if (f !== PAGE && !path.resolve(f).startsWith(path.resolve(f.startsWith(emo) ? emo : f.startsWith(fr) ? fr : cache))) { s.writeHead(403); return s.end(); }
-    fs.readFile(f, (e, b) => { if (e) { s.writeHead(404); return s.end('nf'); } s.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); s.end(b); }); });
+    fs.readFile(f, (e, b) => { if (e) { s.writeHead(404); return s.end('nf'); } if (f === PAGE && REPIN) b = Buffer.from(String(b).replace(/const ENGV = \{ version: "[0-9a-f]{64}", commit: "[0-9a-f]{40}"/, REPIN)); s.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); s.end(b); }); });
   await new Promise(f => srv.listen(0, '127.0.0.1', f));
   const ORIGIN = `http://127.0.0.1:${srv.address().port}`, URL = ORIGIN + '/messenger/', browser = await playwright().chromium.launch(camera ? { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] } : {}); let seq = 0;   // camera: a made-up camera and microphone, allowed without a prompt, for the camera checks of media.cjs alone
   // A phone says so in its user agent, as the page reads it (touch, above Composer.enterWith); touch and a small screen alone are a touch-screen computer.
