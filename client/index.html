@@ -2532,6 +2532,7 @@ document.addEventListener("dragenter", e => { if (!dragHas(e)) return; DRAG++; d
 document.addEventListener("dragover", e => { if (dragHas(e)) e.preventDefault(); });
 document.addEventListener("dragleave", e => { if (!dragHas(e)) return; if (--DRAG <= 0) { DRAG = 0; dropShow(0); } });
 document.addEventListener("drop", e => { if (!dragHas(e)) return; e.preventDefault(); DRAG = 0; const ok = !!$("#drop"); dropShow(0); if (ok) attStage(e.dataTransfer.files); });
+document.addEventListener("play", e => { for (const m of document.querySelectorAll("audio.media,video[controls]")) if (m !== e.target) m.pause(); }, true);   // one sound or video at a time: starting one pauses the one playing
 document.addEventListener("paste", e => { const f = e.target && e.target.id === "ta" && e.clipboardData ? [...e.clipboardData.files || []] : []; if (f.length) { e.preventDefault(); attStage(f); } });
 const SENT = {}; let SPOS = {};   // sent-message history: per chat, in memory only, so nothing typed is kept on the device
 function send(raw) {

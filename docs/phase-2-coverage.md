@@ -47,6 +47,7 @@ uor-comms is the reference for the engine. Its side of Phase 2 was merged on 202
 | HM-JRN-071, HM-SUR-265 | Set up screen lock; setup screens | Turn on says what it protects; then the PIN twice. Refused: under 4 digits, one digit repeated (0000) or digits in a row (1234, 9876), and two PINs that differ. Then Lock after, Change and Lock now in Privacy | none | `client/tests/applock.cjs` |
 | HM-SUR-266 | Privacy cover | With app lock on, the chats are hidden whenever the page is hidden, so the app switcher's picture shows none of them where the browser takes it then | none | `client/tests/applock.cjs` |
 | HM-SUR-094 | Floating date badge | Each day's pill stays at the top of the chat while that day's messages scroll under it, until the next day's pill pushes it up; a press goes through it to the message under it. Pressing it to go to the day's first message is not offered | none: where a pill is drawn | `client/tests/reading.cjs` |
+| HM-CAP-124 | Audio playback management | One sound or video at a time: starting one in a chat, or in the viewer, pauses the one playing. A seek bar is the browser's own; a waveform and going on to the next voice message are not offered: there are no voice messages | none | `client/tests/reading.cjs` |
 
 What a pin is not here: there is no line in the chat saying who pinned what, and pinning cannot be kept for admins (the engine has no power to pin; uor-comms `docs/DESIGN.md`, "More kinds of content").
 
