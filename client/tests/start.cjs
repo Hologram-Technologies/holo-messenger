@@ -1,8 +1,10 @@
-// The start of the page: what the strip, About and Account say; an invite link and #engine on a first visit; the old sample storage deleted;
+// The start of the page: the published copy served; what the strip, About and Account say; an invite link and #engine on a first visit; the old sample storage deleted;
 // the loader refusing tampered files and a re-pinned forbidden import; restore timings. Usage: node start.cjs
 const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep } = require('./lib/check.cjs'), path = require('path'), fs = require('fs'), os = require('os');
 (async () => { const S0 = await H.start(), C = counter(), { ok } = C;
   try {
+    { const got = await (await fetch(S0.URL)).text(), src = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');   // the suites run the page as pages.yml publishes it (bootstrap/page.mjs)
+      ok('the page served is the published copy: client/index.html with its comments out, the same title and pins', got.length < src.length * 0.8 && !/^\s*\/\/ /m.test(got) && /<title>Holo Messenger/.test(got.slice(0, 2000)) && [/const PRFRAME = "([0-9a-f]{64})"/, /version: "([0-9a-f]{64})"/].every(re => { const m = re.exec(src); return m && got.includes(m[1]); }), [got.length, src.length]); }
     for (const w of [320, 412, 1280]) { const T = w + ': '; let p;
       try { p = await S0.open({ name: 'Ada', w, h: w < 768 ? 780 : 860, touch: w < 768 }); const { page, E } = p;
         ok(T + 'the strip says encrypted end to end, and the status; the rest is said on the first run and in About', await W(p, () => { const t = document.querySelector('#demo').textContent; return /end-to-end encrypted/.test(t) && /(Connected|Looking|Offline)/.test(t) && !/ntfy\.sh|network address/.test(t); }));

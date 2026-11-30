@@ -42,6 +42,8 @@ jobs:
           set -euo pipefail
           node bootstrap/brand-sync.mjs --check
           python3 -I bootstrap/brand-fonts.py --check
+      - name: Install Terser, the exact version package-lock.json pins, for the frame and the published page
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Build and verify the holo with the messenger as its own page
         id: holo
         shell: bash
@@ -68,8 +70,6 @@ jobs:
         with:
           subject-path: ${{ steps.holo.outputs.path }}
           show-summary: false
-      - name: Install the frame's minifier, the exact version package-lock.json pins
-        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Assemble the site
         shell: bash
         env:
@@ -93,11 +93,11 @@ jobs:
             const to = `https://hologram-technologies.github.io/holospace-shell/space.html#app=blake3:${hex}&holo=${encodeURIComponent(url)}`;
             writeFileSync("public/index.html", `<!doctype html><meta charset="utf-8"><title>Holo Messenger</title><meta http-equiv="refresh" content="0;url=${to}"><link rel="canonical" href="${to}"><p><a href="${to}">Open Holo Messenger</a></p>\n`);
           ' "$HOLO" "$site" "$BLAKE3"
-          # The standalone page, which invite links open: the same client, its rules from ../app.holo through the
+          # The standalone page, which invite links open: the same client as bootstrap/page.mjs publishes it, its rules from ../app.holo through the
           # locked worker runtime beside it, and its emoji graphics from this site, each file named by its BLAKE3.
           node -e 'import("./bootstrap/worker-runtime.mjs").then((m) => m.prepareWorkerRuntime("public", "try/vendor"))'
           mkdir -p public/messenger/emoji
-          cp client/index.html public/messenger/index.html
+          node bootstrap/page.mjs public/messenger/index.html   # client/index.html with its comments out, refused over the first-load budget
           cp -r client/emoji/v*/ public/messenger/emoji/
           # The Prism frame the messenger runs, published beside it from the locked frame/ and identity/:
           # client/prism-frame.lock names each file's SHA-256 and the frame the page pins.

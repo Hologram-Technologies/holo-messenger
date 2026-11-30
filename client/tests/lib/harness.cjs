@@ -1,4 +1,4 @@
-// The test harness: a local server for the page (client/index.html at /messenger/, with the rules holo and its
+// The test harness: a local server for the page (client/index.html as bootstrap/page.mjs publishes it, at /messenger/, with the rules holo and its
 // loader from the published site, cached once), a local ntfy subset (POST /ntfy/<topic>, GET /ntfy/<topics>/sse)
 // that can carry nothing between two labelled browsers (no direct path), and browser contexts with separate
 // storage whose engine files come from a checked local copy, or from uor-foundation.github.io when asked.
@@ -21,11 +21,13 @@ async function site() {
 
 /** The Prism frame as pages.yml publishes it at /messenger/frame/: frame/publish.mjs run on the locked files client/prism-frame.lock lists, for the host it names, with the terser package-lock.json pins
  *  (installed once by npm ci in <OS temp>/holo-messenger-frame, never in the repository). Kept by the frame's SHA-256 */
+function terserDir() { const tools = path.join(os.tmpdir(), 'holo-messenger-frame', 'tools'); fs.mkdirSync(tools, { recursive: true });
+  if (!fs.existsSync(path.join(tools, 'node_modules', 'terser'))) { for (const f of ['package.json', 'package-lock.json']) fs.copyFileSync(path.join(REPO, f), path.join(tools, f)); execSync('npm ci --ignore-scripts --no-audit --no-fund', { cwd: tools, stdio: 'ignore' }); }
+  return tools; }
 async function frameSite() {
   const lock = JSON.parse(fs.readFileSync(path.join(REPO, 'client', 'prism-frame.lock'), 'utf8')), base = path.join(os.tmpdir(), 'holo-messenger-frame'), out = path.join(base, lock.published);
   if (fs.existsSync(path.join(out, 'current.json'))) return { dir: out, lock };
-  const tools = path.join(base, 'tools'), src = path.join(tools, 'src'); fs.mkdirSync(tools, { recursive: true });
-  if (!fs.existsSync(path.join(tools, 'node_modules', 'terser'))) { for (const f of ['package.json', 'package-lock.json']) fs.copyFileSync(path.join(REPO, f), path.join(tools, f)); execSync('npm ci --ignore-scripts --no-audit --no-fund', { cwd: tools, stdio: 'ignore' }); }
+  const tools = terserDir(), src = path.join(tools, 'src');
   fs.rmSync(src, { recursive: true, force: true });
   for (const f of [...lock.files.map(f => f.path), ...fs.readdirSync(path.join(REPO, 'frame', 'backdrops')).map(f => 'frame/backdrops/' + f)]) { fs.mkdirSync(path.dirname(path.join(src, f)), { recursive: true }); fs.copyFileSync(path.join(REPO, f), path.join(src, f)); }
   execSync(`node "${path.join(src, 'frame', 'publish.mjs')}" "${out}" test`, { env: { ...process.env, PRISM_FRAME_HOST: lock.host }, stdio: 'ignore' });
@@ -37,6 +39,8 @@ exports.start = async ({ engine = process.env.HM_ENGINE || 'pinned', realNtfy = 
   const FR = await frameSite(), cache = await site(), FE = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'fetch-engine.mjs')).href);
   const engineDir = engine === 'pinned' ? await FE.fetchEngine((await FE.pinned()).version) : engine;
   const man = process.env.HM_REPIN && engine !== 'pinned' && JSON.parse(fs.readFileSync(path.join(engineDir, 'manifest.json'), 'utf8')), REPIN = man && `const ENGV = { version: "${man.version}", commit: "${man.commit}"`;   // HM_REPIN=1 with HM_ENGINE: the page is served pinned to that folder's engine (one not published yet, such as uor-comms #71's calls); the file is not changed, and an older page a suite serves (setPage) keeps its own pin
+  const PG = await import(require('url').pathToFileURL(path.join(REPO, 'bootstrap', 'page.mjs')).href), own = String(fs.readFileSync(OWN));   // the page as pages.yml publishes it (bootstrap/page.mjs), so the suites run the bytes that ship; an older page a suite serves (setPage) is served as it was
+  const SERVED = Buffer.from(await PG.servedPage(REPIN ? own.replace(/const ENGV = \{ version: "[0-9a-f]{64}", commit: "[0-9a-f]{40}"/, REPIN) : own, require(path.join(terserDir(), 'node_modules', 'terser')).minify));
   const streams = new Map(), blocked = new Set(), held = new Map(), sockets = new Map(); let posts = 0;   // held and sockets: the frame's relay, ntfy's GET <topic>/json?poll=1 and wss <topic>/ws, so a Prism id's devices meet
   const srv = http.createServer(async (q, s) => {
     const [p0, qs] = q.url.split('?'), p = decodeURIComponent(p0), who = new URLSearchParams(qs || '').get('who') || '', nt = p.match(/^\/ntfy\/([A-Za-z0-9_,-]{1,4000})(\/sse|\/json)?$/);
@@ -50,7 +54,7 @@ exports.start = async ({ engine = process.env.HM_ENGINE || 'pinned', realNtfy = 
       for (const t of nt[1].split(',')) { const set = streams.get(t) || new Set(); set.add(s); streams.set(t, set); q.on('close', () => set.delete(s)); } return; }
     const emo = path.join(REPO, 'client', 'emoji'), fr = FR ? FR.dir : emo, f = p === '/messenger/' || p === '/messenger/index.html' ? PAGE : p.startsWith('/messenger/emoji/') ? path.join(emo, p.slice(17)) : FR && p.startsWith('/messenger/frame/') ? path.join(fr, p.slice(17)) : path.join(cache, p);   // the emoji graphics and the Prism frame are served beside the page, as pages.yml publishes them
     if (f !== PAGE && !path.resolve(f).startsWith(path.resolve(f.startsWith(emo) ? emo : f.startsWith(fr) ? fr : cache))) { s.writeHead(403); return s.end(); }
-    fs.readFile(f, (e, b) => { if (e) { s.writeHead(404); return s.end('nf'); } if (f === OWN && REPIN) b = Buffer.from(String(b).replace(/const ENGV = \{ version: "[0-9a-f]{64}", commit: "[0-9a-f]{40}"/, REPIN)); s.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); s.end(b); }); });
+    fs.readFile(f, (e, b) => { if (e) { s.writeHead(404); return s.end('nf'); } if (f === OWN) b = SERVED; s.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); s.end(b); }); });
   await new Promise(f => srv.listen(0, '127.0.0.1', f));
   const ORIGIN = `http://127.0.0.1:${srv.address().port}`, URL = ORIGIN + '/messenger/', browser = await playwright().chromium.launch(camera ? { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] } : {}); let seq = 0;   // camera: a made-up camera and microphone, allowed without a prompt, for the camera checks of media.cjs alone
   // A phone says so in its user agent, as the page reads it (touch, above Composer.enterWith); touch and a small screen alone are a touch-screen computer.

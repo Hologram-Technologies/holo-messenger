@@ -45,6 +45,8 @@ jobs:
         run: |
           set -euo pipefail
           export PRISM_HOME="$RUNNER_TEMP/prism-home"
+          npm ci --ignore-scripts --no-audit --no-fund   # Terser, which bootstrap/page.mjs publishes the page with
+          node bootstrap/page.mjs "$RUNNER_TEMP/page.html"   # the page as published, refused over the first-load budget
           node bootstrap/view.mjs
           npx --yes "prism-code@$PRISM_CODE" check --json . > "$RUNNER_TEMP/check.json" || { cat "$RUNNER_TEMP/check.json"; exit 1; }
           npx --yes "prism-code@$PRISM_CODE" build --json . > "$RUNNER_TEMP/build.json" || { cat "$RUNNER_TEMP/build.json"; exit 1; }
