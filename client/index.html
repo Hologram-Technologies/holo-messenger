@@ -2524,7 +2524,7 @@ function saveEdit() { const ta = $("#ta"), e = R(S.cur).ev.find(x => x.id === S.
   startEdit(null); drawTimeline(); drawList(); }
 /* ---------- formatting: a bar over the selection, and the same actions from the keyboard ---------- */
 function fmt(k) { const ta = $("#ta"), w = { b: "**", i: "*", s: "~~", e: "`" }[k], z = ta.selectionEnd; let a = ta.selectionStart;
-  if (w) { ins(ta, w + ta.value.slice(a, z) + w); ta.setSelectionRange(a + w.length, z + w.length); }
+  if (w) { const v = ta.value, n = w.length; if (v.slice(a - n, a) === w && v.slice(z, z + n) === w) { ins(ta, v.slice(a, z), a - n, z + n); ta.setSelectionRange(a - n, z - n); } else { ins(ta, w + v.slice(a, z) + w); ta.setSelectionRange(a + n, z + n); } }   // pressed again on a marked selection, the marks come off
   else if (k === "a") { const s = ta.value.slice(a, z) || "text"; ins(ta, `[${s}](https://)`); ta.setSelectionRange(a + s.length + 3, a + s.length + 11); }   // the address is selected, ready to type over
   else { a = ta.value.lastIndexOf("\n", a - 1) + 1; ins(ta, ta.value.slice(a, z).replace(/^/gm, k === "q" ? "> " : "- "), a, z); } }
 const EMOTE = { ":)": "🙂", ":-)": "🙂", ":D": "😃", ":(": "🙁", ";)": "😉", ":P": "😛", ":p": "😛", ":o": "😮", "<3": "❤️", ":'(": "😢" };
