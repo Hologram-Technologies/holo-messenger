@@ -57,7 +57,7 @@ What a pin is not here: there is no line in the chat saying who pinned what, and
 
 Added to Phase 2 by Ilya on 2026-11-30, as its first item. One-to-one voice calls only; video and group calls stay in Phase 3.
 
-The engine side is uor-comms #71 (`host/calls.mjs`, decisions 38 to 40): signalling and audio over the WebRTC connection the two devices already hold; a person is reachable only while their page is open; STUN only, no relay server for media. The page pins 7f10769b, published from uor-comms 4c56e19 (#72, the call record, on #74, which put `calls.mjs` in the published files, ends a declined call at once and adds busy). All five rows below are built and checked by `client/tests/calls.cjs` on that version. The call record, a sealed content kind of its own, is uor-comms #72, not landed yet.
+The engine side is uor-comms #71 (`host/calls.mjs`, decisions 38 to 40): signalling and audio over the WebRTC connection the two devices already hold; a person is reachable only while their page is open; STUN only, no relay server for media. The page pins c83aa00f, published from uor-comms 2d28037 (#75, decision 41: only a missed or cancelled call counts as unread; on #72, the call record, on #74, which put `calls.mjs` in the published files, ends a declined call at once and adds busy). All five rows below are built and checked by `client/tests/calls.cjs` on that version. The call record, a sealed content kind of its own, is uor-comms #72, not landed yet.
 
 | HM ID | Name | How | Rule | Checked by |
 |---|---|---|---|---|
@@ -73,7 +73,7 @@ The inventory had matching items for all five, each Phase 3 and each covering vi
 
 Each step is one or more small pull requests, each with its rule in `app/src/Messenger`, its suite in `client/tests`, and a row here.
 
-1. **Voice** (5 rows above): built; the page pins 7f10769b, which carries the call record (uor-comms #72).
+1. **Voice** (5 rows above): built; the page pins c83aa00f, which carries the call record (uor-comms #72) and counts only a missed or cancelled call as unread (#75, decision 41).
 2. **Spaces** (30 items): `engine.createSpace`, `engine.children`, `transport.askIn`.
 3. **Asking to join and reporting** (13 and 4 items): `engine.notes`; the page must load `notes.mjs`.
 4. **Verifying a contact** (17 items): `verify.mjs`, the record kept with the person's settings on their devices.
