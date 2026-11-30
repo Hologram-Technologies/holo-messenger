@@ -132,3 +132,10 @@ level = "build"
 suite = "rules"
 statement = "A recalled text you changed is never replaced, Up never passes the oldest text sent, and Down stops at the draft"
 theorems = ["Messenger.ComposerProofs.changedTextIsNeverReplaced", "Messenger.ComposerProofs.upNeverPassesTheOldest", "Messenger.ComposerProofs.downStopsAtTheDraft", "Messenger.ComposerProofs.historyExamples"]
+
+[[id]]
+id = "MR-15"
+level = "build"
+suite = "rules"
+statement = "A voice call is offered only in a direct chat you are in, with a person you have not blocked, on an engine that has calls; a call offers Accept only while it rings, Mute and its duration only once connected, a way to end it while it is open, and nothing once it has ended"
+theorems = ["Messenger.LayoutProofs.callButtonOnlyInADirectChat", "Messenger.LayoutProofs.noCallButtonForABlockedPerson", "Messenger.LayoutProofs.callButtonNeedsCalls", "Messenger.LayoutProofs.callButtonNeedsMembership", "Messenger.LayoutProofs.callButtonInAJoinedDirectChat", "Messenger.LayoutProofs.acceptOnlyWhileRinging", "Messenger.LayoutProofs.muteAndDurationOnlyWhenConnected", "Messenger.LayoutProofs.everyOpenCallCanBeEnded", "Messenger.LayoutProofs.anEndedCallOffersNothing", "Messenger.LayoutProofs.unknownCallControlNeverOffered"]

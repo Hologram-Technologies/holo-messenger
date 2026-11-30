@@ -167,5 +167,19 @@ definition{
   result: Nat,
   body: (if (engineReportsPresence =? 0) then 0 else (if (sharesPresence =? 0) then 0 else (if (1 <=? online) then 1 else 0)))
 }
+
+definition{
+  name: callButtonInChat,
+  parameters: [callsBuilt : Nat, direct : Nat, joined : Nat, blocked : Nat],
+  result: Nat,
+  body: (if (1 <=? direct) then (if (blocked =? 0) then (callButtonsShown callsBuilt joined) else 0) else 0)
+}
+
+definition{
+  name: callControl,
+  parameters: [control : Nat, state : Nat],
+  result: Nat,
+  body: (if (state =? 1) then (if (control =? 0) then 1 else 0) else (if (state =? 2) then (if (control <=? 1) then 1 else 0) else (if (state =? 3) then (if (control =? 0) then 1 else (if (control =? 2) then 1 else (if (control =? 3) then 1 else 0))) else 0)))
+}
 \end{semanticmodule}
 \end{lexlean}
