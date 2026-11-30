@@ -1,6 +1,6 @@
-// Slash commands between two browsers (HM-CAP-093, HM-FEA-118, HM-SUR-105, HM-FEA-223, HM-FEA-111, HM-FEA-059, HM-FEA-009), and sent-message history (HM-CAP-088, HM-SUR-112): typing / lists them,
+// Slash commands between two browsers (HM-CAP-093, HM-FEA-118, HM-SUR-105, HM-FEA-223, HM-FEA-111, HM-FEA-059, HM-FEA-009), sent-message history (HM-CAP-088, HM-SUR-112) and the formatting toolbar (HM-SUR-115): typing / lists them,
 // /help lists them in a dialog, an unknown command or one without its text sends nothing and says why, /spoiler hides its text until tapped,
-// /whois opens a person's card, and Ctrl+Alt+Up and Down step through what was sent. Usage: node commands.cjs
+// /whois opens a person's card, Ctrl+Alt+Up and Down step through what was sent, and a format pressed again comes off. Usage: node commands.cjs
 const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep, connect } = require('./lib/check.cjs');
 (async () => { const S0 = await H.start(), C = counter(), { ok } = C, all = [];
   try {
@@ -64,6 +64,13 @@ const H = require('./lib/harness.cjs'), { counter, W, dlg, sleep, connect } = re
     ok('a recalled text you changed is never replaced', await val() === '/frobnicate now and more', await val());
     await A.E(() => { document.querySelector('#ta').value = ''; });
     ok('nothing sent is kept in the browser\'s storage for it', await A.E(() => !JSON.stringify({ ...localStorage }).includes('butler')));
+    // the formatting toolbar toggles (HM-SUR-115): a format pressed again on a marked selection takes the marks off
+    const fm = k => A.E(k => { fmt(k); const t = document.querySelector('#ta'); return [t.value, t.value.slice(t.selectionStart, t.selectionEnd)]; }, k);
+    await A.E(() => { const t = document.querySelector('#ta'); t.value = 'say hi now'; t.focus(); t.setSelectionRange(4, 6); });
+    const b1 = await fm('b'), b2 = await fm('b'), c1 = await fm('e'), c2 = await fm('e');
+    ok('Bold marks the selection, and Bold again takes the marks off, the same words still selected', b1[0] === 'say **hi** now' && b1[1] === 'hi' && b2[0] === 'say hi now' && b2[1] === 'hi', [b1, b2]);
+    ok('Code the same', c1[0] === 'say `hi` now' && c2[0] === 'say hi now', [c1, c2]);
+    await A.E(() => { document.querySelector('#ta').value = ''; });
     ok('on a 320 px phone nothing is wider than the screen', (await B.nox()).length === 0, await B.nox());
     for (const [n, p] of [['A', A], ['B', B]]) ok(`${n}: no console errors`, !p.errors.length, p.errors);
   } catch (e) { C.threw(e); }

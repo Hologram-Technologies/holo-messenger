@@ -515,7 +515,7 @@ try { for (const k of ["hm-ui", "hm-id", "hm-lv"]) localStorage.removeItem(k); c
   if (o) { for (const k of ["name", "avatar", "showReceipts", "sendReceipts", "typing", "showTyping", "media", "invites"]) delete o[k]; localStorage.setItem("hm-set", JSON.stringify(o)); }
   sessionStorage.removeItem("hm-engine-skip"); sessionStorage.removeItem("hm-engine-was"); } catch (e) {}
 try { Object.assign(S.set, JSON.parse(localStorage.getItem("hm-set") || "{}")); } catch (e) {}
-for (const [k, v] of Object.entries({ h12: false, passOn: false, passAsked: false, rcSend: true, tySend: true, tyShow: true, sound: false, showText: true, contrast: false, defaultLevel: "all", mentions: true, sort: "recent" }))
+for (const [k, v] of Object.entries({ h12: false, passOn: false, passAsked: false, rcSend: true, tySend: true, tyShow: true, sound: false, joins: true, emo: true, emote: false, showText: true, contrast: false, defaultLevel: "all", mentions: true, sort: "recent" }))
   if (!(k in S.set)) S.set[k] = v;
 /* ---------- history of visited chats (Navigation.goForward, canGoBack) and what was open last ---------- */
 const HIST = []; let hpos = -1, hnav = false;
@@ -625,6 +625,7 @@ let kindIsRow = kind => kind === 1 || kind === 4 || kind === 6 || kind === 7 || 
 let pollChoiceAfterPick = (current, picked) => current === picked ? 0 : picked;                                       // Timeline.pollChoiceAfterPick
 let pollEndOffered = (isSender, ended) => isSender >= 1 && ended === 0 ? 1 : 0;                                      // Timeline.pollEndOffered
 let pollVoteOffered = (member, ended) => member >= 1 && ended === 0 ? 1 : 0;                                         // Timeline.pollVoteOffered
+let changeLineShown = (kind, showJoins) => kind === 9 ? 0 : kind <= 1 ? (showJoins >= 1 ? 1 : 0) : 1;                 // Timeline.changeLineShown: 0 join, 1 leave, 9 created
 let pinBackAfterPress = (back, count) => back + 1 < count ? back + 1 : 0;                                              // Timeline.pinBackAfterPress
 let viewerPreviousWraps = index => index === 0 ? 1 : 0;                                                                                     // Render.viewerPreviousWraps
 let historyMoves = (position, count, up, changed) => changed >= 1 ? 0 : up >= 1 ? (position < count ? 1 : 0) : position >= 1 ? 1 : 0;   // Composer.historyMoves: 1 a step to an older (up) or newer sent text
@@ -1565,7 +1566,7 @@ function drawTimeline(toEnd) {
   for (const e of evs) {
     const dk = e._d || (e._d = dayKey(e.ts));   // an event's day never changes, so it is worked out once
     if (!prev || prev._d !== dk) { flush(); const t = dayText(e.ts); items.push(["d" + dk + t, `<div class="day"><span>${t}</span></div>`]); prev = null; }
-    if (e.t === "s") { if (e.kind !== "created") run.push(e); prev = e; continue; }
+    if (e.t === "s") { const k = ENGKIND.indexOf(e.kind); if (changeLineShown(k < 0 ? 10 : k, S.set.joins ? 1 : 0)) run.push(e); prev = e; continue; }   // Timeline.changeLineShown: joins and leaves only with Show joins and leaves on
     flush();
     if (!lined && r.seenLine && e.ts > r.seenLine && e.from !== "me") { const n = r.un || 0; items.push(["new" + n, `<div class="day new" role="separator"><span>${n ? `${n} unread message${n > 1 ? "s" : ""}` : "Unread messages"}</span></div>`]); lined = true; prev = null; }
     const own = e.from === "me", failed = e.status === "failed";
@@ -1862,7 +1863,7 @@ function youSub(t) {   // one settings screen. Every setting sits under the head
     + sw("passOn", "Pass messages on for my chats") + `<div class="yp" style="padding-top:0;color:var(--ink3);font-size:var(--preview)">${explain(...PASSON)}</div>` + `<hr><div class="yp">${privacyText()}</div>`;
   if (t === "chats") return (HS ? "" : seg("Theme", "theme2", [["system", "System"], ["light", "Light"], ["dark", "Dark"]], S.set.theme)) + sw("contrast", "High contrast")
     + `<div class="set col"><span>Text size<small>12 to 24; 16 is your device's size.</small></span><div class="quick" style="justify-content:flex-start;align-items:center"><button class="btn" data-font2="-1" aria-label="Smaller">A−</button><input class="pin" type="number" id="fz" min="12" max="24" value="${S.set.size}" aria-label="Text size in px" style="width:72px;padding:0 4px;text-align:center"><button class="btn" data-font2="1" aria-label="Larger">A+</button></div></div>`
-    + sw("modSend", `Send with ${modKey} Enter`, "Enter then adds a new line.") + sw("h12", "12-hour clock", "3:05 pm, not 15:05") + sw("previews", "Message previews") + seg("Sort chats by", "sort", SORTS, S.set.sort);
+    + sw("modSend", `Send with ${modKey} Enter`, "Enter then adds a new line.") + sw("emo", "Suggest emoji", "Typing : and two letters lists emoji.") + sw("emote", "Replace emoticons", "Typing :) and a space gives 🙂.") + sw("h12", "12-hour clock", "3:05 pm, not 15:05") + sw("previews", "Message previews") + sw("joins", "Show joins and leaves", "In groups, a line when someone joins or leaves.") + seg("Sort chats by", "sort", SORTS, S.set.sort);
   if (t === "notify") { const np = "Notification" in window ? Notification.permission : "none", own = S.rooms.filter(r => !r.invite && r.level !== "default");
     return sw("notify", "Message notifications", "For chats you are not viewing.")
       + act("System notifications", { granted: "On while this tab is in the background.", denied: "Blocked. Allow them in the site settings, then reload.", default: "Off. The browser asks once.", none: "Not available in this browser." }[np], np === "default" ? '<button class="btn small primary" data-notifyon>Turn on</button>' : "")
@@ -2523,9 +2524,13 @@ function saveEdit() { const ta = $("#ta"), e = R(S.cur).ev.find(x => x.id === S.
   startEdit(null); drawTimeline(); drawList(); }
 /* ---------- formatting: a bar over the selection, and the same actions from the keyboard ---------- */
 function fmt(k) { const ta = $("#ta"), w = { b: "**", i: "*", s: "~~", e: "`" }[k], z = ta.selectionEnd; let a = ta.selectionStart;
-  if (w) { ins(ta, w + ta.value.slice(a, z) + w); ta.setSelectionRange(a + w.length, z + w.length); }
+  if (w) { const v = ta.value, n = w.length; if (v.slice(a - n, a) === w && v.slice(z, z + n) === w) { ins(ta, v.slice(a, z), a - n, z + n); ta.setSelectionRange(a - n, z - n); } else { ins(ta, w + v.slice(a, z) + w); ta.setSelectionRange(a + n, z + n); } }   // pressed again on a marked selection, the marks come off
   else if (k === "a") { const s = ta.value.slice(a, z) || "text"; ins(ta, `[${s}](https://)`); ta.setSelectionRange(a + s.length + 3, a + s.length + 11); }   // the address is selected, ready to type over
   else { a = ta.value.lastIndexOf("\n", a - 1) + 1; ins(ta, ta.value.slice(a, z).replace(/^/gm, k === "q" ? "> " : "- "), a, z); } }
+const EMOTE = { ":)": "🙂", ":-)": "🙂", ":D": "😃", ":(": "🙁", ";)": "😉", ":P": "😛", ":p": "😛", ":o": "😮", "<3": "❤️", ":'(": "😢" };
+function emoSwap(ta) {   // a typed :name: becomes its emoji, and with Replace emoticons on, :) and the like; at the space after it, so undo brings the text back
+  const a = ta.selectionStart, m = ta.value.slice(0, a).match(/(^|\s)(\S{2,})\s$/), t = m && m[2], e = t && (/^:[a-z]+:$/.test(t) ? (EMOJI.find(x => x[1].split(" ")[0] === t.slice(1, -1)) || [])[0] : S.set.emote && EMOTE[t]);
+  if (e) ins(ta, e + " ", a - t.length - 1, a); }
 function suggest() {
   const ta = $("#ta"), r = R(S.cur), before = ta.value.slice(0, ta.selectionStart);
   const has = (n, q) => n.toLowerCase().includes(q.toLowerCase()), tag = x => x.name.replace(/\s+/g, "_");   // suggestions come grouped by kind: people, everyone, rooms, commands, emoji
@@ -2535,7 +2540,7 @@ function suggest() {
     ...(r.dm || !has("room everyone", mm[2]) ? [] : [{ g: "Everyone", html: "<b>@room</b>everyone here", ins: "@room " }]), ...(mm[2] ? rooms(mm[2]) : [])];
   else if ((mm = before.match(/(^|\s)#([\p{L}\d_]*)$/u))) items = rooms(mm[2]);
   else if ((mm = before.match(/^()\/([a-z]*)$/))) items = CMDS.filter(c => c[0].startsWith(mm[2])).map(([c, , d]) => ({ g: "Commands", html: `<b>/${c}</b>${d}`, ins: "/" + c + " " }));
-  else if ((mm = before.match(/(^|\s):([a-z]{2,})$/))) items = EMOJI.filter(([, n]) => n.includes(mm[2])).slice(0, 6).map(([e, n]) => ({ g: "Emoji", html: `<span style="font-size:1.25rem">${e}</span>${esc(n.split(" ")[0])}`, ins: e + " " }));   // Composer.suggestKind
+  else if (S.set.emo && (mm = before.match(/(^|\s):([a-z]{2,})$/))) items = EMOJI.filter(([, n]) => n.includes(mm[2])).slice(0, 6).map(([e, n]) => ({ g: "Emoji", html: `<span style="font-size:1.25rem">${e}</span>${esc(n.split(" ")[0])}`, ins: e + " " }));   // Composer.suggestKind
   for (const o of items) o.len = mm[2].length + 1;
   S.pop = items.length ? { items, idx: Math.min(S.pop ? S.pop.idx : 0, items.length - 1) } : null; drawPop();
 }
@@ -2788,7 +2793,7 @@ document.addEventListener("contextmenu", e => {
 });
 document.addEventListener("contextmenu", e => { const el = e.target.closest(".msg[data-id]"); if (!el || e.target.closest("a,input,textarea")) return; e.preventDefault(); clearTimeout(lp);
   if (ptr === "touch") { if (held) return; held = true; } msgHold(el, e.clientX, e.clientY); });
-document.addEventListener("input", e => { if (e.target.id === "ta") { grow(); suggest(); } else if (e.target.id === "filter") drawList(); });
+document.addEventListener("input", e => { if (e.target.id === "ta") { if (e.inputType === "insertText") emoSwap(e.target); grow(); suggest(); } else if (e.target.id === "filter") drawList(); });
 document.addEventListener("focusin", e => { if (e.target.id === "filter" && panes(innerWidth) === 1 && !S.find) { S.find = true; drawList(); hsync(); } });   // on one pane, the search field opens the switcher: nothing else on a phone does
 document.addEventListener("click", e => { if (e.target.closest("#rooms [data-room],#rooms [data-dm],#rooms [data-hit]")) addSq($("#filter").value.trim()); }, true);   // what was searched for is kept once it led somewhere, as in the switcher
 document.addEventListener("input", e => { if (e.target.id === "mq") memList(); else if (e.target.id === "ta") { clearTimeout(S.dt); S.dt = setTimeout(saveDraft, 400); myTyping(!!e.target.value.trim() && !S.edit); } });   // a draft is kept as it is written, and so is still there after a reload

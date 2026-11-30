@@ -687,5 +687,37 @@ theorem{
   proof: linear_arithmetic{definitions: [Messenger.Timeline::pollChoiceAfterPick]},
   axioms: [Quot.sound, propext]
 }
+
+theorem{
+  name: aJoinOrLeaveNeverShowsWithTheSettingOff,
+  parameters: [kind : Nat],
+  statement: (((kind <=? 1) && (1 <=? (Messenger.Timeline::changeLineShown kind 0))) = false),
+  proof: linear_arithmetic{definitions: [Messenger.Timeline::changeLineShown]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: everyOtherChangeAlwaysShows,
+  parameters: [kind : Nat, showJoins : Nat],
+  statement: ((((2 <=? kind) && (not (kind =? 9))) && ((Messenger.Timeline::changeLineShown kind showJoins) =? 0)) = false),
+  proof: linear_arithmetic{definitions: [Messenger.Timeline::changeLineShown]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: creatingTheChatIsNeverALine,
+  parameters: [showJoins : Nat],
+  statement: ((Messenger.Timeline::changeLineShown 9 showJoins) = 0),
+  proof: linear_arithmetic{definitions: [Messenger.Timeline::changeLineShown]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: changeLineExamples,
+  parameters: [],
+  statement: ((((Messenger.Timeline::changeLineShown 0 1) =? 1) && (((Messenger.Timeline::changeLineShown 1 0) =? 0) && (((Messenger.Timeline::changeLineShown 4 0) =? 1) && ((Messenger.Timeline::changeLineShown 10 0) =? 1)))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
 \end{semanticmodule}
 \end{lexlean}
