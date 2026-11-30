@@ -1176,7 +1176,7 @@ async function engineStart(resume) {   // resume: engine mode was on before this
       EN.side = new Set(EN.meta.get("side") || []); EN.names = new Map(Object.entries(EN.meta.get("names") || {})); EN.blocked = new Map(EN.meta.get("blocked") || []); U.me.n = EN.meta.get("myname") || "You";
       const seed = await prSeed(sig.device); if (seed === "changed") { lost = "seed"; throw 0; } if (!seed) throw "this device's keys could not be read";
       const book = prBook(sig, L), verdict = (i, d) => sig.verdict(i, d);   // host/README.md: the same signer to the engine and the transport
-      const transport = L.tp.webrtcTransport({ rendezvous: L.tp.ntfyRendezvous(), signer: sig, verdict, hash: L.hash, store: kept, forward: S.set.passOn === true });   // forward: the person's consent to pass content on (Privacy, Pass messages on), off unless given
+      const transport = L.tp.webrtcTransport({ rendezvous: L.tp.ntfyRendezvous(), signer: sig, verdict, hash: L.hash, store: kept, forward: S.set.passOn === true, ringFor: window.HM_RINGFOR || undefined });   // forward: the person's consent to pass content on (Privacy, Pass messages on), off unless given; ringFor: the engine's 45 s a call rings, shortened only by the test harness (HM_RINGFOR)
       const engine = L.open({ identity: sig.identity, device: sig.device, kernel: L.kernel, hash: L.hash, store: kept, signer: sig, verdict, transport, receipts: S.set.rcSend !== false,
         keys: holders => L.ky.keyring({ hash: L.hash, signer: sig, verdict, identity: sig.identity, device: sig.device, seed, recipients: holders, saved: EN.meta.get("wraps") || [], save: w => engMeta("wraps", w) }),
         profiles: L.pf.profileBook({ hash: L.hash, signer: sig, verdict, identity: sig.identity, device: sig.device, saved: EN.meta.get("profiles") || [], save: p => engMeta("profiles", p) }) });   // host/README.md, profiles (decision 31): names and pictures as signed records, kept here like the wraps   // host/README.md, "Sealing": every message, edit and reaction is sealed before it is addressed; the wraps to this device are kept, so its keys open after a reload. There is no unsealed send
@@ -2937,10 +2937,10 @@ async function callAccept(id) { const api = callApi(), [m, er] = await callMic()
   CALL.mic.set(id, m); try { await api.accept(id, m); } catch (e) {} callDraw(); }
 function callListen() { const api = callApi(); if (!api || CALL.on) return; CALL.on = 1;
   api.onCall(c => { if (c.state === "ended") return callEnded(c);
-    if (c.state === "ringing") { if (api.list().some(x => x.state !== "ended" && x.with !== c.with)) { CALL.quiet.add(c.id); api.hangUp(c.id); return toastMsg(`Missed call from ${U[callWho(c)].n}`, "You were in another call."); } CALL.hide = false; }
+    if (c.state === "ringing") { if (api.list().some(x => x.state !== "ended" && x.with !== c.with)) { CALL.quiet.add(c.id); api.hangUp(c.id, { busy: true }); return toastMsg(`Missed call from ${U[callWho(c)].n}`, "You were in another call."); } CALL.hide = false; }
     callDraw(); }); }
 function callEnded(c) { const n = U[callWho(c)].n, mine = CALL.mine.has(c.id), out = c.role === "caller";
-  if (!CALL.quiet.has(c.id) && c.reason !== "crossed") { const w = { declined: mine ? "Call declined" : `${n} declined`, cancelled: mine ? "Call cancelled" : `Missed call from ${n}`, missed: out ? "No answer" : `Missed call from ${n}`, elsewhere: "Answered on another device", lost: "Connection lost" }[c.reason] || "Call ended";
+  if (!CALL.quiet.has(c.id) && c.reason !== "crossed") { const w = { busy: `${n} is in another call`, declined: mine ? "Call declined" : `${n} declined`, cancelled: mine ? "Call cancelled" : `Missed call from ${n}`, missed: out ? "No answer" : `Missed call from ${n}`, elsewhere: "Answered on another device", lost: "Connection lost" }[c.reason] || "Call ended";
     toastMsg(w, (w.includes(n) ? "Voice call" : n) + (c.connectedAt ? " · " + callDur(c.endedAt - c.connectedAt) : "")); }   // crossed: both called, and the call left goes on
   CALL.mine.delete(c.id); CALL.quiet.delete(c.id); callDraw(); }
 function callDraw() { const [l, c] = callOpen(), bar = $("#callbar"), au = $("#callau"); let el = $("#call");
