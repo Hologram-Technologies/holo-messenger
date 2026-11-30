@@ -1028,6 +1028,16 @@ function engOpenDm(id) {   // a direct room through createDirect: the other pers
   if (!engId(id) || !engKnown(id)) return confirmDlg("You cannot reach this person yet", explain("This browser has no key for them yet.", "Send them your invite link, or open theirs.", ""), "OK", "primary", () => {});
   engOp(() => EN.me.engine.createDirect(engId(id))).then(async d => { await engSync(); const x = EN.rooms.get(EN.lib.ev.hex(d)); closeOverlay(); if (x) openRoom(x.id); }, er => engAct("the new chat", () => { throw er; }));
 }
+const REACHWAIT = 60000;   // how long Start chat from an invite link waits to meet that person before saying they need to be online
+function engReachThen(id, who) {   // Start chat from their own invite link before this browser has met them: never refused. The page reaches them, says so, and makes the chat on its own once their key arrives
+  const n = esc(U[id].n), t0 = Date.now(); EN.me.transport.reach(who);
+  dialog(`<header><h3>Reaching ${n}…</h3></header><div class="c" data-reach="${id}"><p role="status" style="margin:0">Looking for ${n}'s browser. The chat starts as soon as it is found.</p></div><footer><button class="btn" data-close>Cancel</button></footer>`);
+  const tick = () => { if (!$(`#scrim [data-reach="${id}"]`)) return;   // cancelled, or another dialog took its place
+    if (engKnown(id)) { closeOverlay(); return engOpenDm(id); }
+    if (Date.now() - t0 < (EN.reachWait || REACHWAIT)) return setTimeout(tick, 500);
+    dialog(`<header><h3>${n} is not online</h3></header><div class="c">${explain(`This browser has not met ${n}'s yet, so the chat cannot start.`, `${n} needs to have Holo Messenger open. Try again once they are online.`, "")}</div><footer><button class="btn" data-close>Not now</button><button class="btn primary" id="rt" autofocus>Try again</button></footer>`,
+      sc => { $("#rt", sc).onclick = () => { closeOverlay(); engReachThen(id, who); }; }); };
+  setTimeout(tick, 500); }
 async function engInvite(r, ids, kept) {   // an invitation reaches a connected person at once, with the room so far (uor-comms #24). One person is invited as before; several show a count while they go out, and what came of it
   if (!kept) closeOverlay(); const far = ids.filter(id => engId(id) && !engKnown(id)), near = ids.filter(id => engId(id) && !far.includes(id)), bad = [];
   const one = async id => { try { await engOp(() => EN.me.engine.invite(r.room, engId(id))); return true; } catch (er) { bad.push([id, engSay(er)[0]]); return false; } };
@@ -1079,7 +1089,7 @@ function engLinkOpen(link) {   // an invite link opened: transport.reach(the Pri
   const f = EN.me.engine.findDirect(who), r = f && EN.rooms.get(L.ev.hex(f)); if (r && S.rooms.includes(r)) { closeOverlay(); return openRoom(r.id); }
   if (engKnown(id)) { closeOverlay(); return profile(id); }   // someone this browser already knows, with no chat yet: their card, which offers Message
   dialog(`<header><h3>Start a chat</h3></header><div class="c">${explain("You opened their invite link.", "Start the chat, and it reaches them whenever you are both online.", "")}${nameField(id)}</div><footer><button class="btn" data-close>Not now</button><button class="btn primary" id="ok">Start chat</button></footer>`,
-    sc => { $("#ok", sc).onclick = () => { setName(id, $("#cn2", sc).value); closeOverlay(); engOpenDm(id); }; $("#cn2", sc).onkeydown = e => { if (e.key === "Enter") $("#ok", sc).click(); }; });
+    sc => { $("#ok", sc).onclick = () => { setName(id, $("#cn2", sc).value); closeOverlay(); engKnown(id) ? engOpenDm(id) : engReachThen(id, who); }; $("#cn2", sc).onkeydown = e => { if (e.key === "Enter") $("#ok", sc).click(); }; });
 }
 /* group links (uor-comms decision 23): <page>#pg1.<the sender's Prism id>.<room>. The opener reaches the sender, asks a connected browser for transport.preview(room), which gives the name,
    picture and number of members only, and joins an open room after transport.hold(room) */

@@ -46,5 +46,21 @@ const PERM = () => { try { let p = 'default'; Object.defineProperty(Notification
       ok('once the dialog is closed, the offer shows', await W(A, () => [...document.querySelectorAll('.toast')].some(t => /Turn on notifications\?/.test(t.innerText)), null, 5000));
       for (const [n, p] of [['A', A], ['B', B]]) ok(`${n}: no console errors`, !p.errors.length, p.errors);
     }
+    // 4. Start chat from someone's invite link before the two browsers have met: never refused. "Reaching …", the chat once they meet; after the wait, they need to be online, with Try again
+    { const X = await S0.open({ name: 'Xia', label: 'X' }), Y = await S0.open({ name: 'Yan', label: 'Y' }); all.push(X, Y);
+      S0.block('X', 'Y');   // the rendezvous carries nothing between them, so they cannot meet until it is lifted
+      const link = await X.E(() => EN.me.book.invite(location.href.split('#')[0]));
+      await Y.page.goto(link); await Y.page.waitForSelector('#cn2', { timeout: 20000 }); await Y.E(() => { EN.reachWait = 3000; });
+      await Y.page.fill('#cn2', 'Xia'); await Y.page.click('#ok'); await sleep(500);
+      const t1 = await dlg(Y);
+      ok('Start chat before meeting them is not refused: the page says it is reaching them', /Reaching Xia…/.test(t1) && !/cannot reach this person/i.test(t1), t1);
+      ok('after the wait with no key, it says plainly that they need to be online, and offers Try again', await W(Y, () => /Xia is not online/.test((document.querySelector('#scrim') || {}).innerText || '') && /needs to have Holo Messenger open/.test(document.querySelector('#scrim').innerText) && !!document.querySelector('#scrim #rt'), null, 10000), await dlg(Y));
+      await Y.E(() => { EN.reachWait = 60000; }); await Y.page.click('#scrim #rt'); await sleep(300);
+      ok('Try again reaches them again', /Reaching Xia…/.test(await dlg(Y)), await dlg(Y));
+      S0.unblock();
+      ok('once the two browsers meet, the chat is made on its own and opens', await W(Y, () => S.rooms.some(r => r.dm && !r.invite) && R(S.cur) && R(S.cur).dm && !document.querySelector('#scrim [data-reach]'), null, 60000), await dlg(Y));
+      ok('and Xia receives the invitation', await W(X, () => S.rooms.some(r => r.dm && r.invite), null, 30000));
+      for (const [n, p] of [['X', X], ['Y', Y]]) ok(`${n}: no console errors`, !p.errors.length, p.errors);
+    }
   } catch (e) { C.threw(e); }
   for (const p of all) await p.ctx.close().catch(() => {}); await S0.stop(); C.done(); })();
