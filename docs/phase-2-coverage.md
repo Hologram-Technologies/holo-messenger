@@ -41,15 +41,15 @@ What a pin is not here: there is no line in the chat saying who pinned what, and
 
 Added to Phase 2 by Ilya on 2026-11-30, as its first item. One-to-one voice calls only; video and group calls stay in Phase 3.
 
-Voice waits on the uor-comms engine version that carries it (uor-comms decisions 38 to 40, not yet on uor-comms `main` at dc18ed1): one-to-one voice first; signalling and audio over the WebRTC connection the two devices already hold; a person is reachable only while their page is open; STUN only, no relay server for media; a call record is a sealed content kind of its own. Nothing below is built until `client/index.html` pins that version.
+The engine side is uor-comms #71 (`host/calls.mjs`, decisions 38 to 40): signalling and audio over the WebRTC connection the two devices already hold; a person is reachable only while their page is open; STUN only, no relay server for media. It is merged, but the version published from it (7b4724cc) leaves `calls.mjs` out of its manifest, so the page cannot load it and still pins dbee4ea5, which has no calls and shows no call button. Three rows below are built on #71's code and checked by `client/tests/calls.cjs` on a local build of it (`HM_ENGINE=<folder> HM_REPIN=1`); they reach people once the page pins a published version that carries `calls.mjs`. The call record, a sealed content kind of its own, is uor-comms #72, not landed yet.
 
 | HM ID | Name | How | Rule | Checked by |
 |---|---|---|---|---|
-| HM-CAP-165, HM-JRN-065, HM-SUR-207 | Call button | not built: a call button in a direct chat's header, offered only while the other person can be reached | not built | not built |
-| HM-CAP-173, HM-JRN-066, HM-SUR-204 | Incoming-call screen | not built: who is calling, with Answer and Decline; one per call | not built | not built |
-| HM-FEA-199, HM-SUR-198, HM-SUR-210 | In-call controls | not built: mute, hang up, and how long the call has run | not built | not built |
-| HM-FEA-198, HM-SUR-196 | Call row in the chat | not built: the sealed call record drawn as a row, with who called and how long it ran | not built | not built |
-| HM-JRN-066, HM-SUR-196 | Missed call | not built: a call nobody answered drawn as a missed call, with Call back | not built | not built |
+| HM-CAP-165, HM-JRN-065, HM-SUR-207 | Call button | Built on #71: a phone in a direct chat's header, none in a group, for a blocked person or on an engine without calls. Not online and already in a call are said in plain words, before the microphone is asked for | `Layout.callButtonInChat`, MR-15 | `client/tests/calls.cjs`, `compare-model.mjs` |
+| HM-CAP-173, HM-JRN-066, HM-SUR-204 | Outgoing and incoming call screens | Built on #71: Calling the person, with Cancel; an incoming call with the caller's picture and name, Accept and Decline. The microphone is asked for only on Accept; refused, the call is declined and the notice says how to allow it | `Layout.callControl`, MR-15 | `client/tests/calls.cjs` |
+| HM-FEA-199, HM-SUR-198, HM-SUR-210 | In-call controls | Built on #71: Mute (the microphone track off), Hang up, the duration from the moment it connected in tabular numbers; Back to chats leaves a bar under the strip that returns to the call. Each end gives one short notice (Call ended, declined, No answer, Missed call, Answered on another device, Connection lost) and releases the microphone | `Layout.callControl`, MR-15 | `client/tests/calls.cjs` |
+| HM-FEA-198, HM-SUR-196 | Call row in the chat | Not built: waits on the call record (uor-comms #72), the sealed call drawn as a row, with who called and how long it ran | none | none |
+| HM-JRN-066, HM-SUR-196 | Missed call | Not built: waits on the same call record, a call nobody answered drawn as a missed call, with Call back. Until then a missed call is said only in a notice while the page is open | none | none |
 
 The inventory had matching items for all five, each Phase 3 and each covering video and group calls too. No rows were added: the voice part of each is in Phase 2, as the inventory's "Open for Ilya" now records, and its phase column stays 3 for the rest.
 
@@ -57,7 +57,7 @@ The inventory had matching items for all five, each Phase 3 and each covering vi
 
 Each step is one or more small pull requests, each with its rule in `app/src/Messenger`, its suite in `client/tests`, and a row here.
 
-1. **Voice** (5 rows above): one-to-one voice calls, once the page pins the engine version that carries them.
+1. **Voice** (5 rows above): three built on uor-comms #71, reaching people once the page pins a published version with `calls.mjs`; the call row and the missed-call row after the call record (#72).
 2. **Spaces** (30 items): `engine.createSpace`, `engine.children`, `transport.askIn`.
 3. **Asking to join and reporting** (13 and 4 items): `engine.notes`; the page must load `notes.mjs`.
 4. **Verifying a contact** (17 items): `verify.mjs`, the record kept with the person's settings on their devices.
